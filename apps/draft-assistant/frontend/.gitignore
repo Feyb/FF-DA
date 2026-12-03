@@ -42,3 +42,14 @@ Thumbs.db
 # Local secrets for ranking sync scripts
 .env.local
 .env.*.local
+
+# Generated data (fetched by scripts/sync-all.mjs, never committed).
+# CI fetches it on every deploy; locally run `pnpm draft-assistant:sync`.
+/src/assets/cfbd/
+/src/assets/fantasycalc/
+/src/assets/fantasypros/
+/src/assets/ffc/
+/src/assets/flock/
+/src/assets/ktc/
+/src/assets/nflverse/
+/src/assets/sleeper-stats/

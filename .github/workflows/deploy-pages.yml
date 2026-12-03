@@ -1,8 +1,14 @@
 name: Deploy to GitHub Pages
 
+# Data is fetched fresh on every deploy (push + nightly) and is NOT committed.
+# The last good data is kept in the Actions cache, so a source that fails in one
+# run falls back to its previous files instead of breaking the build.
 on:
   push:
     branches: [main]
+  schedule:
+    # Daily 03:17 UTC = 04:17 Zurich (winter) / 05:17 (summer).
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,10 +22,23 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Commit that still contains the last hand-committed data. Used once to seed
+  # the cache if it is ever empty (first run, or cache evicted).
+  DATA_SEED_REF: 6c341b53f1ff8dce1d8a5feb4231ee3945617c38
+  DATA_PATHS: |
+    apps/draft-assistant/frontend/src/assets/cfbd
+    apps/draft-assistant/frontend/src/assets/fantasycalc
+    apps/draft-assistant/frontend/src/assets/fantasypros
+    apps/draft-assistant/frontend/src/assets/ffc
+    apps/draft-assistant/frontend/src/assets/flock
+    apps/draft-assistant/frontend/src/assets/ktc
+    apps/draft-assistant/frontend/src/assets/nflverse
+    apps/draft-assistant/frontend/src/assets/sleeper-stats
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +50,34 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      - name: Restore last good data
+        id: data-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.DATA_PATHS }}
+          key: ff-data-${{ github.run_id }}
+          restore-keys: ff-data-
+
+      - name: Seed data from git (cache empty)
+        if: steps.data-cache.outputs.cache-matched-key == ''
+        run: |
+          git fetch --depth=1 origin "$DATA_SEED_REF"
+          git checkout "$DATA_SEED_REF" -- $(echo "$DATA_PATHS" | xargs)
+          git reset -q
+
+      - name: Sync data sources
+        env:
+          CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
+          FANTASYPROS_API_KEY: ${{ secrets.FANTASYPROS_API_KEY }}
+        run: pnpm run draft-assistant:sync
+
+      - name: Save data for next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.DATA_PATHS }}
+          key: ff-data-${{ github.run_id }}
 
       - run: pnpm run draft-assistant:build:ci
 
