@@ -10,6 +10,7 @@ import {
   LeagueRoster,
   LeagueUser,
   SleeperCatalogPlayer,
+  SleeperWeeklyProjection,
   SleeperUser,
 } from "../../models";
 
@@ -65,6 +66,19 @@ export class SleeperService {
   ): Observable<{ player_id: string; count: number }[]> {
     return this.http.get<{ player_id: string; count: number }[]>(
       `${BASE}/players/nfl/trending/${type}?limit=${limit}`,
+    );
+  }
+
+  /**
+   * Sleeper weekly projections (regular season), keyed by player_id.
+   * Already account for matchup, role and injury designations.
+   */
+  getWeeklyProjections(
+    season: string | number,
+    week: number,
+  ): Observable<Record<string, SleeperWeeklyProjection>> {
+    return this.http.get<Record<string, SleeperWeeklyProjection>>(
+      `${BASE}/projections/nfl/regular/${season}/${week}`,
     );
   }
 

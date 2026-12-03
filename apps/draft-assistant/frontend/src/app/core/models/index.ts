@@ -476,6 +476,13 @@ export interface PlayerMatchup {
   grade: MatchupGrade | null;
 }
 
+/** Subset of a Sleeper weekly projection row. */
+export interface SleeperWeeklyProjection {
+  pts_ppr?: number;
+  pts_half_ppr?: number;
+  pts_std?: number;
+}
+
 export interface LineupSuggestion {
   position: string;
   /** Bench player recommended to start this week. */

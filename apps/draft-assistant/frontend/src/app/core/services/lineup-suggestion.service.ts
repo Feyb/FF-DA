@@ -8,6 +8,20 @@ import {
 } from "../models";
 
 const SKILL_POSITIONS = new Set(["QB", "RB", "WR", "TE"]);
+/** Sleeper injury designations that mean the player should not be started. */
+const UNAVAILABLE_STATUSES = new Set([
+  "OUT",
+  "O",
+  "IR",
+  "PUP",
+  "SUS",
+  "NA",
+  "DOUBTFUL",
+  "D",
+  "COV",
+]);
+/** Minimum projected-points edge (per week) before suggesting a swap. */
+const MIN_PROJECTION_GAIN = 2;
 
 @Injectable({ providedIn: "root" })
 export class LineupSuggestionService {
@@ -83,75 +97,106 @@ export class LineupSuggestionService {
     return map;
   }
 
+  /** True when a Sleeper injury designation means the player will (very likely) not play. */
+  isUnavailable(player: TeamViewPlayer): boolean {
+    const s = (player.injuryStatus ?? "").toUpperCase();
+    return UNAVAILABLE_STATUSES.has(s);
+  }
+
+  /**
+   * Start/sit suggestions per starter slot (same position only).
+   *
+   * - With projections: suggest the best healthy bench player when they out-project the
+   *   starter by at least MIN_PROJECTION_GAIN (or the starter is out / on bye).
+   * - Without projections: only replace starters that are out / on bye, using the
+   *   healthiest, most valuable bench player. Matchup rank alone never triggers a swap —
+   *   it ignores player quality and would bench a WR2 for a WR6.
+   * - Injured (Out/IR/Doubtful/…) or bye-week bench players are never suggested.
+   */
   buildSuggestions(
     starters: TeamViewPlayer[],
     bench: TeamViewPlayer[],
     matchups: Map<string, PlayerMatchup>,
+    projections: Map<string, number> | null = null,
   ): LineupSuggestion[] {
     const suggestions: LineupSuggestion[] = [];
-
-    const benchByPosition = new Map<string, TeamViewPlayer[]>();
-    for (const player of bench) {
-      if (!SKILL_POSITIONS.has(player.position)) continue;
-      const list = benchByPosition.get(player.position);
-      if (list) {
-        list.push(player);
-      } else {
-        benchByPosition.set(player.position, [player]);
-      }
-    }
+    const used = new Set<string>();
+    const proj = (p: TeamViewPlayer): number | null => projections?.get(p.playerId) ?? null;
+    const onBye = (p: TeamViewPlayer): boolean => matchups.get(p.playerId)?.onBye ?? false;
 
     for (const starter of starters) {
       if (!SKILL_POSITIONS.has(starter.position)) continue;
 
-      const starterMatchup = matchups.get(starter.playerId);
-      if (!starterMatchup) continue;
+      const starterOut = onBye(starter) || this.isUnavailable(starter);
+      const candidates = bench.filter(
+        (c) =>
+          c.position === starter.position &&
+          !used.has(c.playerId) &&
+          !onBye(c) &&
+          !this.isUnavailable(c),
+      );
+      if (candidates.length === 0) continue;
 
-      // Treat bye as rank 33 (worse than any real defense rank)
-      const starterRank = starterMatchup.onBye ? 33 : (starterMatchup.defenseRank ?? 17);
+      const starterProj = starterOut ? 0 : proj(starter);
+      let best: TeamViewPlayer | null = null;
 
-      const benchCandidates = benchByPosition.get(starter.position) ?? [];
-
-      for (const candidate of benchCandidates) {
-        const candidateMatchup = matchups.get(candidate.playerId);
-        if (!candidateMatchup || candidateMatchup.onBye) continue;
-
-        const candidateRank = candidateMatchup.defenseRank ?? 17;
-
-        // Suggest swap when bench player has a meaningfully better matchup:
-        // at least 8 ranks easier AND the current starter faces a tough spot (rank ≥ 20) or is on bye
-        if (candidateRank < starterRank - 8 && (starterRank >= 20 || starterMatchup.onBye)) {
-          const opponent = candidateMatchup.opponentTeam ?? "opponent";
-          const avgPts =
-            candidateMatchup.curAvgPtsAllowed != null
-              ? `${candidateMatchup.curAvgPtsAllowed.toFixed(1)} PPR pts/game`
-              : "unknown pts/game";
-
-          let reason: string;
-          if (starterMatchup.onBye) {
-            reason =
-              `${starter.fullName} is on bye. ` +
-              `${opponent} allows ${avgPts} to ${starter.position}s ` +
-              `(rank #${candidateRank} easiest).`;
-          } else {
-            const starterOpponent = starterMatchup.opponentTeam ?? "their opponent";
-            reason =
-              `${opponent} allows ${avgPts} to ${starter.position}s ` +
-              `(rank #${candidateRank} easiest) vs ` +
-              `${starter.fullName}'s current matchup vs ${starterOpponent} (rank #${starterRank}).`;
-          }
-
-          suggestions.push({
-            position: starter.position,
-            toStart: candidate,
-            toSit: starter,
-            reason,
-          });
-          break; // one suggestion per starter slot
+      if (projections && starterProj !== null) {
+        const ranked = candidates
+          .filter((c) => proj(c) !== null)
+          .sort((a, b) => (proj(b) ?? 0) - (proj(a) ?? 0));
+        const top = ranked[0];
+        if (top) {
+          const gain = (proj(top) ?? 0) - starterProj;
+          if (starterOut ? (proj(top) ?? 0) > 0 : gain >= MIN_PROJECTION_GAIN) best = top;
         }
+      } else if (starterOut) {
+        best =
+          [...candidates].sort(
+            (a, b) =>
+              (b.ktcValue ?? 0) - (a.ktcValue ?? 0) ||
+              (a.averageRank ?? Infinity) - (b.averageRank ?? Infinity),
+          )[0] ?? null;
       }
+
+      if (!best) continue;
+      used.add(best.playerId);
+      suggestions.push({
+        position: starter.position,
+        toStart: best,
+        toSit: starter,
+        reason: this.reason(starter, best, matchups, proj(starter), proj(best)),
+      });
     }
 
     return suggestions;
+  }
+
+  private reason(
+    starter: TeamViewPlayer,
+    candidate: TeamViewPlayer,
+    matchups: Map<string, PlayerMatchup>,
+    starterProj: number | null,
+    candidateProj: number | null,
+  ): string {
+    const fmt = (n: number) => n.toFixed(1);
+    const opp = (m: PlayerMatchup | undefined) =>
+      m?.opponentTeam
+        ? ` vs ${m.opponentTeam}${m.defenseRank != null ? ` (#${m.defenseRank} easiest)` : ""}`
+        : "";
+    const cm = matchups.get(candidate.playerId);
+    const sm = matchups.get(starter.playerId);
+
+    let why: string;
+    if (matchups.get(starter.playerId)?.onBye) why = `${starter.fullName} is on bye.`;
+    else if (this.isUnavailable(starter)) why = `${starter.fullName} is ${starter.injuryStatus}.`;
+    else
+      why =
+        `${starter.fullName} projects ${starterProj != null ? fmt(starterProj) : "?"} pts` +
+        `${opp(sm)}.`;
+
+    const cand =
+      `${candidate.fullName} projects ` +
+      `${candidateProj != null ? fmt(candidateProj) : "n/a"} pts${opp(cm)}.`;
+    return `${why} ${cand}`;
   }
 }

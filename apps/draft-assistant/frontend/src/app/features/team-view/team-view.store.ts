@@ -304,30 +304,43 @@ export const TeamViewStore = signalStore(
 
       const loadMatchupData = async (sections: TeamViewRosterSections): Promise<void> => {
         try {
-          const [nflState, defenseStats] = await Promise.all([
-            firstValueFrom(sleeperService.getNflState()),
-            firstValueFrom(nflverseService.defenseStats$),
+          const nflState = await firstValueFrom(sleeperService.getNflState());
+          if (nflState.season_type !== "regular") return;
+          const week = nflState.display_week ?? nflState.week;
+
+          const [defenseStats, rawProjections] = await Promise.all([
+            firstValueFrom(nflverseService.defenseStats$).catch(() => null),
+            firstValueFrom(sleeperService.getWeeklyProjections(nflState.season, week)).catch(
+              () => null,
+            ),
           ]);
 
-          if (!defenseStats || nflState.season_type !== "regular") {
-            return;
-          }
-          // Never suggest from a stale data file (e.g. last season's schedule/ranks).
-          if (defenseStats.currentSeason !== Number(nflState.season)) {
-            return;
+          const allPlayers = [...sections.starters, ...sections.bench];
+
+          // Never show matchups from a stale data file (e.g. last season's schedule/ranks).
+          const freshDefense =
+            defenseStats && defenseStats.currentSeason === Number(nflState.season)
+              ? defenseStats
+              : null;
+          const matchupsByPlayerId = freshDefense
+            ? lineupSuggestionService.buildMatchupMap(allPlayers, week, freshDefense)
+            : new Map();
+
+          const ptsKey = projectionKey(appStore.selectedLeague()?.scoring_settings);
+          let projections: Map<string, number> | null = null;
+          if (rawProjections) {
+            projections = new Map();
+            for (const p of allPlayers) {
+              const v = rawProjections[p.playerId]?.[ptsKey];
+              if (typeof v === "number") projections.set(p.playerId, v);
+            }
           }
 
-          const week = nflState.display_week ?? nflState.week;
-          const allPlayers = [...sections.starters, ...sections.bench];
-          const matchupsByPlayerId = lineupSuggestionService.buildMatchupMap(
-            allPlayers,
-            week,
-            defenseStats,
-          );
           const lineupSuggestions = lineupSuggestionService.buildSuggestions(
             sections.starters,
             sections.bench,
             matchupsByPlayerId,
+            projections,
           );
 
           patchState(store, { currentWeek: week, matchupsByPlayerId, lineupSuggestions });
@@ -457,3 +470,13 @@ export const TeamViewStore = signalStore(
     };
   }),
 );
+
+/** Sleeper projection field matching the league's reception scoring. */
+function projectionKey(
+  scoring: Record<string, unknown> | undefined,
+): "pts_ppr" | "pts_half_ppr" | "pts_std" {
+  const rec = Number(scoring?.["rec"] ?? 0.5);
+  if (rec >= 1) return "pts_ppr";
+  if (rec <= 0) return "pts_std";
+  return "pts_half_ppr";
+}
