@@ -14,7 +14,7 @@
  *   src/assets/ktc/players-1qb.json, players-superflex.json, metadata.json
  *
  * Env:
- *   KTC_SYNC_STRICT=true   exit 1 when a format fails or looks incomplete
+ *   (exit code 1 when any format fails; its previous file is kept)
  *   KTC_DELAY_MS=500       pause between page requests (be polite)
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -26,7 +26,6 @@ const __dirname = dirname(__filename);
 
 const BASE = "https://keeptradecut.com";
 const OUTPUT_DIR = resolve(__dirname, "../src/assets/ktc");
-const STRICT = (process.env.KTC_SYNC_STRICT ?? "false").toLowerCase() === "true";
 const DELAY_MS = Number(process.env.KTC_DELAY_MS ?? 500);
 const MAX_PAGES = 25;
 const MIN_EXPECTED_PLAYERS = 250;
@@ -216,7 +215,7 @@ async function run() {
   if (Object.keys(metadata.formats).length > 0) {
     await writeJsonFile(resolve(OUTPUT_DIR, "metadata.json"), metadata);
   }
-  if (errors.length > 0 && STRICT) process.exitCode = 1;
+  if (errors.length > 0) process.exitCode = 1;
 }
 
 if (process.argv[1] === __filename) {

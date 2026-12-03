@@ -1,0 +1,120 @@
+/**
+ * sync-all.mjs — runs every data sync script and reports per source.
+ *
+ * - Independent sources run in parallel (limited concurrency).
+ * - Dependent sources run afterwards (cfbd reads nflverse/combine.json).
+ * - A failing source never stops the others. Each script keeps its previous
+ *   file on failure, so the build uses the last good data for that source.
+ * - Writes a Markdown summary to $GITHUB_STEP_SUMMARY when running in Actions.
+ *
+ * Exit code: 0 unless ALL sources failed (or SYNC_STRICT=true and any failed).
+ *
+ * Usage: node scripts/sync-all.mjs [source ...]   (default: all)
+ */
+import { spawn } from "node:child_process";
+import { appendFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const STRICT = (process.env.SYNC_STRICT ?? "false").toLowerCase() === "true";
+const CONCURRENCY = Number(process.env.SYNC_CONCURRENCY ?? 6);
+
+/** [name, script, dependsOn[]] */
+const SOURCES = [
+  ["ktc", "fetch-ktc-players.mjs"],
+  ["flock", "fetch-flock-players.mjs"],
+  ["fantasycalc", "fetch-fantasycalc.mjs"],
+  ["fantasypros", "fetch-fantasypros-adp.mjs"],
+  ["ffc", "fetch-ffc-adp.mjs"],
+  ["sleeper-stats", "fetch-sleeper-stats.mjs"],
+  ["espn-rosters", "fetch-espn-rosters.mjs"],
+  ["nflverse-player-stats", "fetch-nflverse-player-stats.mjs"],
+  ["nflverse-pfr", "fetch-nflverse-pfr-advstats.mjs"],
+  ["nflverse-ngs", "fetch-nflverse-ngs.mjs"],
+  ["nflverse-ff-opportunity", "fetch-nflverse-ff-opportunity.mjs"],
+  ["nflverse-draft-picks", "fetch-nflverse-draft-picks.mjs"],
+  ["nflverse-combine", "fetch-nflverse-combine.mjs"],
+  ["nflverse-rosters", "fetch-nflverse-rosters.mjs"],
+  ["nflverse-defense", "fetch-nflverse-defense-stats.mjs"],
+  ["cfbd", "fetch-cfbd-rookies.mjs", ["nflverse-combine"]],
+];
+
+function runScript(name, script) {
+  return new Promise((resolveRun) => {
+    const started = Date.now();
+    const child = spawn(process.execPath, [resolve(__dirname, script)], {
+      env: process.env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let tail = "";
+    const keep = (chunk) => {
+      const text = chunk.toString();
+      for (const line of text.split("\n")) if (line.trim()) console.log(`[${name}] ${line}`);
+      tail = (tail + text).slice(-600);
+    };
+    child.stdout.on("data", keep);
+    child.stderr.on("data", keep);
+    child.on("close", (code) => {
+      const lastLine = tail.trim().split("\n").pop() ?? "";
+      resolveRun({ name, ok: code === 0, code, seconds: (Date.now() - started) / 1000, lastLine });
+    });
+  });
+}
+
+async function runAll(selected) {
+  const pending = SOURCES.filter(([name]) => !selected.length || selected.includes(name));
+  const names = new Set(pending.map(([name]) => name));
+  const results = new Map();
+  const running = new Set();
+
+  while (pending.length || running.size) {
+    // A dependency is satisfied once it finished (ok or not) or when it isn't part of this run.
+    const readyIdx = pending.findIndex(([, , deps = []]) =>
+      deps.every((d) => results.has(d) || !names.has(d)),
+    );
+    if (readyIdx !== -1 && running.size < CONCURRENCY) {
+      const src = pending.splice(readyIdx, 1)[0];
+      const entry = { src };
+      entry.promise = runScript(src[0], src[1]).then((res) => {
+        results.set(src[0], res);
+        running.delete(entry);
+      });
+      running.add(entry);
+      continue;
+    }
+    if (!running.size) throw new Error("dependency cycle in SOURCES");
+    await Promise.race([...running].map((r) => r.promise));
+  }
+  return [...results.values()];
+}
+
+async function writeSummary(results) {
+  const lines = [
+    "## Data sync",
+    "",
+    "| | Source | Time | Last log line |",
+    "|---|---|---|---|",
+    ...results.map(
+      (r) =>
+        `| ${r.ok ? "✅" : "⚠️"} | ${r.name} | ${r.seconds.toFixed(1)} s | ${r.lastLine.replace(/\|/g, "\\|").slice(0, 160)} |`,
+    ),
+    "",
+    "⚠️ = failed this run; the previous data for that source is used.",
+  ];
+  if (process.env.GITHUB_STEP_SUMMARY)
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+}
+
+const results = await runAll(process.argv.slice(2));
+results.sort((a, b) => a.name.localeCompare(b.name));
+await writeSummary(results);
+
+const failed = results.filter((r) => !r.ok);
+console.log(`\n[sync-all] ${results.length - failed.length}/${results.length} sources OK`);
+for (const f of failed) {
+  console.log(`[sync-all] FAILED ${f.name} (exit ${f.code}): ${f.lastLine}`);
+  if (process.env.GITHUB_ACTIONS)
+    console.log(`::warning title=Data sync: ${f.name}::${f.lastLine}`);
+}
+if (failed.length === results.length || (STRICT && failed.length)) process.exitCode = 1;

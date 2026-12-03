@@ -5,7 +5,7 @@
  *   node ./scripts/fetch-sleeper-stats.mjs
  *
  * Environment variables:
- *   STATS_YEAR   – NFL season year to fetch (default: previous calendar year).
+ *   STATS_YEAR(S) – season(s) to fetch, comma-separated (default: last + current NFL season).
  *
  * Fetches the Sleeper bulk weekly stats endpoint for every regular-season week
  * (weeks 1–18).  All numeric stat fields are summed across weeks per player.
@@ -19,15 +19,23 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { nflSeason } from "./lib/season.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const OUTPUT_DIR = resolve(__dirname, "../src/assets/sleeper-stats");
 
-// Default to the previous calendar year (last completed NFL season).
-const defaultYear = String(new Date().getUTCFullYear() - 1);
-const YEAR = process.env.STATS_YEAR ?? defaultYear;
+// Default: last completed season + the current one (partial while in season).
+// Override with STATS_YEAR=2024 or STATS_YEARS=2024,2025.
+const YEARS = (
+  process.env.STATS_YEARS ??
+  process.env.STATS_YEAR ??
+  `${nflSeason() - 1},${nflSeason()}`
+)
+  .split(",")
+  .map((y) => y.trim())
+  .filter(Boolean);
 const REGULAR_SEASON_WEEKS = 18;
 
 /** Stat fields to track. snap_pct is averaged, all others are summed. */
@@ -143,9 +151,7 @@ async function writeJsonFile(path, data) {
   await writeFile(path, `${JSON.stringify(data, null, 2)}\n`, "utf8");
 }
 
-async function run() {
-  await mkdir(OUTPUT_DIR, { recursive: true });
-
+async function syncYear(YEAR) {
   console.log(`[sleeper-stats] fetching ${YEAR} season stats (weeks 1–${REGULAR_SEASON_WEEKS})…`);
 
   const totalsMap = new Map();
@@ -156,57 +162,57 @@ async function run() {
     try {
       const weekData = await fetchWeekStats(YEAR, week);
       const playerCount = Object.keys(weekData).length;
-
       if (playerCount === 0) {
-        console.warn(`[sleeper-stats] week ${week}: empty response — skipping`);
+        // Normal for weeks not played yet in the current season.
+        console.log(`[sleeper-stats] ${YEAR} week ${week}: no data yet`);
       } else {
         mergeWeekStats(totalsMap, weekData);
         successfulWeeks += 1;
-        console.log(`[sleeper-stats] week ${week}: merged ${playerCount} players`);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`[sleeper-stats] week ${week} failed: ${message}`);
+      console.error(`[sleeper-stats] ${YEAR} week ${week} failed: ${message}`);
       errors.push({ week, error: message });
     }
-
-    // Small delay between requests to be a polite API client.
-    if (week < REGULAR_SEASON_WEEKS) {
-      await sleep(150);
-    }
+    if (week < REGULAR_SEASON_WEEKS) await sleep(150);
   }
 
   const outputStats = buildOutputStats(totalsMap);
   const playerCount = Object.keys(outputStats).length;
+  if (playerCount === 0) {
+    console.warn(`[sleeper-stats] ${YEAR}: no stats — previous file (if any) kept`);
+    return { year: YEAR, weekCount: 0, playerCount: 0, errors };
+  }
 
   const statsPath = resolve(OUTPUT_DIR, `players-${YEAR}.json`);
   await writeJsonFile(statsPath, outputStats);
-  console.log(`[sleeper-stats] wrote ${playerCount} players to ${statsPath}`);
-
-  const metadata = {
-    source: "sleeper.app",
-    generatedAt: new Date().toISOString(),
+  console.log(
+    `[sleeper-stats] ${YEAR}: ${successfulWeeks} weeks, ${playerCount} players → ${statsPath}`,
+  );
+  return {
     year: YEAR,
     weekCount: successfulWeeks,
     playerCount,
+    ...(errors.length ? { errors } : {}),
   };
+}
 
-  if (errors.length > 0) {
-    metadata["errors"] = errors;
-  }
+async function run() {
+  await mkdir(OUTPUT_DIR, { recursive: true });
+  const seasons = [];
+  for (const year of YEARS) seasons.push(await syncYear(year));
 
-  const metadataPath = resolve(OUTPUT_DIR, "metadata.json");
-  await writeJsonFile(metadataPath, metadata);
-  console.log(`[sleeper-stats] wrote metadata to ${metadataPath}`);
-
-  if (errors.length > 0) {
-    console.warn(
-      `[sleeper-stats] ${errors.length} week(s) failed: ${errors.map((e) => `week ${e.week}`).join(", ")}`,
-    );
-    process.exitCode = 1;
-  } else {
-    console.log(`[sleeper-stats] done — ${successfulWeeks} weeks, ${playerCount} players`);
-  }
+  const latest = [...seasons].reverse().find((s) => s.playerCount > 0);
+  await writeJsonFile(resolve(OUTPUT_DIR, "metadata.json"), {
+    source: "sleeper.app",
+    generatedAt: new Date().toISOString(),
+    // Kept for backwards compatibility: the most recent season with data.
+    year: latest?.year ?? null,
+    weekCount: latest?.weekCount ?? 0,
+    playerCount: latest?.playerCount ?? 0,
+    seasons,
+  });
+  if (seasons.some((x) => x.errors?.length) || !latest) process.exitCode = 1;
 }
 
 run().catch((error) => {
