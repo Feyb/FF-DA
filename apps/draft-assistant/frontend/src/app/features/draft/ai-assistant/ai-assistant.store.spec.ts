@@ -105,6 +105,8 @@ describe("AiAssistantStore", () => {
       myRosterRows: signal([]),
       positionalNeeds: signal([{ position: "RB", configured: 2, filled: 0, remaining: 2 }]),
       recommendations: signal(rows.map((r) => ({ playerId: r.playerId }))),
+      pickedPlayerIds: signal(new Set<string>()),
+      rookiesOnly: signal(false),
       wcsSignalsByPlayer: signal(new Map()),
       wcsExplanationByPlayer: signal(new Map()),
       draftMode: signal("startup"),

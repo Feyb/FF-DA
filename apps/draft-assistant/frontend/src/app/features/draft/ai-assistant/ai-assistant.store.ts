@@ -13,6 +13,7 @@ import { AiSettingsStore } from "../../../core/services/ai/ai-settings.store";
 import { AiUsageStore } from "../../../core/services/ai/ai-usage.store";
 import {
   buildDraftContext,
+  rankAiCandidates,
   contextPlayerIds,
   serializeDraftContext,
 } from "../../../core/services/ai/ai-context.util";
@@ -134,7 +135,12 @@ export const AiAssistantStore = signalStore(
           userNextPick: draftStore.userNextPickNumber(),
           myRoster: draftStore.myRosterRows(),
           needs: draftStore.positionalNeeds(),
-          recommendedIds: draftStore.recommendations().map((r) => r.playerId),
+          recommendedIds: rankAiCandidates({
+            recommendedIds: draftStore.recommendations().map((r) => r.playerId),
+            rows,
+            pickedIds: draftStore.pickedPlayerIds(),
+            rookiesOnly: draftStore.rookiesOnly(),
+          }),
           rowsById: new Map(rows.map((r) => [r.playerId, r] as const)),
           signalsByPlayer: draftStore.wcsSignalsByPlayer(),
           explanationsByPlayer: draftStore.wcsExplanationByPlayer(),

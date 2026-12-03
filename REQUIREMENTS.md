@@ -37,9 +37,10 @@ keep working without a key.
 
 - **REQ-AI-08** — Every request carries a freshly built Draft context (compact JSON, no
   pretty-print): league settings (half-PPR, 6-pt pass TD, superflex flag, roster positions, draft
-  type and mode), pick state, my roster, positional needs, and the top 30 players in current
-  recommendation order with WCS, tier, survival odds, ADP, injury, rule explanation and
-  explanation signals.
+  type and mode), pick state, my roster, positional needs, and the top 30 undrafted players with
+  WCS, tier, survival odds, ADP, injury, rule explanation and explanation signals. Order: the Best
+  Available recommendations first, then all other undrafted players by WCS (desc); UI position
+  filters are ignored, rookies-only is respected (`rankAiCandidates`).
 - **REQ-AI-09** — For "Why this pick?" the focus player is appended to `available` if it is not in
   the top 30.
 - **REQ-AI-10** — Numbers are rounded to 2 decimals and null/undefined fields are dropped.
