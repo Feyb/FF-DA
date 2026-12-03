@@ -82,7 +82,8 @@ export function parseRankingRows(html) {
     const idMatch = slug.match(/-(\d+)$/);
     const rank = Number(chunk.match(/class="rank-number">\s*<p>\s*(\d+)/)?.[1] ?? NaN);
     const team = chunk.match(/class="player-team">([^<]*)</)?.[1]?.trim() || null;
-    const posText = chunk.match(/class="position-team">\s*<p class="position">([^<]+)</)?.[1]?.trim() ?? "";
+    const posText =
+      chunk.match(/class="position-team">\s*<p class="position">([^<]+)</)?.[1]?.trim() ?? "";
     const posMatch = posText.match(/^([A-Z]+)\s*(\d+)?$/);
     const age = chunk.match(/([\d.]+)\s*y\.o\./)?.[1];
     const tier = chunk.match(/class="player-info">\s*<p[^>]*>\s*Tier\s*(\d+)/)?.[1];
@@ -123,7 +124,7 @@ async function fetchAllPages(path, format, extraQuery = "") {
 async function buildFormat({ key, format }) {
   const stats = { pages: 0 };
 
-  const overall = await fetchAllPages("/dynasty-rankings", format, "&filters=QB|WR|RB|TE|RDP");
+  const overall = await fetchAllPages("/dynasty-rankings", format, "&filters=QB|WR|RB|TE");
   stats.pages += overall.pages;
 
   const positional = new Map();
@@ -186,14 +187,20 @@ async function writeJsonFile(path, data) {
 
 async function run() {
   await mkdir(OUTPUT_DIR, { recursive: true });
-  const metadata = { source: "keeptradecut.com", generatedAt: new Date().toISOString(), formats: {} };
+  const metadata = {
+    source: "keeptradecut.com",
+    generatedAt: new Date().toISOString(),
+    formats: {},
+  };
   const errors = [];
 
   for (const cfg of FORMATS) {
     try {
       const { players, stats } = await buildFormat(cfg);
       if (players.length < MIN_EXPECTED_PLAYERS) {
-        throw new Error(`only ${players.length} players parsed (expected ≥ ${MIN_EXPECTED_PLAYERS})`);
+        throw new Error(
+          `only ${players.length} players parsed (expected ≥ ${MIN_EXPECTED_PLAYERS})`,
+        );
       }
       const outputPath = resolve(OUTPUT_DIR, cfg.output);
       await writeJsonFile(outputPath, players);

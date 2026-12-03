@@ -84,11 +84,9 @@ function ktcDiag(body) {
 }
 
 function countKtcPlayers(html) {
-  const marker = "var playersArray = ";
-  const start = html.indexOf(marker);
-  if (start === -1) return null;
-  // Cheap count without full parse: number of playerID keys after the marker.
-  return (html.slice(start).match(/"playerID"\s*:/g) ?? []).length;
+  // KTC renders 50 server-side rows per ?page=N (see fetch-ktc-players.mjs).
+  const rows = (html.match(/class="onePlayer"/g) ?? []).length;
+  return rows || null;
 }
 
 async function probeKtc() {
@@ -119,7 +117,7 @@ async function probeKtc() {
             "KTC",
             test,
             "FAIL",
-            `HTTP ${res.status}, playersArray missing, ${hints}, ${ktcDiag(body)}`,
+            `HTTP ${res.status}, no ranking rows, ${hints}, ${ktcDiag(body)}`,
           );
         }
       } catch (e) {

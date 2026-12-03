@@ -24,19 +24,3 @@ jobs:
           FLOCK_EMAIL: ${{ secrets.FLOCK_EMAIL }}
           FLOCK_PASSWORD: ${{ secrets.FLOCK_PASSWORD }}
         run: node apps/draft-assistant/frontend/scripts/probe-sources.mjs
-
-      - name: Test new KTC scraper
-        run: |
-          node apps/draft-assistant/frontend/scripts/fetch-ktc-players.mjs
-          node - <<'JS'
-          const fs = require("fs");
-          const dir = "apps/draft-assistant/frontend/src/assets/ktc/";
-          for (const f of ["players-1qb.json", "players-superflex.json"]) {
-            const d = JSON.parse(fs.readFileSync(dir + f, "utf8"));
-            const byPos = {}; d.forEach((p) => (byPos[p.position] = (byPos[p.position] ?? 0) + 1));
-            console.log("==", f, d.length, JSON.stringify(byPos), "rookies", d.filter((p) => p.rookie).length,
-              "zeroTier", d.filter((p) => !p.overallTier).length, "zeroPosTier", d.filter((p) => !p.positionalTier).length, "noTeam", d.filter((p) => !p.team).length);
-            d.slice(0, 4).concat(d.filter((p) => p.rookie).slice(0, 2), d.filter((p) => p.position === "RDP").slice(0, 1)).forEach((p) => console.log("  ", JSON.stringify(p)));
-          }
-          console.log(fs.readFileSync(dir + "metadata.json", "utf8"));
-          JS
