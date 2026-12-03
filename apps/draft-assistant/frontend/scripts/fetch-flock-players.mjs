@@ -107,13 +107,15 @@ async function run() {
     // Prospect formats try each candidate class in order (newest first).
     const candidates = cfg.years ? cfg.years.map((year) => ({ ...cfg.query, year })) : [cfg.query];
     let lastError = null;
+    let onlyEmpty = true;
     let written = false;
     for (const query of candidates) {
       const url = buildUrl(query);
       try {
         const data = await fetchJson(url);
         const count = Array.isArray(data?.data) ? data.data.length : 0;
-        if (count === 0) throw new Error(`empty response for ${url}`);
+        if (count === 0)
+          throw Object.assign(new Error(`empty response for ${url}`), { empty: true });
         await writeJsonFile(resolve(OUTPUT_DIR, cfg.output), data);
         metadata.formats[cfg.key] = { output: cfg.output, count, year: query.year, url };
         console.log(`[flock-sync] ${cfg.key}: wrote ${count} players (year ${query.year})`);
@@ -121,11 +123,15 @@ async function run() {
         break;
       } catch (error) {
         lastError = error instanceof Error ? error.message : String(error);
+        if (!error?.empty) onlyEmpty = false;
         if (candidates.length > 1)
           console.log(`[flock-sync] ${cfg.key}: ${lastError}, trying next class`);
       }
     }
-    if (!written) {
+    if (!written && cfg.years && onlyEmpty) {
+      // No class published right now (between NFL draft and next class release): expected.
+      console.log(`[flock-sync] ${cfg.key}: no prospect class published yet, previous file kept`);
+    } else if (!written) {
       console.error(`[flock-sync] ${cfg.key} failed: ${lastError} (previous file kept)`);
       errors.push({ key: cfg.key, error: lastError });
     }
