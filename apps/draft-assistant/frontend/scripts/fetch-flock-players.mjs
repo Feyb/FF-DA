@@ -6,7 +6,8 @@
  *
  * Env:
  *   FLOCK_YEAR            – rankings season (default: current NFL season, see lib/season.mjs)
- *   FLOCK_PROSPECT_YEAR   – rookie class for prospect rankings (default: next draft class)
+ *   FLOCK_PROSPECT_YEAR   – rookie class for prospect rankings (default: next draft class,
+ *                           falling back to the previous class until Flock publishes it)
  *
  * A format that fails keeps its previous file (written by an earlier run / CI cache).
  */
@@ -20,7 +21,9 @@ const __dirname = dirname(__filename);
 
 const OUTPUT_DIR = resolve(__dirname, "../src/assets/flock");
 const YEAR = process.env.FLOCK_YEAR ?? String(nflSeason());
-const PROSPECT_YEAR = process.env.FLOCK_PROSPECT_YEAR ?? String(rookieClass());
+const PROSPECT_YEARS = process.env.FLOCK_PROSPECT_YEAR
+  ? [process.env.FLOCK_PROSPECT_YEAR]
+  : [String(rookieClass()), String(rookieClass() - 1)];
 const API = "https://api.flockfantasy.com/rankings";
 
 const FORMATS = [
@@ -49,12 +52,14 @@ const FORMATS = [
   {
     key: "rookies-1qb",
     output: "players-rookies-1qb.json",
-    query: { format: "PROSPECTS", year: PROSPECT_YEAR },
+    query: { format: "PROSPECTS" },
+    years: PROSPECT_YEARS,
   },
   {
     key: "rookies-sf",
     output: "players-rookies-sf.json",
-    query: { format: "PROSPECTS_SF", year: PROSPECT_YEAR },
+    query: { format: "PROSPECTS_SF" },
+    years: PROSPECT_YEARS,
   },
 ];
 
@@ -94,24 +99,35 @@ async function run() {
     source: "flockfantasy.com",
     generatedAt: new Date().toISOString(),
     year: YEAR,
-    prospectYear: PROSPECT_YEAR,
     formats: {},
   };
   const errors = [];
 
   for (const cfg of FORMATS) {
-    const url = buildUrl(cfg.query);
-    try {
-      const data = await fetchJson(url);
-      const count = Array.isArray(data?.data) ? data.data.length : 0;
-      if (count === 0) throw new Error(`empty response for ${url}`);
-      await writeJsonFile(resolve(OUTPUT_DIR, cfg.output), data);
-      metadata.formats[cfg.key] = { output: cfg.output, count, url };
-      console.log(`[flock-sync] ${cfg.key}: wrote ${count} players`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`[flock-sync] ${cfg.key} failed: ${message} (previous file kept)`);
-      errors.push({ key: cfg.key, error: message });
+    // Prospect formats try each candidate class in order (newest first).
+    const candidates = cfg.years ? cfg.years.map((year) => ({ ...cfg.query, year })) : [cfg.query];
+    let lastError = null;
+    let written = false;
+    for (const query of candidates) {
+      const url = buildUrl(query);
+      try {
+        const data = await fetchJson(url);
+        const count = Array.isArray(data?.data) ? data.data.length : 0;
+        if (count === 0) throw new Error(`empty response for ${url}`);
+        await writeJsonFile(resolve(OUTPUT_DIR, cfg.output), data);
+        metadata.formats[cfg.key] = { output: cfg.output, count, year: query.year, url };
+        console.log(`[flock-sync] ${cfg.key}: wrote ${count} players (year ${query.year})`);
+        written = true;
+        break;
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : String(error);
+        if (candidates.length > 1)
+          console.log(`[flock-sync] ${cfg.key}: ${lastError}, trying next class`);
+      }
+    }
+    if (!written) {
+      console.error(`[flock-sync] ${cfg.key} failed: ${lastError} (previous file kept)`);
+      errors.push({ key: cfg.key, error: lastError });
     }
   }
 

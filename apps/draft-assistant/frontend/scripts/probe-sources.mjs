@@ -238,6 +238,41 @@ async function probeFlock() {
   }
 }
 
+// ---------------------------------------------------------------- CORS (can the browser call it directly?)
+
+const APP_ORIGIN = "https://feyb.github.io";
+const CORS_TARGETS = [
+  ["Sleeper", "https://api.sleeper.app/v1/players/nfl/trending/add?limit=1"],
+  [
+    "FantasyCalc",
+    "https://api.fantasycalc.com/values/current?isDynasty=true&numQbs=1&numTeams=12&ppr=0.5",
+  ],
+  ["FFC", `https://fantasyfootballcalculator.com/api/v1/adp/half-ppr?teams=12&year=${YEAR_NOW}`],
+  ["Flock", `https://api.flockfantasy.com/rankings?format=ONEQB&pickType=hybrid&year=${YEAR_NOW}`],
+];
+
+async function probeCors() {
+  for (const [source, url] of CORS_TARGETS) {
+    try {
+      const res = await fetch(url, {
+        headers: { origin: APP_ORIGIN },
+        signal: AbortSignal.timeout(20_000),
+      });
+      await res.arrayBuffer();
+      const allow = res.headers.get("access-control-allow-origin");
+      const ok = res.ok && (allow === "*" || allow === APP_ORIGIN);
+      record(
+        source,
+        "CORS from feyb.github.io",
+        ok ? "OK" : "FAIL",
+        `HTTP ${res.status}, allow-origin=${allow ?? "none"}`,
+      );
+    } catch (e) {
+      record(source, "CORS from feyb.github.io", "FAIL", `network error: ${e.message}`);
+    }
+  }
+}
+
 // ---------------------------------------------------------------- report
 
 async function writeSummary() {
@@ -260,6 +295,7 @@ async function writeSummary() {
 
 await probeKtc();
 await probeFlock();
+await probeCors();
 await writeSummary();
 
 // Probe never fails the job; the summary is the result.
