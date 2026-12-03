@@ -12,7 +12,9 @@
  *   FLOCK_LOGIN_URL               – override login endpoint
  *   GITHUB_STEP_SUMMARY           – set automatically by GitHub Actions
  */
-import { appendFile } from "node:fs/promises";
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
+
+const DUMP_DIR = process.env.PROBE_DUMP_DIR ?? "";
 
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -103,6 +105,10 @@ async function probeKtc() {
           headers: { "user-agent": v.ua, accept: "text/html,*/*;q=0.8" },
         });
         const count = res.ok ? countKtcPlayers(body) : null;
+        if (DUMP_DIR && v.label === "browser UA") {
+          await mkdir(DUMP_DIR, { recursive: true });
+          await writeFile(`${DUMP_DIR}/ktc-format-${format}.html`, body);
+        }
         const hints = protectionHints(res);
         if (res.ok && count) {
           record("KTC", test, "OK", `HTTP ${res.status}, ${count} players, ${ms} ms, ${hints}`);
