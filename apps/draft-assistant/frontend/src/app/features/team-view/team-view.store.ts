@@ -18,6 +18,7 @@ import {
   TeamViewRating,
   TeamViewRosterOption,
   TeamViewRosterSections,
+  TeamViewStarterSlot,
 } from "../../core/models";
 import { LineupSuggestionService } from "../../core/services/lineup-suggestion.service";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
@@ -43,7 +44,9 @@ interface TeamViewState {
 
 const emptySections = (): TeamViewRosterSections => ({
   starters: [],
+  starterSlots: [],
   bench: [],
+  taxi: [],
   ir: [],
   futurePicks: [],
 });
@@ -158,6 +161,12 @@ export const TeamViewStore = signalStore(
           return a.round - b.round;
         });
 
+      const settingNumber = (roster: LeagueRoster, key: string): number => {
+        const raw = roster.settings?.[key];
+        const value = typeof raw === "number" ? raw : Number(raw ?? 0);
+        return Number.isFinite(value) ? value : 0;
+      };
+
       const computeLeagueStandings = (): LeagueStandingEntry[] => {
         const entries = rostersCache.map((roster) => {
           const uniquePlayerIds = [...new Set(roster.players ?? [])];
@@ -167,6 +176,11 @@ export const TeamViewStore = signalStore(
           return {
             rosterId: roster.roster_id,
             ownerDisplayName: owner?.display_name ?? `Roster ${roster.roster_id}`,
+            ownerAvatar: owner?.avatar ?? null,
+            wins: settingNumber(roster, "wins"),
+            losses: settingNumber(roster, "losses"),
+            ties: settingNumber(roster, "ties"),
+            pointsFor: settingNumber(roster, "fpts") + settingNumber(roster, "fpts_decimal") / 100,
             combinedScore: rating.combinedScore,
             positionScores: rating.positionScores,
             rank: 0,
@@ -191,12 +205,34 @@ export const TeamViewStore = signalStore(
           return null;
         }
 
-        const starterSet = new Set(selectedRoster.starters ?? []);
+        const isRealPlayerId = (id: string): boolean => !!id && id !== "0";
+        const starterIds = (selectedRoster.starters ?? []).filter(isRealPlayerId);
+        const starterSet = new Set(starterIds);
         const reserveSet = new Set(selectedRoster.reserve ?? []);
+        const taxiSet = new Set(selectedRoster.taxi ?? []);
         const allPlayerIds = selectedRoster.players ?? [];
 
         const starters = sortByValueDesc(
           Array.from(starterSet).map((playerId) => toPlayer(playerId, playersByIdCache[playerId])),
+        );
+
+        // Lineup slots in league order (Sleeper: roster.starters aligns with non-BN roster_positions).
+        const lineupSlots = (appStore.selectedLeague()?.roster_positions ?? []).filter(
+          (slot) => slot !== "BN" && slot !== "IR" && slot !== "TAXI",
+        );
+        const rawStarters = selectedRoster.starters ?? [];
+        const starterById = new Map(starters.map((p) => [p.playerId, p]));
+        const slotCount = Math.max(lineupSlots.length, rawStarters.length);
+        const starterSlots: TeamViewStarterSlot[] = Array.from({ length: slotCount }, (_, i) => {
+          const id = rawStarters[i];
+          const player = id && isRealPlayerId(id) ? (starterById.get(id) ?? null) : null;
+          return { slot: lineupSlots[i] ?? player?.position ?? "—", player };
+        });
+
+        const taxi = sortByValueDesc(
+          Array.from(taxiSet)
+            .filter((playerId) => !starterSet.has(playerId))
+            .map((playerId) => toPlayer(playerId, playersByIdCache[playerId])),
         );
 
         const ir = sortByValueDesc(
@@ -205,7 +241,10 @@ export const TeamViewStore = signalStore(
 
         const bench = sortByValueDesc(
           allPlayerIds
-            .filter((playerId) => !starterSet.has(playerId) && !reserveSet.has(playerId))
+            .filter(
+              (playerId) =>
+                !starterSet.has(playerId) && !reserveSet.has(playerId) && !taxiSet.has(playerId),
+            )
             .map((playerId) => toPlayer(playerId, playersByIdCache[playerId])),
         );
 
@@ -214,10 +253,17 @@ export const TeamViewStore = signalStore(
           (selectedRoster.picks ?? []).filter((pick) => Number(pick.season) >= numericSeason),
         );
 
-        const allTeamPlayers = [...starters, ...bench, ...ir];
+        const allTeamPlayers = [...starters, ...bench, ...taxi, ...ir];
         const rating = ratingService.computeTeamRating(allTeamPlayers, ktcLookupCache);
 
-        const sections: TeamViewRosterSections = { starters, bench, ir, futurePicks };
+        const sections: TeamViewRosterSections = {
+          starters,
+          starterSlots,
+          bench,
+          taxi,
+          ir,
+          futurePicks,
+        };
 
         patchState(store, {
           sections,

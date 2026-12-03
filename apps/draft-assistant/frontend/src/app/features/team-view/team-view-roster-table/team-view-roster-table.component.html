@@ -1,0 +1,105 @@
+@if (!(hideWhenEmpty() && rows().length === 0)) {
+  <section class="roster-table" [attr.aria-label]="title()">
+    <header class="table-head">
+      <h2 class="table-title">
+        {{ title() }} <span class="table-count">{{ rows().length }}</span>
+      </h2>
+      @if (totalValue() > 0) {
+        <span class="table-total" title="Total KTC value">{{ valueLabel(totalValue()) }}</span>
+      }
+    </header>
+
+    @if (rows().length === 0) {
+      <p class="table-empty">{{ emptyMessage() }}</p>
+    } @else {
+      <div class="cols" [class.cols--matchups]="showMatchups()" aria-hidden="true">
+        <span></span>
+        <span>Player</span>
+        @if (showMatchups()) {
+          <span
+            class="num"
+            title="Opponent & matchup grade (A = easiest, F = hardest; PPR pts allowed to position)"
+            >Opp</span
+          >
+        }
+        <span class="num age">Age</span>
+        <span class="num" title="KTC dynasty value">Val</span>
+        <span class="num" title="KTC positional rank">Rk</span>
+      </div>
+
+      <ul class="rows" role="list">
+        @for (row of rows(); track $index) {
+          @if (row.player; as p) {
+            <li class="row-wrap" [class.row-wrap--open]="isExpanded(p.playerId)">
+              <button
+                type="button"
+                class="row"
+                [class.row--matchups]="showMatchups()"
+                (click)="toggle(p.playerId)"
+                [attr.aria-expanded]="isExpanded(p.playerId)"
+                [attr.aria-label]="p.fullName + ' details'"
+              >
+                <span [class]="slotClass(row)">{{ slotLabel(row) }}</span>
+
+                <span class="player">
+                  <span
+                    [class]="tierClass(p)"
+                    [title]="p.ktcPositionalTier ? 'Pos tier ' + p.ktcPositionalTier : 'Unranked'"
+                  >
+                    <img
+                      class="avatar"
+                      [src]="headshotUrl(p.playerId)"
+                      alt=""
+                      loading="lazy"
+                      (error)="onImageError($event)"
+                    />
+                  </span>
+                  <span class="name-block">
+                    <span class="name-line">
+                      <span class="name">{{ p.fullName }}</span>
+                      @if (injuryAbbr(p); as inj) {
+                        <span class="inj" [title]="p.injuryStatus">{{ inj }}</span>
+                      }
+                      @if (p.rookie) {
+                        <span class="rookie" title="Rookie">R</span>
+                      }
+                    </span>
+                    <span class="meta">{{ p.position }} · {{ p.team ?? "FA" }}</span>
+                  </span>
+                </span>
+
+                @if (showMatchups()) {
+                  <span class="num opp">
+                    <span class="opp-team">{{ oppLabel(p) }}</span>
+                    <span [class]="gradeClass(p)">{{ matchup(p)?.grade ?? "" }}</span>
+                  </span>
+                }
+                <span class="num age">{{ p.age ?? "—" }}</span>
+                <span class="num strong">{{ valueLabel(p.ktcValue) }}</span>
+                <span class="num">{{ posRank(p) }}</span>
+              </button>
+
+              @if (isExpanded(p.playerId)) {
+                <dl class="details">
+                  @for (d of details(p); track d.label) {
+                    <div class="detail">
+                      <dt>{{ d.label }}</dt>
+                      <dd>{{ d.value }}</dd>
+                    </div>
+                  }
+                </dl>
+              }
+            </li>
+          } @else {
+            <li class="row-wrap">
+              <div class="row row--empty" [class.row--matchups]="showMatchups()">
+                <span [class]="slotClass(row)">{{ slotLabel(row) }}</span>
+                <span class="empty-slot">Empty</span>
+              </div>
+            </li>
+          }
+        }
+      </ul>
+    }
+  </section>
+}

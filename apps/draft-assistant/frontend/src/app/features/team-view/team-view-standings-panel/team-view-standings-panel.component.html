@@ -1,37 +1,57 @@
 @if (standings().length > 0) {
-  <aside class="standings-panel">
-    <h2 class="section-title">League Rankings</h2>
-    @if (myRank()) {
-      <p class="standings-my-rank">
-        Your rank: <strong>{{ myRank() }}</strong> of
-        {{ standings().length }}
-      </p>
-    }
-    <div class="standings-list">
-      @for (entry of standings(); track entry.rosterId) {
-        <mat-card
-          [class]="
-            entry.rosterId === selectedRosterId()
-              ? 'standings-entry standings-entry--mine'
-              : 'standings-entry'
-          "
-          appearance="outlined"
-        >
-          <div class="standings-header">
-            <div class="standings-title-row">
-              <span class="standings-rank">#{{ entry.rank }}</span>
-              <span class="standings-name">{{ entry.ownerDisplayName }}</span>
-            </div>
-            <span class="standings-score">{{ entry.combinedScore | number: "1.0-0" }}</span>
-          </div>
-          <div class="standings-positions">
-            <span class="pos-chip">QB {{ entry.positionScores.QB | number: "1.0-0" }}</span>
-            <span class="pos-chip">RB {{ entry.positionScores.RB | number: "1.0-0" }}</span>
-            <span class="pos-chip">WR {{ entry.positionScores.WR | number: "1.0-0" }}</span>
-            <span class="pos-chip">TE {{ entry.positionScores.TE | number: "1.0-0" }}</span>
-          </div>
-        </mat-card>
+  <aside class="panel" aria-label="Power rankings">
+    <header class="panel-head">
+      <h2 class="panel-title">Power Rankings</h2>
+      <span class="legend" aria-hidden="true">
+        @for (pos of positions; track pos) {
+          <span class="legend-item"
+            ><i [class]="'dot dot--' + pos.toLowerCase()"></i>{{ pos }}</span
+          >
+        }
+      </span>
+    </header>
+    <ol class="list">
+      @for (e of standings(); track e.rosterId) {
+        <li class="entry" [class.entry--mine]="e.rosterId === selectedRosterId()">
+          <span class="rank">{{ e.rank }}</span>
+          @if (avatarUrl(e.ownerAvatar); as url) {
+            <img class="avatar" [src]="url" alt="" loading="lazy" />
+          } @else {
+            <span class="avatar avatar--fallback">{{ e.ownerDisplayName.charAt(0) }}</span>
+          }
+          <span class="body">
+            <span class="top">
+              <span class="name">{{ e.ownerDisplayName }}</span>
+              @if (hasRecords()) {
+                <span class="record"
+                  >{{ e.wins }}-{{ e.losses }}{{ e.ties ? "-" + e.ties : "" }}</span
+                >
+              }
+              <span class="score">{{ compact(e.combinedScore) }}</span>
+            </span>
+            <span
+              class="stack"
+              [title]="
+                'QB ' +
+                compact(e.positionScores.QB) +
+                ' · RB ' +
+                compact(e.positionScores.RB) +
+                ' · WR ' +
+                compact(e.positionScores.WR) +
+                ' · TE ' +
+                compact(e.positionScores.TE)
+              "
+            >
+              @for (pos of positions; track pos) {
+                <span
+                  [class]="'seg seg--' + pos.toLowerCase()"
+                  [style.width.%]="segment(e, pos)"
+                ></span>
+              }
+            </span>
+          </span>
+        </li>
       }
-    </div>
+    </ol>
   </aside>
 }

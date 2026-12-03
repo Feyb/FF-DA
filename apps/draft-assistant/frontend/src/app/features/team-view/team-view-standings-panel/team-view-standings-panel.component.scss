@@ -2,66 +2,112 @@
   display: block;
 }
 
-.standings-panel {
-  min-width: 295px;
-  @apply flex flex-col gap-3 sticky top-4;
-}
-
-.standings-my-rank {
-  @apply text-sm;
-  color: color-mix(in srgb, var(--on-surface) 68%, transparent);
-}
-
-.standings-list {
-  @apply bg-transparent flex flex-col gap-2;
-}
-
-.standings-entry {
-  @apply rounded-xl px-3 py-2;
-  border: 1px solid var(--outline-variant);
+.panel {
+  @apply rounded-xl overflow-hidden;
   background: var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
 }
 
-.standings-entry--mine {
-  background: color-mix(in srgb, var(--primary) 12%, var(--surface-container-low));
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--outline-variant));
+.panel-head {
+  @apply flex items-center justify-between px-3 py-1.5 gap-2;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.panel-title {
+  @apply m-0 text-xs font-bold uppercase tracking-wider;
   color: var(--on-surface);
 }
 
-.standings-title-row {
-  @apply flex items-center gap-2 flex-1 min-w-0;
+.legend {
+  @apply flex gap-1.5 text-[9px] font-semibold;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
 }
 
-.standings-header {
-  @apply flex items-center justify-between gap-2 min-w-0;
+.legend-item {
+  @apply inline-flex items-center gap-0.5;
 }
 
-.standings-rank {
-  @apply text-xs font-mono shrink-0;
-  color: color-mix(in srgb, var(--on-surface) 62%, transparent);
+.dot {
+  @apply inline-block rounded-full;
+  width: 0.375rem;
+  height: 0.375rem;
 }
 
-.standings-name {
-  @apply truncate min-w-0 font-semibold;
+.list {
+  @apply m-0 p-0 list-none;
+}
+
+.entry {
+  @apply grid items-center gap-2 px-3 py-1;
+  grid-template-columns: 1rem 1.5rem minmax(0, 1fr);
+
+  & + & {
+    border-top: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent);
+  }
+}
+
+.entry--mine {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.rank {
+  @apply text-xs font-bold tabular-nums text-right;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
+}
+
+.avatar {
+  @apply rounded-full object-cover;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.avatar--fallback {
+  @apply inline-flex items-center justify-center text-[10px] font-bold text-white;
+  background: linear-gradient(135deg, var(--primary), #3b82f6);
+}
+
+.body {
+  @apply flex flex-col gap-0.5 min-w-0;
+}
+
+.top {
+  @apply flex items-baseline gap-1.5 min-w-0;
+}
+
+.name {
+  @apply text-[13px] font-semibold truncate flex-1 min-w-0;
   color: var(--on-surface);
 }
 
-.standings-positions {
-  @apply flex gap-1 flex-wrap;
+.record {
+  @apply text-[11px] tabular-nums;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
 }
 
-.standings-score {
-  @apply text-sm font-semibold shrink-0;
-  color: color-mix(in srgb, var(--on-surface) 80%, transparent);
-}
-
-.pos-chip {
-  @apply text-xs px-1.5 py-0.5 rounded;
-  background: var(--surface-container-high);
-  color: color-mix(in srgb, var(--on-surface) 82%, transparent);
-}
-
-.standings-entry--mine .pos-chip {
-  background: color-mix(in srgb, var(--primary) 16%, var(--surface-container-high));
+.score {
+  @apply text-xs font-bold tabular-nums;
   color: var(--on-surface);
+}
+
+.stack {
+  @apply flex h-1.5 rounded-full overflow-hidden;
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+
+.seg--qb,
+.dot--qb {
+  background: var(--pos-qb);
+}
+.seg--rb,
+.dot--rb {
+  background: var(--pos-rb);
+}
+.seg--wr,
+.dot--wr {
+  background: var(--pos-wr);
+}
+.seg--te,
+.dot--te {
+  background: var(--pos-te);
 }

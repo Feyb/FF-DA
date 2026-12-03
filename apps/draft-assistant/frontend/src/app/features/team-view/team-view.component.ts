@@ -1,21 +1,28 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 
-import { MatButtonModule } from "@angular/material/button";
-import { MatChipsModule } from "@angular/material/chips";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
-import { MatListModule } from "@angular/material/list";
 import { MatSelectChange, MatSelectModule } from "@angular/material/select";
-import { TeamViewRating } from "../../core/models";
+import { TeamViewPlayer } from "../../core/models";
 import { AppStore } from "../../core/state/app.store";
 import { TeamViewStore } from "./team-view.store";
-import { TierLegendComponent } from "../../shared/components/tier-legend";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
 import { PageHeaderComponent } from "../../shared/components/page-header";
-import { TeamViewLineupPanelComponent } from "./team-view-lineup-panel/team-view-lineup-panel.component";
-import { TeamViewPlayersListComponent } from "./team-view-players-list/team-view-players-list.component";
+import {
+  RosterTableRow,
+  TeamViewRosterTableComponent,
+} from "./team-view-roster-table/team-view-roster-table.component";
 import { TeamViewStandingsPanelComponent } from "./team-view-standings-panel/team-view-standings-panel.component";
+import { TeamViewSummaryComponent } from "./team-view-summary/team-view-summary.component";
+
+const POSITION_ORDER: Record<string, number> = { QB: 0, RB: 1, WR: 2, TE: 3 };
+
+/** Bench/taxi/IR order: grouped by position (QB→TE→others), then by value (store pre-sorts by KTC rank). */
+const toPositionRows = (players: TeamViewPlayer[]): RosterTableRow[] =>
+  [...players]
+    .sort((a, b) => (POSITION_ORDER[a.position] ?? 9) - (POSITION_ORDER[b.position] ?? 9))
+    .map((player) => ({ slot: null, player }));
 
 @Component({
   selector: "app-team-view",
@@ -24,36 +31,39 @@ import { TeamViewStandingsPanelComponent } from "./team-view-standings-panel/tea
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [TeamViewStore],
   imports: [
-    MatListModule,
-    MatButtonModule,
     MatFormFieldModule,
     MatSelectModule,
-    MatChipsModule,
     MatIconModule,
-    TierLegendComponent,
     LoadingStateComponent,
     ErrorStateComponent,
     PageHeaderComponent,
-    TeamViewLineupPanelComponent,
-    TeamViewPlayersListComponent,
+    TeamViewRosterTableComponent,
     TeamViewStandingsPanelComponent,
+    TeamViewSummaryComponent,
   ],
 })
 export class TeamViewComponent {
   protected readonly store = inject(TeamViewStore);
   protected readonly appStore = inject(AppStore);
 
-  protected readonly positionLabels: Array<keyof TeamViewRating["positionScores"]> = [
-    "QB",
-    "RB",
-    "WR",
-    "TE",
-  ];
-
-  protected readonly myRank = computed(() => {
-    const id = this.store.selectedRosterId();
-    return this.store.leagueStandings().find((e) => e.rosterId === id)?.rank ?? null;
+  protected readonly starterRows = computed<RosterTableRow[]>(() => {
+    const sections = this.store.sections();
+    // Fallback when league slot config is unavailable: value-sorted starters.
+    return sections.starterSlots.length > 0
+      ? sections.starterSlots
+      : sections.starters.map((player) => ({ slot: player.position, player }));
   });
+
+  protected readonly benchRows = computed(() => toPositionRows(this.store.sections().bench));
+  protected readonly taxiRows = computed(() => toPositionRows(this.store.sections().taxi));
+  protected readonly irRows = computed(() => toPositionRows(this.store.sections().ir));
+
+  protected readonly allPlayers = computed(() => {
+    const s = this.store.sections();
+    return [...s.starters, ...s.bench, ...s.taxi, ...s.ir];
+  });
+
+  protected readonly showMatchups = computed(() => this.store.matchupsByPlayerId().size > 0);
 
   protected onRosterSelect(event: MatSelectChange): void {
     const rosterId = Number(event.value);
@@ -65,6 +75,4 @@ export class TeamViewComponent {
   protected retryLoad(): void {
     this.store.retry();
   }
-
-  protected readonly positionOrder = ["QB", "RB", "WR", "TE"];
 }
