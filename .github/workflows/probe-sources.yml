@@ -1,0 +1,26 @@
+name: Probe data sources
+
+# Manual reachability check for scraped / login-gated sources (KTC, Flock)
+# from GitHub-hosted runners. Deploys nothing, commits nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Probe KTC + Flock
+        env:
+          FLOCK_EMAIL: ${{ secrets.FLOCK_EMAIL }}
+          FLOCK_PASSWORD: ${{ secrets.FLOCK_PASSWORD }}
+        run: node apps/draft-assistant/frontend/scripts/probe-sources.mjs
