@@ -31,6 +31,10 @@ export class PlayerCardComponent {
   readonly rank = input<number | null>(null);
   /** Short label prefix shown before the rank number (e.g. "KTC", "Flock", "CT"). */
   readonly rankLabel = input<string>("");
+  /** Overall tier resolved from the active tier source (Flock by default). */
+  readonly tier = input<number | null>(null);
+  /** Positional tier resolved from the active tier source (Flock by default). */
+  readonly positionalTier = input<number | null>(null);
 
   // ── Draft-specific (all optional) ─────────────────────────────────────────────
   readonly isDrafted = input<boolean>(false);

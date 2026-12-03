@@ -19,6 +19,7 @@ import {
 } from "../draft-display.util";
 import { getTierColorClass } from "../../../shared/pipes/tier-color.pipe";
 import { resolveDraftTier } from "../draft-ranking.util";
+import { resolveTier } from "../../../core/utils/tier-resolution.util";
 import { SleeperStatsService } from "../../../core/adapters/sleeper/sleeper-stats.service";
 import { AppStore } from "../../../core/state/app.store";
 import { PlayerCardComponent } from "../../../shared/components/player-card";
@@ -72,6 +73,11 @@ export class DraftPlayerListComponent {
   protected rowResolvedTier(row: DraftPlayerRow): number | null {
     const resolved = resolveDraftTier(row, this.store.tierSource());
     return resolved === Number.MAX_SAFE_INTEGER ? null : resolved;
+  }
+
+  protected rowOverallTier(row: DraftPlayerRow): number | null {
+    const flockTier = row.flockAverageTier ?? row.flockRookieTier ?? null;
+    return resolveTier(row.overallTier, flockTier, this.store.tierSource());
   }
 
   protected rowRank(row: DraftPlayerRow): number | null {

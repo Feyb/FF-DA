@@ -69,6 +69,8 @@
           [tierColorClass]="tierColorClass(player)"
           [rank]="rowRank(player)"
           [rankLabel]="sortSourceShortLabel()"
+          [tier]="rowOverallTier(player)"
+          [positionalTier]="rowResolvedTier(player)"
           [wcsScore]="player.weightedCompositeScore"
           [positionRank]="rowPositionalRank(player)"
           [isRookie]="player.rookie"

@@ -90,15 +90,21 @@ export class DraftControlsCardComponent implements OnInit {
   ).map(([value, label]) => ({ value, label }));
   protected readonly positions: DraftPositionFilter[] = ["QB", "RB", "WR", "TE"];
   protected readonly tierSources: Array<{ value: TierSource; label: string }> = [
+    { value: "flock", label: "Flock (default)" },
     { value: "average", label: "Average (KTC + Flock)" },
-    { value: "flock", label: "Flock" },
     { value: "ktc", label: "KTC" },
   ];
-  protected readonly valueSources: Array<{ value: DraftValueSource; label: string }> = [
+  protected readonly valueSources: Array<{
+    value: DraftValueSource;
+    label: string;
+  }> = [
     { value: "ktcValue", label: "KTC Value" },
     { value: "averageRank", label: "Flock Average Rank" },
   ];
-  protected readonly sortSources: Array<{ value: DraftSortSource; label: string }> = [
+  protected readonly sortSources: Array<{
+    value: DraftSortSource;
+    label: string;
+  }> = [
     { value: "weightedComposite", label: "Weighted Composite (WCS)" },
     { value: "combinedTier", label: "Combined Tier" },
     { value: "ktcRank", label: "KTC Rank" },
@@ -188,7 +194,9 @@ export class DraftControlsCardComponent implements OnInit {
 
       const [firstLeagueDraft] = this.leagueDraftOptions();
       if (firstLeagueDraft) {
-        void this.store.selectDraft(firstLeagueDraft.draftId, { source: "league" });
+        void this.store.selectDraft(firstLeagueDraft.draftId, {
+          source: "league",
+        });
       } else {
         void this.store.loadForSelectedLeague();
       }
@@ -197,7 +205,9 @@ export class DraftControlsCardComponent implements OnInit {
 
     const [firstDirectDraft] = this.savedDirectUrlOptions();
     if (firstDirectDraft) {
-      void this.store.selectDraft(firstDirectDraft.draftId, { source: "direct" });
+      void this.store.selectDraft(firstDirectDraft.draftId, {
+        source: "direct",
+      });
     }
   }
 

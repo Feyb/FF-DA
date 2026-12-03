@@ -19,7 +19,7 @@ export class PlayerFiltersComponent {
   readonly positions = input<ReadonlyArray<PositionFilter>>(["QB", "RB", "WR", "TE"]);
   readonly selectedPositions = input<ReadonlyArray<PositionFilter>>([]);
   readonly rookiesOnly = input<boolean>(false);
-  readonly tierSource = input<TierSource>("average");
+  readonly tierSource = input<TierSource>("flock");
   readonly valueSource = input<ValueSource>("ktcValue");
 
   readonly tierSources = input<ReadonlyArray<SelectOption<TierSource>>>([

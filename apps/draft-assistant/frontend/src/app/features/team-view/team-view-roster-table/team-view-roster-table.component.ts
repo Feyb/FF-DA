@@ -92,9 +92,14 @@ export class TeamViewRosterTableComponent {
   }
 
   protected tierClass(player: TeamViewPlayer): string {
-    const tier = player.ktcPositionalTier;
+    const tier = this.posTier(player);
     if (tier === null) return "avatar-ring";
     return `avatar-ring tier-${Math.max(1, Math.min(tier, 10))}`;
+  }
+
+  /** Flock positional tier (default tier source), falling back to KTC. */
+  protected posTier(player: TeamViewPlayer): number | null {
+    return player.flockAveragePositionalTier ?? player.ktcPositionalTier;
   }
 
   protected injuryAbbr(player: TeamViewPlayer): string | null {
@@ -147,6 +152,7 @@ export class TeamViewRosterTableComponent {
     const delta = (v: number | null): string => (v === null ? "—" : v > 0 ? `+${v}` : String(v));
     return [
       { label: "KTC", value: n(player.ktcRank, "#") },
+      { label: "Flock tier", value: n(player.flockAverageTier) },
       { label: "KTC tier", value: n(player.ktcOverallTier) },
       { label: "Sleeper", value: n(player.sleeperRank, "#") },
       { label: "Consensus", value: n(player.averageRank, "#") },
@@ -155,7 +161,10 @@ export class TeamViewRosterTableComponent {
       { label: "FP ADP", value: n(player.fpAdpRank, "#") },
       { label: "ADP Δ", value: delta(player.adpDelta) },
       { label: "Value gap", value: n(player.valueGap) },
-      { label: "Exp", value: player.yearsExp === null ? "—" : `${player.yearsExp}y` },
+      {
+        label: "Exp",
+        value: player.yearsExp === null ? "—" : `${player.yearsExp}y`,
+      },
       { label: "College", value: player.college ?? "—" },
       ...(player.injuryStatus ? [{ label: "Status", value: player.injuryStatus }] : []),
     ];

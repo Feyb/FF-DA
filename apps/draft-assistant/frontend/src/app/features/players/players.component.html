@@ -96,7 +96,8 @@
         <mat-icon>schedule</mat-icon>
         <span>
           KTC rankings are <strong>{{ staleDays }} days old</strong> and may not reflect the latest
-          trades. Last synced: <code>{{ store.ktcSyncedAt() }}</code>
+          trades. Last synced:
+          <code>{{ store.ktcSyncedAt() }}</code>
         </span>
       </div>
     }
@@ -146,6 +147,8 @@
               [tierColorClass]="tierColorClass(player)"
               [rank]="playerCardRank(player)"
               [rankLabel]="playerCardRankLabel()"
+              [tier]="selectedTierValue(player, false)"
+              [positionalTier]="selectedTierValue(player, true)"
             />
 
             <button

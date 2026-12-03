@@ -89,11 +89,14 @@ export class PlayersComponent {
   private readonly statsService = inject(SleeperStatsService);
 
   protected readonly tierSources: Array<{ value: TierSource; label: string }> = [
+    { value: "flock", label: "Flock (default)" },
     { value: "average", label: "Average (KTC + Flock)" },
-    { value: "flock", label: "Flock" },
     { value: "ktc", label: "KTC" },
   ];
-  protected readonly valueSources: Array<{ value: ValueSource; label: string }> = [
+  protected readonly valueSources: Array<{
+    value: ValueSource;
+    label: string;
+  }> = [
     { value: "ktcValue", label: "KTC Value" },
     { value: "averageRank", label: "Flock Average Rank" },
   ];
@@ -182,7 +185,10 @@ export class PlayersComponent {
         subtext: `(${this.secondaryTierText(player, true)})`,
       },
       { label: "KTC Rank", value: this.formatNullable(player.ktcRank) },
-      { label: this.selectedValueLabel(), value: this.formatNullable(this.selectedValue(player)) },
+      {
+        label: this.selectedValueLabel(),
+        value: this.formatNullable(this.selectedValue(player)),
+      },
     ];
   }
 

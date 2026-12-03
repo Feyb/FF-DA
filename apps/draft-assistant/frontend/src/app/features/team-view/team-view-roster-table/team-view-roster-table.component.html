@@ -44,7 +44,7 @@
                 <span class="player">
                   <span
                     [class]="tierClass(p)"
-                    [title]="p.ktcPositionalTier ? 'Pos tier ' + p.ktcPositionalTier : 'Unranked'"
+                    [title]="posTier(p) ? 'Pos tier ' + posTier(p) : 'Unranked'"
                   >
                     <img
                       class="avatar"

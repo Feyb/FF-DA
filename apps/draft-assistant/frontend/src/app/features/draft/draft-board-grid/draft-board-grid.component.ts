@@ -3,6 +3,7 @@ import { NgClass, NgStyle } from "@angular/common";
 import {
   DraftPlayerRow,
   SleeperDraft,
+  TierSource,
   SleeperDraftPick,
   SleeperTradedPick,
 } from "../../../core/models";
@@ -13,6 +14,7 @@ import {
   buildGridHeaders,
   buildGridRows,
 } from "./draft-board-grid.util";
+import { resolveDraftTier } from "../draft-ranking.util";
 import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
 
 export type { GridCell, GridRow, GridTeamHeader };
@@ -35,6 +37,7 @@ export class DraftBoardGridComponent {
   readonly rows = input<DraftPlayerRow[]>([]);
   readonly currentUserId = input<string | null>(null);
   readonly isLoading = input<boolean>(false);
+  readonly tierSource = input<TierSource>("flock");
 
   protected readonly fallbackAvatar = PLAYER_FALLBACK_IMAGE;
 
@@ -45,8 +48,10 @@ export class DraftBoardGridComponent {
 
   protected readonly tierByPlayerId = computed((): Map<string, number | null> => {
     const m = new Map<string, number | null>();
+    const src = this.tierSource();
     for (const row of this.rows()) {
-      m.set(row.playerId, row.positionalTier ?? row.overallTier ?? null);
+      const tier = resolveDraftTier(row, src);
+      m.set(row.playerId, tier === Number.MAX_SAFE_INTEGER ? null : tier);
     }
     return m;
   });

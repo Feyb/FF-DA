@@ -98,8 +98,8 @@
     @if (
       rank() !== null ||
       positionRank() !== null ||
-      player().combinedTier !== null ||
-      player().combinedPositionalTier !== null ||
+      tier() !== null ||
+      positionalTier() !== null ||
       effGrade() !== null ||
       adpDeltaLabel()
     ) {
@@ -116,18 +116,16 @@
             <span class="pill-val">{{ player().position }}{{ positionRank() }}</span>
           </span>
         }
-        @if (player().combinedTier !== null && player().combinedTier !== undefined) {
+        @if (positionalTier() !== null) {
           <span class="meta-pill">
-            <span class="pill-label">Tier</span>
-            <span class="pill-val">T{{ player().combinedTier }}</span>
+            <span class="pill-label">{{ player().position }} Tier</span>
+            <span class="pill-val">T{{ positionalTier() }}</span>
           </span>
         }
-        @if (
-          player().combinedPositionalTier !== null && player().combinedPositionalTier !== undefined
-        ) {
+        @if (tier() !== null) {
           <span class="meta-pill">
             <span class="pill-label">OvTier</span>
-            <span class="pill-val">T{{ player().combinedPositionalTier }}</span>
+            <span class="pill-val">T{{ tier() }}</span>
           </span>
         }
         @if (effGrade() !== null) {

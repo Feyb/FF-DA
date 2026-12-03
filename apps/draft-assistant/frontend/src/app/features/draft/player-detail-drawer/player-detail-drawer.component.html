@@ -63,7 +63,9 @@
             >
               KTC Rank
             </td>
-            <td class="stat-val">{{ d.row.ktcRank !== null ? "#" + d.row.ktcRank : "—" }}</td>
+            <td class="stat-val">
+              {{ d.row.ktcRank !== null ? "#" + d.row.ktcRank : "—" }}
+            </td>
           </tr>
           <tr>
             <td
@@ -80,7 +82,7 @@
             </td>
             <td
               class="stat-label"
-              matTooltip="Overall consensus tier (KTC)"
+              matTooltip="Overall tier on KeepTradeCut"
               matTooltipPosition="left"
             >
               KTC Tier
@@ -157,7 +159,9 @@
             >
               FantasyPros ADP
             </td>
-            <td class="stat-val">{{ d.row.fpAdpRank !== null ? "#" + d.row.fpAdpRank : "—" }}</td>
+            <td class="stat-val">
+              {{ d.row.fpAdpRank !== null ? "#" + d.row.fpAdpRank : "—" }}
+            </td>
             <td
               class="stat-label"
               matTooltip="FantasyFootballCalculator ADP (mean ± std dev across drafts)"
@@ -201,7 +205,9 @@
             >
               Final WCS
             </td>
-            <td class="stat-val wcs-highlight">{{ fmtNum(d.row.weightedCompositeScore, 1) }}</td>
+            <td class="stat-val wcs-highlight">
+              {{ fmtNum(d.row.weightedCompositeScore, 1) }}
+            </td>
           </tr>
           <tr>
             <td
@@ -386,7 +392,9 @@
             >
               Air Yds%
             </td>
-            <td class="stat-val">{{ fmtNum(d.nflStats?.air_yards_share, 3) }}</td>
+            <td class="stat-val">
+              {{ fmtNum(d.nflStats?.air_yards_share, 3) }}
+            </td>
           </tr>
           <tr>
             <td class="stat-label" matTooltip="Yards per route run" matTooltipPosition="left">
@@ -414,7 +422,9 @@
             >
               Wtd Opp
             </td>
-            <td class="stat-val">{{ fmtNum(d.ffOpp?.weighted_opportunity, 1) }}</td>
+            <td class="stat-val">
+              {{ fmtNum(d.ffOpp?.weighted_opportunity, 1) }}
+            </td>
           </tr>
           <tr>
             <td
@@ -424,7 +434,9 @@
             >
               EffScore
             </td>
-            <td class="stat-val" [ngClass]="effGradeClass(d.eff)">{{ fmtNum(d.eff, 2) }}</td>
+            <td class="stat-val" [ngClass]="effGradeClass(d.eff)">
+              {{ fmtNum(d.eff, 2) }}
+            </td>
             <td
               class="stat-label"
               matTooltip="Letter grade derived from EffScore (A+ to D)"
@@ -432,7 +444,9 @@
             >
               Eff Grade
             </td>
-            <td class="stat-val" [ngClass]="effGradeClass(d.eff)">{{ effGradeLabel(d.eff) }}</td>
+            <td class="stat-val" [ngClass]="effGradeClass(d.eff)">
+              {{ effGradeLabel(d.eff) }}
+            </td>
           </tr>
         </tbody>
       </table>
