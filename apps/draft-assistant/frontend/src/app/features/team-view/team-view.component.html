@@ -47,12 +47,15 @@
       @if (store.lineupSuggestions().length > 0) {
         <ul class="suggestions" aria-label="Lineup suggestions">
           @for (s of store.lineupSuggestions(); track s.toStart.playerId) {
-            <li class="suggestion" [title]="s.reason">
+            <li class="suggestion">
               <mat-icon inline>swap_vert</mat-icon>
-              <span>
-                Wk {{ store.currentWeek() }} · Start <strong>{{ s.toStart.fullName }}</strong> over
-                <strong>{{ s.toSit.fullName }}</strong>
-                <span class="suggestion-reason">— {{ s.reason }}</span>
+              <span class="suggestion-body">
+                <span class="suggestion-headline">
+                  Wk {{ store.currentWeek() }} · Start
+                  <strong>{{ s.toStart.fullName }}</strong> over
+                  <strong>{{ s.toSit.fullName }}</strong>
+                </span>
+                <span class="suggestion-reason">{{ s.reason }}</span>
               </span>
             </li>
           }

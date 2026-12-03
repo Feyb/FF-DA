@@ -40,23 +40,33 @@
 }
 
 .suggestion {
-  @apply flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs min-w-0;
+  @apply flex items-start gap-1.5 rounded-lg px-2.5 py-1 text-xs min-w-0;
   background: var(--info-bg-soft);
   border: 1px solid color-mix(in srgb, var(--info-border) 40%, transparent);
   color: var(--on-surface);
 
-  > span {
-    @apply truncate;
-  }
-
   mat-icon {
     color: var(--info);
     flex-shrink: 0;
+    margin-top: 1px;
   }
 }
 
+// Headline and reason sit side by side on wide screens and wrap onto the
+// next line when space runs out — never truncated.
+.suggestion-body {
+  @apply flex flex-wrap items-baseline gap-x-2 min-w-0;
+}
+
+.suggestion-headline {
+  min-width: 0;
+}
+
 .suggestion-reason {
-  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
+  @apply text-[11px];
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: color-mix(in srgb, var(--on-surface) 65%, transparent);
 }
 
 // ── Main grid: Starters | Bench/Taxi/IR | Power rankings ─────────────────
