@@ -29,32 +29,24 @@ jobs:
         run: |
           node - <<'JS'
           const ua = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", accept: "text/html" };
-          const extract = (html, name) => {
-            const i = html.indexOf(`var ${name} = `);
-            if (i === -1) return null;
-            const a = html.indexOf("[", i); let d = 0;
-            for (let j = a; j < html.length; j++) { const c = html[j];
-              if (c === "[" || c === "{") d++; else if (c === "]" || c === "}") { d--; if (d === 0) return JSON.parse(html.slice(a, j + 1)); } }
-          };
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+          const rows = (html) => [...html.matchAll(/class="onePlayer"[\s\S]*?(?=class="onePlayer"|id="rankings-pagination")/g)].map((m) => m[0]);
+          const names = (rs) => rs.map((r) => (r.match(/target="_blank">([^<]+)</) ?? [])[1]);
           (async () => {
-            for (const pos of ["qb", "rb", "wr", "te"]) for (const format of [1, 2]) {
-              const url = `https://keeptradecut.com/dynasty-rankings/${pos}-rankings?format=${format}`;
-              const res = await fetch(url, { headers: ua });
-              const html = await res.text();
-              const vars = [...html.matchAll(/var\s+(\w+)\s*=\s*\[/g)].map((m) => m[1]);
-              const rows = (html.match(/class="onePlayer/g) ?? []).length;
-              const tiers = (html.match(/class="[^"]*tier[^"]*"/gi) ?? []).length;
-              console.log(`== ${pos} f=${format} HTTP ${res.status} bytes=${html.length} rows=${rows} tierEls=${tiers} vars=[${vars.join(",")}]`);
-              for (const v of vars) {
-                const arr = extract(html, v);
-                if (Array.isArray(arr) && arr.length && arr[0].playerName) {
-                  const key = format === 2 ? "superflexValues" : "oneQBValues";
-                  const s = [...arr].sort((x, y) => (x[key]?.positionalRank ?? 1e9) - (y[key]?.positionalRank ?? 1e9));
-                  console.log(`   ${v}: len=${arr.length} top: ${s.slice(0, 4).map((p) => `${p[key]?.positionalRank} ${p.playerName} ${p[key]?.value} t${p[key]?.positionalTier}`).join(" | ")}`);
-                }
+            let first = true;
+            for (const base of ["dynasty-rankings", "dynasty-rankings/rookie-rankings"]) for (const pos of ["qb", "rb", "wr", "te"]) {
+              const seen = new Set(); let total = 0; const per = [];
+              for (let page = 0; page < 8; page++) {
+                const url = `https://keeptradecut.com/${base}/${pos}-rankings?format=2&page=${page}`;
+                const html = await (await fetch(url, { headers: ua })).text();
+                const rs = rows(html); const ns = names(rs);
+                const fresh = ns.filter((n) => !seen.has(n)); fresh.forEach((n) => seen.add(n));
+                per.push(`${rs.length}/${fresh.length}`); total += fresh.length;
+                if (first && rs.length) { console.log("ROW SAMPLE:", rs[0].replace(/\s+/g, " ").slice(0, 1800)); console.log("PAGINATION:", (html.match(/id="rankings-pagination"[\s\S]{0,700}/) ?? [""])[0].replace(/\s+/g, " ")); first = false; }
+                if (!fresh.length) break;
+                await sleep(400);
               }
-              const row = html.indexOf('class="onePlayer');
-              if (row !== -1) console.log("   first row:", html.slice(row, row + 900).replace(/\s+/g, " "));
+              console.log(`== ${base}/${pos}: total unique ${total}, rows/new per page ${per.join(" ")}`);
             }
           })();
           JS
