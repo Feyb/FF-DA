@@ -1,0 +1,113 @@
+<div class="ai-panel">
+  <div class="ai-panel-header">
+    @if (showTitle()) {
+      <h2 class="ai-panel-title">
+        <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+        AI Assistant
+      </h2>
+    }
+    <span class="ai-panel-spacer"></span>
+    <button
+      mat-button
+      type="button"
+      (click)="ai.clear()"
+      [disabled]="ai.messages().length === 0"
+      class="ai-panel-clear"
+    >
+      Clear
+    </button>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="AI settings"
+      matTooltip="AI settings"
+      (click)="openSettings()"
+    >
+      <mat-icon>settings</mat-icon>
+    </button>
+  </div>
+
+  <div class="ai-messages" #messageList aria-live="polite">
+    @for (message of ai.messages(); track message.id) {
+      <div class="ai-message" [class.ai-message--user]="message.role === 'user'">
+        @if (message.role === "user") {
+          <div class="ai-bubble ai-bubble--user">{{ message.text }}</div>
+        } @else {
+          @if (message.text.length > 0) {
+            <div class="ai-bubble ai-bubble--assistant">
+              <app-ai-message-text
+                [text]="message.text"
+                [knownIds]="message.contextIds"
+                [streaming]="message.status === 'streaming'"
+                [positionById]="positionById()"
+                (playerSelected)="selectPlayer($event)"
+              />
+            </div>
+          }
+          @if (message.status === "error") {
+            <div class="ai-error-row" role="alert">
+              <mat-icon class="ai-error-icon" aria-hidden="true">error_outline</mat-icon>
+              <span class="ai-error-text">{{ message.error?.message }}</span>
+              <button
+                mat-button
+                type="button"
+                (click)="ai.retry(message.id)"
+                [disabled]="ai.isStreaming()"
+              >
+                Retry
+              </button>
+            </div>
+          }
+        }
+      </div>
+    }
+
+    @if (showTyping()) {
+      <div class="ai-typing" aria-label="AI is typing"><span></span><span></span><span></span></div>
+    }
+
+    @if (ai.messages().length === 0) {
+      <div class="ai-suggestions">
+        @for (suggestion of suggestions; track suggestion) {
+          <button
+            mat-stroked-button
+            type="button"
+            class="ai-suggestion"
+            (click)="ask(suggestion)"
+            [disabled]="ai.isStreaming()"
+          >
+            {{ suggestion }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="ai-input-row">
+    <textarea
+      class="ai-input"
+      rows="2"
+      placeholder="Ask about picks, players or your roster…"
+      aria-label="Ask the AI Assistant"
+      [value]="draft()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    ></textarea>
+    @if (ai.isStreaming()) {
+      <button mat-stroked-button type="button" (click)="ai.abort()" class="ai-stop">
+        <mat-icon>stop</mat-icon>
+        Stop
+      </button>
+    } @else {
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Send"
+        (click)="submit()"
+        [disabled]="draft().trim().length === 0"
+      >
+        <mat-icon>send</mat-icon>
+      </button>
+    }
+  </div>
+</div>

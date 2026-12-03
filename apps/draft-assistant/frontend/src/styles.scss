@@ -257,3 +257,8 @@ html.dark {
     color: var(--on-surface);
   }
 }
+
+// AI Assistant bottom sheet (mobile < 960 px).
+.ai-assistant-sheet {
+  max-height: 80vh;
+}

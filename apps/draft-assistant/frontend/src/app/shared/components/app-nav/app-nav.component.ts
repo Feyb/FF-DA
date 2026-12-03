@@ -1,5 +1,5 @@
 import { DOCUMENT } from "@angular/common";
-import { ChangeDetectionStrategy, Component, effect, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, Injector, effect, inject } from "@angular/core";
 import { RouterLink, RouterLinkActive } from "@angular/router";
 import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from "@angular/material/button";
@@ -9,6 +9,7 @@ import { AppStore, DENSITY_SCALES } from "../../../core/state/app.store";
 import { DarkModeToggleComponent } from "../dark-mode-toggle";
 import { NavIconComponent } from "../nav-icon";
 import { NAV_LINKS, NavLink } from "../../nav-links.constant";
+import { openAiSettingsDialog } from "../ai-settings-dialog";
 
 @Component({
   selector: "app-nav",
@@ -29,6 +30,7 @@ import { NAV_LINKS, NavLink } from "../../nav-links.constant";
 export class AppNavComponent {
   private readonly document = inject(DOCUMENT);
   protected readonly appStore = inject(AppStore);
+  private readonly injector = inject(Injector);
 
   readonly densityOptions: readonly number[] = DENSITY_SCALES;
   readonly navLinks: NavLink[] = NAV_LINKS;
@@ -54,6 +56,10 @@ export class AppNavComponent {
 
   onDensityChange(value: number): void {
     this.appStore.setDensityScale(value);
+  }
+
+  openAiSettings(): void {
+    void openAiSettingsDialog(this.injector);
   }
 
   densityLabel(value: number): string {

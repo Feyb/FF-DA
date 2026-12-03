@@ -1,0 +1,111 @@
+<h2 mat-dialog-title>AI settings</h2>
+
+<mat-dialog-content class="ai-settings">
+  <p class="ai-settings-notice">
+    <mat-icon class="ai-settings-notice-icon">lock</mat-icon>
+    <span>
+      Your key is stored only in this browser (localStorage) and sent only to api.anthropic.com. Use
+      a key with a spending limit.
+      <a [href]="keysUrl" target="_blank" rel="noopener noreferrer">Get an API key</a>
+    </span>
+  </p>
+
+  <mat-form-field appearance="outline" class="ai-settings-field">
+    <mat-label>Anthropic API key</mat-label>
+    <input
+      matInput
+      [type]="showKey() ? 'text' : 'password'"
+      [value]="settings.apiKey() ?? ''"
+      (input)="onKeyInput($event)"
+      placeholder="sk-ant-…"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button
+      mat-icon-button
+      matSuffix
+      type="button"
+      (click)="showKey.set(!showKey())"
+      [attr.aria-label]="showKey() ? 'Hide key' : 'Show key'"
+    >
+      <mat-icon>{{ showKey() ? "visibility_off" : "visibility" }}</mat-icon>
+    </button>
+    @if (settings.apiKey() && !settings.isConfigured()) {
+      <mat-hint class="ai-settings-warn">Anthropic keys start with "sk-ant-".</mat-hint>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="ai-settings-field">
+    <mat-label>Model</mat-label>
+    <mat-select [value]="settings.model()" (valueChange)="onModelChange($event)">
+      @for (model of models; track model.value) {
+        <mat-option [value]="model.value">{{ model.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <div class="ai-settings-actions">
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="testKey()"
+      [disabled]="!settings.apiKey() || testState().status === 'testing'"
+    >
+      Test key
+    </button>
+    <button mat-button type="button" (click)="forgetKey()" [disabled]="!settings.apiKey()">
+      Forget key
+    </button>
+    @switch (testState().status) {
+      @case ("testing") {
+        <mat-spinner diameter="18" aria-label="Testing key" />
+      }
+      @case ("ok") {
+        <span class="ai-settings-test-ok" role="status">✓ Key works</span>
+      }
+    }
+    @if (testState(); as state) {
+      @if (state.status === "error") {
+        <span class="ai-settings-test-error" role="alert">{{ state.error.message }}</span>
+      }
+    }
+  </div>
+
+  <section class="ai-usage" aria-label="AI usage">
+    <h3 class="ai-usage-title">Usage</h3>
+    <table class="ai-usage-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Requests</th>
+          <th>Input tok.</th>
+          <th>Output tok.</th>
+          <th>Est. cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">This session</th>
+          <td>{{ usage.session().requests }}</td>
+          <td>{{ usage.session().inputTokens }}</td>
+          <td>{{ usage.session().outputTokens }}</td>
+          <td>{{ cost(usage.session()) }}</td>
+        </tr>
+        <tr>
+          <th scope="row">All time</th>
+          <td>{{ usage.allTime().requests }}</td>
+          <td>{{ usage.allTime().inputTokens }}</td>
+          <td>{{ usage.allTime().outputTokens }}</td>
+          <td>{{ cost(usage.allTime()) }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <button mat-button type="button" class="ai-usage-reset" (click)="usage.resetAllTime()">
+      Reset all-time
+    </button>
+  </section>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-flat-button mat-dialog-close type="button">Done</button>
+</mat-dialog-actions>

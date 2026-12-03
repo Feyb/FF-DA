@@ -36,7 +36,7 @@ import { CfbdService, normalizeCfbdName } from "../../core/adapters/cfbd/cfbd.se
 import { DraftMcService, McSimRequest } from "../../core/services/draft-mc.service";
 import { buildRookieScoreMap, RookieScoreInputs } from "./utils/rookie-score.util";
 import { computeTierCliff, TierCliffPlayer } from "./tier-cliff.util";
-import { generateExplanation } from "./score-explanation.util";
+import { ExplanationSignals, generateExplanation } from "./score-explanation.util";
 import { buildEffScoreInputs, computeEffScores } from "./utils/efficiency-score.util";
 import { buildContextModMap, ContextModInputs } from "./utils/context-mod.util";
 import { buildSchemeFitMap, SchemeFitInputs } from "./utils/scheme-fit.util";
@@ -625,7 +625,12 @@ export const DraftStore = signalStore(
         return out;
       });
 
-      const wcsExplanationByPlayer = computed((): Map<string, string> => {
+      /**
+       * Explanation signals per player — the inputs to `generateExplanation`.
+       * Shared by the rule-based explanation (wcsExplanationByPlayer) and the
+       * AI Draft context (ai-context.util).
+       */
+      const wcsSignalsByPlayer = computed((): Map<string, ExplanationSignals> => {
         const baseMap = baseValueByPlayer();
         const cliffMap = tierCliffByPlayer();
         const pAvailMap = pAvailAtNextByPlayer();
@@ -648,7 +653,7 @@ export const DraftStore = signalStore(
         const { delta } = NEED_WEIGHTS[store.draftMode()];
         const trendingMap = trendingTopTenMap();
 
-        const out = new Map<string, string>();
+        const out = new Map<string, ExplanationSignals>();
         for (const row of store.rows()) {
           const base = baseMap.get(row.playerId);
           if (!base || base.baseValue === null) continue;
@@ -659,7 +664,7 @@ export const DraftStore = signalStore(
             row.position !== "QB" && row.team ? (qbByTeam.get(row.team) ?? null) : null;
           const byeWeekCluster =
             delta > 0 && row.byeWeek != null && (byeWeekCounts.get(row.byeWeek) ?? 0) >= 3;
-          const explanation = generateExplanation({
+          out.set(row.playerId, {
             baseValue: base.baseValue,
             baseValueDivergence: base.divergence,
             pAvailAtNext: pAvailMap.get(row.playerId) ?? null,
@@ -693,7 +698,15 @@ export const DraftStore = signalStore(
             trendingAdds: trendingMap.get(row.playerId) ?? null,
             injuryStatus: row.injuryStatus,
           });
-          if (explanation) out.set(row.playerId, explanation);
+        }
+        return out;
+      });
+
+      const wcsExplanationByPlayer = computed((): Map<string, string> => {
+        const out = new Map<string, string>();
+        for (const [playerId, signals] of wcsSignalsByPlayer()) {
+          const explanation = generateExplanation(signals);
+          if (explanation) out.set(playerId, explanation);
         }
         return out;
       });
@@ -794,6 +807,7 @@ export const DraftStore = signalStore(
         contextModByPlayer,
         vnpByPlayer,
         weightedCompositeByPlayer,
+        wcsSignalsByPlayer,
         wcsExplanationByPlayer,
         mcConfidenceByPlayer,
         playerStatsMap,

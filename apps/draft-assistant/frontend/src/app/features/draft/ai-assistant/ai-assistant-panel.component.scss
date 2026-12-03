@@ -1,0 +1,160 @@
+:host {
+  display: block;
+}
+
+.ai-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.ai-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ai-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 1rem;
+
+  mat-icon {
+    color: var(--primary);
+  }
+}
+
+.ai-panel-spacer {
+  flex: 1;
+}
+
+.ai-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 26rem;
+  overflow-y: auto;
+  padding-right: 0.125rem;
+}
+
+.ai-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.ai-message--user {
+  align-items: flex-end;
+}
+
+.ai-bubble {
+  max-width: 92%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.ai-bubble--user {
+  background: var(--primary-container);
+  white-space: pre-wrap;
+}
+
+.ai-bubble--assistant {
+  background: var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
+}
+
+.ai-error-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--danger);
+}
+
+.ai-error-icon {
+  font-size: 1rem;
+  width: 1rem;
+  height: 1rem;
+}
+
+.ai-typing {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+
+  span {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background: var(--text-muted);
+    animation: ai-typing 1.2s infinite ease-in-out;
+  }
+
+  span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+@keyframes ai-typing {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-typing span {
+    animation: none;
+  }
+}
+
+.ai-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.ai-suggestion {
+  font-size: 0.8125rem;
+}
+
+.ai-input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.375rem;
+}
+
+.ai-input {
+  flex: 1;
+  resize: vertical;
+  min-height: 2.5rem;
+  max-height: 10rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+
+  &:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: -1px;
+  }
+}

@@ -304,3 +304,23 @@
 
 // All color states are sourced from theme variables which automatically
 // swap between light and dark — no html.dark block needed.
+
+// ── AI "Why this pick?" ────────────────────────────────
+.ba-explanation-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+.ba-why-button {
+  font-size: 0.75rem;
+  min-height: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+}
+
+.ba-ai-setup {
+  display: block;
+  margin-top: 0.75rem;
+}
