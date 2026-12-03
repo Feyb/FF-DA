@@ -17,22 +17,26 @@
         "files": ["/assets/icons/**", "/assets/favicon.png", "/assets/logo.png"],
         "urls": ["https://fonts.googleapis.com/**", "https://fonts.gstatic.com/**"]
       }
-    },
+    }
+  ],
+  "dataGroups": [
     {
       "name": "ranking-data",
-      "installMode": "lazy",
-      "updateMode": "prefetch",
-      "resources": {
-        "files": [
-          "/assets/flock/**",
-          "/assets/ffc/**",
-          "/assets/fantasypros/**",
-          "/assets/fantasycalc/**",
-          "/assets/ktc/**",
-          "/assets/sleeper-stats/**",
-          "/assets/cfbd/**",
-          "/assets/nflverse/**"
-        ]
+      "urls": [
+        "/assets/flock/**",
+        "/assets/ffc/**",
+        "/assets/fantasypros/**",
+        "/assets/fantasycalc/**",
+        "/assets/ktc/**",
+        "/assets/sleeper-stats/**",
+        "/assets/cfbd/**",
+        "/assets/nflverse/**"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 200,
+        "maxAge": "7d",
+        "timeout": "5s"
       }
     }
   ]
