@@ -440,14 +440,9 @@ export interface NflDefenseStatsAsset {
   generatedAt: string;
   currentSeason: number;
   teams: Record<string, TeamDefenseStats>;
-  /** Derived from player_stats: team → week → opponent (REG season only). */
+  /** Full REG-season schedule from nflverse games.csv (incl. upcoming games): team → week → opponent. */
   schedule: Record<string, Record<string, string>>;
-  /**
-   * Confirmed bye weeks per team (week numbers as strings).
-   * A week is a confirmed bye only when it falls within the range of already-played
-   * weeks (≤ maxPlayedWeek) and has no schedule entry — NOT when data is simply absent
-   * because the game hasn't been played yet.
-   */
+  /** Bye weeks per team (week numbers as strings), past and future. */
   byeWeeks: Record<string, string[]>;
   /** Highest week number for which any game data exists in the current season. */
   maxPlayedWeek: number;

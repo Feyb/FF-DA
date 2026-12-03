@@ -266,6 +266,10 @@ export const TeamViewStore = signalStore(
           if (!defenseStats || nflState.season_type !== "regular") {
             return;
           }
+          // Never suggest from a stale data file (e.g. last season's schedule/ranks).
+          if (defenseStats.currentSeason !== Number(nflState.season)) {
+            return;
+          }
 
           const week = nflState.display_week ?? nflState.week;
           const allPlayers = [...sections.starters, ...sections.bench];

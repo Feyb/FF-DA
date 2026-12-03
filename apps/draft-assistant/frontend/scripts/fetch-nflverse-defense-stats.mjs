@@ -1,15 +1,20 @@
 /**
- * Compute defense vs. position (DvP) stats and NFL schedule from player_stats.csv.
+ * Compute defense vs. position (DvP) stats and the full NFL schedule.
  *
- * Source: github.com/nflverse/nflverse-data/releases/download/player_stats/player_stats.csv
+ * Sources (nflverse-data, refreshed by nflverse during the season):
+ *   - stats_player/stats_player_week_{season}.csv  → weekly player stats (current + prior season)
+ *   - schedules/games.csv                           → full schedule incl. UPCOMING games
+ *
+ * NOTE: the old `player_stats/player_stats.csv` is frozen by nflverse (last update May 2025)
+ * and must not be used — it caused stale 2024 ranks and a 2024 schedule.
+ *
  * Output: src/assets/nflverse/defense-stats.json
  *
  * Per NFL team (as defense):
  *   - Average PPR fantasy points allowed per game to QB, RB, WR, TE (current + prior season)
  *   - Rank 1–32 within each position (1 = easiest matchup, 32 = hardest)
  *
- * Also embeds the weekly schedule (team → week → opponent) derived from the
- * same data, covering all weeks for which game results exist.
+ * Team codes are normalised to Sleeper's (nflverse "LA" → "LAR").
  *
  * Usage: node scripts/fetch-nflverse-defense-stats.mjs
  */
@@ -17,14 +22,21 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { nflSeason } from "./lib/season.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUTPUT_DIR = resolve(__dirname, "../src/assets/nflverse");
 const OUTPUT_FILE = resolve(OUTPUT_DIR, "defense-stats.json");
 
-const CSV_URL =
-  "https://github.com/nflverse/nflverse-data/releases/download/player_stats/player_stats.csv";
+const BASE = "https://github.com/nflverse/nflverse-data/releases/download";
+const statsUrl = (season) => `${BASE}/stats_player/stats_player_week_${season}.csv`;
+const GAMES_URL = `${BASE}/schedules/games.csv`;
+
 const POSITIONS = ["QB", "RB", "WR", "TE"];
+
+/** nflverse → Sleeper team codes. */
+const TEAM_ALIASES = { LA: "LAR", STL: "LAR", SD: "LAC", OAK: "LV" };
+const normTeam = (t) => TEAM_ALIASES[t] ?? t;
 
 /** RFC-4180-compliant single-line CSV parser (handles quoted commas). */
 function parseCsvLine(line) {
@@ -68,56 +80,34 @@ function parseCsv(text) {
   return rows;
 }
 
+/** Fetch + parse a CSV. Returns null on 404 (e.g. season file not published yet). */
 async function fetchCsv(url) {
   console.log(`Fetching ${url}…`);
   const res = await fetch(url);
+  if (res.status === 404) return null;
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  return res.text();
+  return parseCsv(await res.text());
 }
 
 /**
- * Find the two most recent REG seasons present in the data.
- * Returns [currentSeason, prevSeason] (both may be the same if only one season).
+ * Sum PPR pts allowed per (opponentTeam, position, week), then average over weeks.
+ * Returns Map<`${team}|${position}`, { totalPts, gameCount }>.
  */
-function detectSeasons(rows) {
-  const seasons = new Set();
-  for (const row of rows) {
-    if (row.season_type !== "REG") continue;
-    const s = Number(row.season);
-    if (s > 1990) seasons.add(s);
-  }
-  const sorted = [...seasons].sort((a, b) => b - a);
-  const current = sorted[0] ?? new Date().getFullYear() - 1;
-  const prev = sorted[1] ?? current - 1;
-  return [current, prev];
-}
-
-/**
- * Build defense stats: for each (season, opponent_team, position),
- * compute average PPR pts allowed per game.
- *
- * Strategy: sum pts per (season, opponentTeam, position, week), then average over weeks.
- */
-function buildDefenseStats(rows, seasonYear, prevSeasonYear) {
-  // key: `${season}|${opponentTeam}|${position}|${week}` → total ppr pts that week
+function buildDefenseStats(rows) {
   const weekTotals = new Map();
-
-  for (const row of rows) {
+  for (const row of rows ?? []) {
     if (row.season_type !== "REG") continue;
     if (!POSITIONS.includes(row.position)) continue;
-    const season = Number(row.season);
-    if (season !== seasonYear && season !== prevSeasonYear) continue;
     if (!row.opponent_team || !row.week) continue;
     const pts = Number(row.fantasy_points_ppr) || 0;
-    const key = `${season}|${row.opponent_team}|${row.position}|${row.week}`;
+    const key = `${normTeam(row.opponent_team)}|${row.position}|${row.week}`;
     weekTotals.set(key, (weekTotals.get(key) ?? 0) + pts);
   }
 
-  // Aggregate week totals → per-team/position/season averages
-  const defStats = new Map(); // key: `${season}|${opponentTeam}|${position}`
+  const defStats = new Map();
   for (const [key, total] of weekTotals) {
-    const [s, team, pos] = key.split("|");
-    const groupKey = `${s}|${team}|${pos}`;
+    const [team, pos] = key.split("|");
+    const groupKey = `${team}|${pos}`;
     const existing = defStats.get(groupKey);
     if (existing) {
       existing.totalPts += total;
@@ -126,18 +116,17 @@ function buildDefenseStats(rows, seasonYear, prevSeasonYear) {
       defStats.set(groupKey, { totalPts: total, gameCount: 1 });
     }
   }
-
   return defStats;
 }
 
-/** Rank all teams within each position/season (1 = most pts allowed = easiest matchup). */
-function computeRanks(defStats, season) {
-  const rankMap = new Map(); // key: `${team}|${position}` → rank
+/** Rank all teams within each position (1 = most pts allowed = easiest matchup). */
+function computeRanks(defStats) {
+  const rankMap = new Map();
   for (const position of POSITIONS) {
     const entries = [];
     for (const [key, stat] of defStats) {
-      const [s, team, pos] = key.split("|");
-      if (Number(s) !== season || pos !== position) continue;
+      const [team, pos] = key.split("|");
+      if (pos !== position) continue;
       entries.push({ team, avgPts: stat.totalPts / stat.gameCount });
     }
     entries.sort((a, b) => b.avgPts - a.avgPts);
@@ -147,84 +136,82 @@ function computeRanks(defStats, season) {
 }
 
 /**
- * Extract schedule from player rows and identify confirmed bye weeks.
+ * Full REG-season schedule from games.csv, including games not yet played.
  *
- * A missing schedule entry for week W is a confirmed bye only when W ≤ maxPlayedWeek
- * (i.e. the week has already been played league-wide). Weeks > maxPlayedWeek are future
- * games with no data yet — those must NOT be treated as byes.
- *
- * Returns: { byTeam, byeWeeks, maxPlayedWeek }
- *   byTeam: Record<team, Record<week, opponent>>
- *   byeWeeks: Record<team, string[]>   – week numbers confirmed as byes
- *   maxPlayedWeek: number              – highest week with any game data
+ * Returns:
+ *   byTeam:        Record<team, Record<week, opponent>>
+ *   byeWeeks:      Record<team, string[]> – every week (1..lastWeek) the team has no game
+ *   maxPlayedWeek: highest week with a final score
  */
-function buildSchedule(rows, seasonYear) {
+function buildSchedule(games, season) {
   const byTeam = {};
   let maxPlayedWeek = 0;
+  let lastWeek = 0;
 
-  for (const row of rows) {
-    if (row.season_type !== "REG") continue;
-    if (Number(row.season) !== seasonYear) continue;
-    if (!row.recent_team || !row.opponent_team || !row.week) continue;
-    const week = Number(row.week);
-    if (!byTeam[row.recent_team]) byTeam[row.recent_team] = {};
-    byTeam[row.recent_team][row.week] = row.opponent_team;
-    if (week > maxPlayedWeek) maxPlayedWeek = week;
+  for (const g of games) {
+    if (Number(g.season) !== season || g.game_type !== "REG") continue;
+    const week = Number(g.week);
+    const home = normTeam(g.home_team);
+    const away = normTeam(g.away_team);
+    (byTeam[home] ??= {})[g.week] = away;
+    (byTeam[away] ??= {})[g.week] = home;
+    if (week > lastWeek) lastWeek = week;
+    if (g.home_score !== "" && week > maxPlayedWeek) maxPlayedWeek = week;
   }
 
-  // Bye weeks: weeks 1..maxPlayedWeek where a team has no schedule entry
+  // The schedule is complete, so any gap is a real bye (past or future).
   const byeWeeks = {};
   for (const team of Object.keys(byTeam)) {
     byeWeeks[team] = [];
-    for (let w = 1; w <= maxPlayedWeek; w++) {
-      if (!byTeam[team][String(w)]) {
-        byeWeeks[team].push(String(w));
-      }
+    for (let w = 1; w <= lastWeek; w++) {
+      if (!byTeam[team][String(w)]) byeWeeks[team].push(String(w));
     }
   }
 
   return { byTeam, byeWeeks, maxPlayedWeek };
 }
 
+const avg = (s) => (s ? Math.round((s.totalPts / s.gameCount) * 10) / 10 : null);
+
 async function main() {
-  const text = await fetchCsv(CSV_URL);
-  const rows = parseCsv(text);
+  const SEASON = Number(process.env.NFL_SEASON) || nflSeason();
+  const PREV = SEASON - 1;
 
-  const [SEASON_YEAR, PREV_SEASON_YEAR] = detectSeasons(rows);
-  console.log(`Detected seasons: current=${SEASON_YEAR}, prev=${PREV_SEASON_YEAR}`);
+  const [curRows, prevRows, games] = await Promise.all([
+    fetchCsv(statsUrl(SEASON)),
+    fetchCsv(statsUrl(PREV)),
+    fetchCsv(GAMES_URL),
+  ]);
+  if (!games) throw new Error("games.csv not found");
+  if (!curRows && !prevRows) throw new Error(`No stats for ${SEASON} or ${PREV}`);
 
-  const defStats = buildDefenseStats(rows, SEASON_YEAR, PREV_SEASON_YEAR);
-  const curRanks = computeRanks(defStats, SEASON_YEAR);
-  const prevRanks = computeRanks(defStats, PREV_SEASON_YEAR);
-  const { byTeam: schedule, byeWeeks, maxPlayedWeek } = buildSchedule(rows, SEASON_YEAR);
+  const curStats = buildDefenseStats(curRows);
+  const prevStats = buildDefenseStats(prevRows);
+  const curRanks = computeRanks(curStats);
+  const prevRanks = computeRanks(prevStats);
+  const { byTeam: schedule, byeWeeks, maxPlayedWeek } = buildSchedule(games, SEASON);
 
-  // Collect all teams
-  const allTeams = new Set();
-  for (const key of defStats.keys()) allTeams.add(key.split("|")[1]);
+  const allTeams = new Set(Object.keys(schedule));
+  for (const key of [...curStats.keys(), ...prevStats.keys()]) allTeams.add(key.split("|")[0]);
 
   const teams = {};
   for (const team of allTeams) {
     teams[team] = {};
     for (const position of POSITIONS) {
-      const curKey = `${SEASON_YEAR}|${team}|${position}`;
-      const prevKey = `${PREV_SEASON_YEAR}|${team}|${position}`;
-      const curStat = defStats.get(curKey);
-      const prevStat = defStats.get(prevKey);
+      const k = `${team}|${position}`;
       teams[team][position] = {
-        curAvgPts: curStat ? Math.round((curStat.totalPts / curStat.gameCount) * 10) / 10 : null,
-        curGames: curStat?.gameCount ?? 0,
-        curRank: curRanks.get(`${team}|${position}`) ?? null,
-        prevAvgPts: prevStat
-          ? Math.round((prevStat.totalPts / prevStat.gameCount) * 10) / 10
-          : null,
-        prevRank: prevRanks.get(`${team}|${position}`) ?? null,
+        curAvgPts: avg(curStats.get(k)),
+        curGames: curStats.get(k)?.gameCount ?? 0,
+        curRank: curRanks.get(k) ?? null,
+        prevAvgPts: avg(prevStats.get(k)),
+        prevRank: prevRanks.get(k) ?? null,
       };
     }
   }
 
   const output = {
     generatedAt: new Date().toISOString(),
-    currentSeason: SEASON_YEAR,
+    currentSeason: SEASON,
     teams,
     schedule,
     byeWeeks,
@@ -233,10 +220,9 @@ async function main() {
 
   await mkdir(OUTPUT_DIR, { recursive: true });
   await writeFile(OUTPUT_FILE, JSON.stringify(output, null, 2), "utf8");
-  const schedTeams = Object.keys(schedule).length;
   console.log(
-    `Wrote defense stats for ${allTeams.size} teams, schedule for ${schedTeams} teams ` +
-      `(season ${SEASON_YEAR}, maxPlayedWeek=${maxPlayedWeek}) → ${OUTPUT_FILE}`,
+    `Wrote defense stats for ${allTeams.size} teams, schedule for ${Object.keys(schedule).length} teams ` +
+      `(season ${SEASON}, maxPlayedWeek=${maxPlayedWeek}) → ${OUTPUT_FILE}`,
   );
 }
 
