@@ -1,10 +1,6 @@
 <section class="team-view-page">
-  <app-page-header
-    title="Team View"
-    subtitle="Review your roster strength, starters, bench depth, IR stashes, and future draft capital."
-  />
-
   @if (!appStore.selectedLeague()) {
+    <app-page-header title="Team View" />
     <section class="info-panel" role="status">
       <mat-icon>info</mat-icon>
       <div>
@@ -21,86 +17,74 @@
       <app-error-state [message]="store.error()" (retry)="retryLoad()" />
     }
 
-    @if (store.availableRosters().length > 0 && !store.selectedRosterId()) {
-      <section class="selection-panel">
-        <p class="selection-title">Choose a roster to continue</p>
-        <p class="selection-copy">
-          This league was loaded without user context, so please pick the roster to analyze.
-        </p>
-        <mat-form-field appearance="outline" class="selection-field">
-          <mat-label>League roster</mat-label>
-          <mat-select (selectionChange)="onRosterSelect($event)">
+    @if (store.availableRosters().length > 0 && (!store.selectedRosterId() || store.rating())) {
+      <div class="roster-picker">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="roster-select">
+          <mat-label>Roster</mat-label>
+          <mat-select [value]="store.selectedRosterId()" (selectionChange)="onRosterSelect($event)">
             @for (roster of store.availableRosters(); track roster.rosterId) {
-              <mat-option [value]="roster.rosterId">
-                {{ roster.ownerDisplayName }} (Roster {{ roster.rosterId }})
-              </mat-option>
+              <mat-option [value]="roster.rosterId">{{ roster.ownerDisplayName }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
-      </section>
+        @if (store.ratingWarning()) {
+          <span class="warning-chip"
+            ><mat-icon inline>warning</mat-icon>{{ store.ratingWarning() }}</span
+          >
+        }
+      </div>
     }
 
     @if (store.rating()) {
-      <div class="team-layout">
-        <div class="team-main">
-          <section class="tier-legend">
-            <h3 class="tier-legend-title">Positional Tier Legend</h3>
-            <app-tier-legend />
-          </section>
+      <app-team-view-summary
+        [standings]="store.leagueStandings()"
+        [selectedRosterId]="store.selectedRosterId()"
+        [starters]="store.sections().starters"
+        [rosterPlayers]="allPlayers()"
+        [futurePicks]="store.sections().futurePicks"
+      />
 
-          <app-team-view-players-list
-            sectionTitle="Starters"
-            [players]="store.sections().starters"
-            emptyMessage="No starter data available."
-            [positionOrder]="positionOrder"
-          />
-
-          @if (store.currentWeek()) {
-            <app-team-view-lineup-panel
-              [starters]="store.sections().starters"
-              [bench]="store.sections().bench"
-              [matchups]="store.matchupsByPlayerId()"
-              [suggestions]="store.lineupSuggestions()"
-              [currentWeek]="store.currentWeek()"
-            />
+      @if (store.lineupSuggestions().length > 0) {
+        <ul class="suggestions" aria-label="Lineup suggestions">
+          @for (s of store.lineupSuggestions(); track s.toStart.playerId) {
+            <li class="suggestion" [title]="s.reason">
+              <mat-icon inline>swap_vert</mat-icon>
+              <span>
+                Wk {{ store.currentWeek() }} · Start <strong>{{ s.toStart.fullName }}</strong> over
+                <strong>{{ s.toSit.fullName }}</strong>
+                <span class="suggestion-reason">— {{ s.reason }}</span>
+              </span>
+            </li>
           }
+        </ul>
+      }
 
-          <app-team-view-players-list
-            sectionTitle="Bench"
-            [players]="store.sections().bench"
-            emptyMessage="No bench players found."
-            [positionOrder]="positionOrder"
+      <div class="team-grid">
+        <app-team-view-roster-table
+          class="col-starters"
+          title="Starters"
+          [rows]="starterRows()"
+          [showSlot]="true"
+          [matchups]="store.matchupsByPlayerId()"
+          [showMatchups]="showMatchups()"
+          emptyMessage="No starters set."
+        />
+
+        <div class="col-depth">
+          <app-team-view-roster-table
+            title="Bench"
+            [rows]="benchRows()"
+            [matchups]="store.matchupsByPlayerId()"
+            [showMatchups]="showMatchups()"
+            emptyMessage="No bench players."
           />
-
-          <app-team-view-players-list
-            sectionTitle="IR"
-            [players]="store.sections().ir"
-            emptyMessage="No players currently in IR."
-            [groupByPosition]="false"
-          />
-
-          <section class="section-block">
-            <h2 class="section-title">Future Picks</h2>
-            @if (store.sections().futurePicks.length === 0) {
-              <p class="empty-copy">No future picks recorded.</p>
-            } @else {
-              <mat-list class="picks-list" role="list">
-                @for (pick of store.sections().futurePicks; track $index) {
-                  <mat-list-item role="listitem" [lines]="2" class="pick-row">
-                    <mat-icon matListItemIcon>sports_football</mat-icon>
-                    <span matListItemTitle class="pick-season">{{ pick.season }}</span>
-                    <span matListItemLine class="pick-round">Round {{ pick.round }}</span>
-                    <span matListItemMeta class="pick-meta-pill">R{{ pick.round }}</span>
-                  </mat-list-item>
-                }
-              </mat-list>
-            }
-          </section>
+          <app-team-view-roster-table title="Taxi" [rows]="taxiRows()" [hideWhenEmpty]="true" />
+          <app-team-view-roster-table title="IR" [rows]="irRows()" [hideWhenEmpty]="true" />
         </div>
 
         <app-team-view-standings-panel
+          class="col-standings"
           [standings]="store.leagueStandings()"
-          [myRank]="myRank()"
           [selectedRosterId]="store.selectedRosterId()"
         />
       </div>

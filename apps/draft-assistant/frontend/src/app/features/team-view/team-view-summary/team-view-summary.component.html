@@ -1,0 +1,62 @@
+@if (mine(); as m) {
+  <section class="summary" aria-label="Team summary">
+    <div class="identity">
+      @if (avatarUrl(m.ownerAvatar); as url) {
+        <img class="team-avatar" [src]="url" alt="" />
+      } @else {
+        <span class="team-avatar team-avatar--fallback">{{ m.ownerDisplayName.charAt(0) }}</span>
+      }
+      <div class="identity-copy">
+        <h2 class="team-name">{{ m.ownerDisplayName }}</h2>
+        <div class="kpis">
+          <span class="kpi kpi--accent" title="Power rank by total KTC roster value">
+            Power <strong>#{{ m.rank }}</strong
+            ><span class="of">/{{ leagueSize() }}</span>
+          </span>
+          @if (hasRecord()) {
+            <span class="kpi">
+              <strong>{{ m.wins }}-{{ m.losses }}{{ m.ties ? "-" + m.ties : "" }}</strong>
+              <span class="of">{{ m.pointsFor.toFixed(1) }} PF</span>
+            </span>
+          }
+          <span class="kpi" title="Total team value"
+            >Value <strong>{{ compact(m.combinedScore) }}</strong></span
+          >
+          <span class="kpi" title="Average age — starters / full roster">
+            Age <strong>{{ starterAge() }}</strong
+            ><span class="of">/{{ rosterAge() }}</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tiles">
+      @for (t of tiles(); track t.pos) {
+        <div class="tile" [class]="'tile tile--' + t.pos.toLowerCase()">
+          <div class="tile-top">
+            <span class="tile-pos">{{ t.pos }}</span>
+            <span [class]="rankClass(t.rank)">{{ ordinal(t.rank) }}</span>
+          </div>
+          <div class="bar"><span class="bar-fill" [style.width.%]="t.pct"></span></div>
+          <span class="tile-score">{{ compact(t.score) }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="picks" aria-label="Future draft picks">
+      @if (pickSeasons().length === 0) {
+        <span class="picks-empty">No future picks</span>
+      }
+      @for (s of pickSeasons(); track s.season) {
+        <div class="pick-season">
+          <span class="pick-year">'{{ s.season.slice(2) }}</span>
+          @for (p of s.picks; track $index) {
+            <span class="pick" [class.pick--acquired]="p.acquired" [title]="p.title">{{
+              p.round
+            }}</span>
+          }
+        </div>
+      }
+    </div>
+  </section>
+}

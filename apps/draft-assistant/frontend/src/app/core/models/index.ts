@@ -287,9 +287,18 @@ export interface TeamViewRating {
   ktcUnavailable: boolean;
 }
 
+/** One lineup slot in Sleeper order (e.g. QB, RB, FLEX, SUPER_FLEX); player null = empty slot. */
+export interface TeamViewStarterSlot {
+  slot: string;
+  player: TeamViewPlayer | null;
+}
+
 export interface TeamViewRosterSections {
   starters: TeamViewPlayer[];
+  /** Starters in league lineup-slot order, including empty slots. */
+  starterSlots: TeamViewStarterSlot[];
   bench: TeamViewPlayer[];
+  taxi: TeamViewPlayer[];
   ir: TeamViewPlayer[];
   futurePicks: DraftPick[];
 }
@@ -404,6 +413,13 @@ export interface PlayerCardData {
 export interface LeagueStandingEntry {
   rosterId: number;
   ownerDisplayName: string;
+  /** Sleeper avatar id of the owner (null when unset). */
+  ownerAvatar: string | null;
+  wins: number;
+  losses: number;
+  ties: number;
+  /** Points for (season total) — 0 before the season starts. */
+  pointsFor: number;
   combinedScore: number;
   positionScores: {
     QB: number;

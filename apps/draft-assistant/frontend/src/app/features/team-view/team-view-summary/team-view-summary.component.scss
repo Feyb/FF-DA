@@ -1,0 +1,166 @@
+:host {
+  display: block;
+}
+
+.summary {
+  @apply rounded-xl px-3 py-2.5 grid gap-x-5 gap-y-2 items-center;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--primary) 14%, transparent),
+      color-mix(in srgb, #3b82f6 8%, transparent) 60%,
+      transparent
+    ),
+    var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
+
+  @media (max-width: 1024px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.identity {
+  @apply flex items-center gap-2.5 min-w-0;
+}
+
+.team-avatar {
+  @apply rounded-full object-cover shrink-0;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.team-avatar--fallback {
+  @apply inline-flex items-center justify-center font-bold text-white;
+  background: linear-gradient(135deg, var(--primary), #3b82f6);
+}
+
+.identity-copy {
+  @apply flex flex-col gap-1 min-w-0;
+}
+
+.team-name {
+  @apply m-0 text-base font-bold truncate leading-tight;
+  color: var(--on-surface);
+}
+
+.kpis {
+  @apply flex flex-wrap gap-1;
+}
+
+.kpi {
+  @apply inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap;
+  background: var(--surface-container-high);
+  color: color-mix(in srgb, var(--on-surface) 65%, transparent);
+
+  strong {
+    @apply font-bold tabular-nums;
+    color: var(--on-surface);
+  }
+}
+
+.kpi--accent {
+  background: color-mix(in srgb, var(--primary) 22%, var(--surface-container-high));
+}
+
+.of {
+  @apply tabular-nums;
+  color: color-mix(in srgb, var(--on-surface) 55%, transparent);
+}
+
+// ── Position tiles ──────────────────────────────────────────────────────
+.tiles {
+  @apply grid grid-cols-4 gap-2;
+}
+
+.tile {
+  @apply rounded-lg px-2 py-1 flex flex-col gap-0.5 min-w-0;
+  background: var(--surface-container-high);
+  --tile-color: var(--on-surface);
+}
+
+.tile--qb {
+  --tile-color: var(--pos-qb);
+}
+.tile--rb {
+  --tile-color: var(--pos-rb);
+}
+.tile--wr {
+  --tile-color: var(--pos-wr);
+}
+.tile--te {
+  --tile-color: var(--pos-te);
+}
+
+.tile-top {
+  @apply flex items-center justify-between;
+}
+
+.tile-pos {
+  @apply text-[11px] font-bold;
+  color: var(--tile-color);
+}
+
+.rank {
+  @apply text-[11px] font-bold tabular-nums;
+  color: color-mix(in srgb, var(--on-surface) 75%, transparent);
+}
+
+.rank--good {
+  color: var(--success);
+}
+
+.rank--bad {
+  color: var(--danger);
+}
+
+.bar {
+  @apply h-1 rounded-full overflow-hidden;
+  background: color-mix(in srgb, var(--on-surface) 10%, transparent);
+}
+
+.bar-fill {
+  @apply block h-full rounded-full;
+  background: var(--tile-color);
+}
+
+.tile-score {
+  @apply text-[10px] tabular-nums;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
+}
+
+// ── Picks ───────────────────────────────────────────────────────────────
+.picks {
+  @apply flex flex-col gap-1;
+
+  @media (max-width: 1024px) {
+    @apply flex-row flex-wrap gap-x-3;
+  }
+}
+
+.picks-empty {
+  @apply text-[11px];
+  color: color-mix(in srgb, var(--on-surface) 55%, transparent);
+}
+
+.pick-season {
+  @apply flex items-center gap-1;
+}
+
+.pick-year {
+  @apply text-[11px] font-semibold w-6 tabular-nums;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
+}
+
+.pick {
+  @apply inline-flex items-center justify-center rounded text-[10px] font-bold tabular-nums;
+  width: 1.125rem;
+  height: 1.125rem;
+  background: var(--surface-container-highest);
+  color: var(--on-surface);
+}
+
+.pick--acquired {
+  background: color-mix(in srgb, var(--primary) 35%, var(--surface-container-highest));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 60%, transparent);
+}

@@ -1,68 +1,91 @@
 .team-view-page {
-  @apply max-w-6xl mx-auto px-4 py-8 flex flex-col gap-6;
+  @apply mx-auto px-3 py-3 flex flex-col gap-2.5;
+  max-width: 1600px;
 }
 
 .info-panel {
-  @apply rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-start gap-3;
+  @apply rounded-xl px-4 py-3 flex items-start gap-3;
+  background: var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
 }
 
 .info-panel-copy {
-  @apply text-sm text-slate-600;
+  @apply text-sm;
+  color: color-mix(in srgb, var(--on-surface) 70%, transparent);
 }
 
-.selection-panel {
-  @apply rounded-xl border border-slate-200 bg-white px-4 py-4 flex flex-col gap-2;
+// ── Roster picker (compact, inline) ──────────────────────────────────────
+.roster-picker {
+  @apply flex items-center gap-2 flex-wrap;
 }
 
-.selection-copy {
-  @apply text-sm text-slate-600;
+.roster-select {
+  width: 14rem;
+  font-size: 13px;
+  --mat-form-field-container-height: 36px;
+  --mat-form-field-container-vertical-padding: 6px;
+  --mat-form-field-container-text-size: 13px;
+  --mat-select-trigger-text-size: 13px;
 }
 
-.selection-field {
-  @apply w-full;
+.warning-chip {
+  @apply inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px];
+  background: var(--warning-bg);
+  color: var(--warning-fg);
 }
 
-.section-block {
-  @apply flex flex-col gap-3;
+// ── Lineup suggestions (one line each) ───────────────────────────────────
+.suggestions {
+  @apply m-0 p-0 list-none flex flex-col gap-1;
 }
 
-.tier-legend {
-  @apply flex flex-col gap-2;
-}
+.suggestion {
+  @apply flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs min-w-0;
+  background: var(--info-bg-soft);
+  border: 1px solid color-mix(in srgb, var(--info-border) 40%, transparent);
+  color: var(--on-surface);
 
-.tier-legend-title {
-  @apply text-sm font-semibold text-slate-600;
-}
+  > span {
+    @apply truncate;
+  }
 
-// empty-copy is defined globally in shared/styles/_states.scss
-
-.picks-list {
-  @apply bg-transparent flex flex-col gap-2;
-}
-
-.pick-row {
-  @apply rounded-xl border border-slate-200 bg-white px-3 py-2;
-}
-
-.pick-meta-pill {
-  @apply text-xs font-semibold rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-slate-700;
-}
-
-.team-layout {
-  display: grid;
-  grid-template-columns: 1fr minmax(295px, 295px);
-  @apply gap-6 items-start;
-
-  @media (max-width: 1024px) {
-    grid-template-columns: 1fr;
+  mat-icon {
+    color: var(--info);
+    flex-shrink: 0;
   }
 }
 
-.team-main {
-  @apply flex flex-col gap-6;
+.suggestion-reason {
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
 }
 
-h3,
-h2 {
-  margin: 0;
+// ── Main grid: Starters | Bench/Taxi/IR | Power rankings ─────────────────
+.team-grid {
+  display: grid;
+  gap: 0.625rem;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(260px, 300px);
+
+  @media (max-width: 1279px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+    .col-standings {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 767px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.col-depth {
+  @apply flex flex-col gap-2.5 min-w-0;
+}
+
+@media (min-width: 1280px) {
+  .col-standings {
+    position: sticky;
+    top: 0.75rem;
+  }
 }
