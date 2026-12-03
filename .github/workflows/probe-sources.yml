@@ -24,3 +24,37 @@ jobs:
           FLOCK_EMAIL: ${{ secrets.FLOCK_EMAIL }}
           FLOCK_PASSWORD: ${{ secrets.FLOCK_PASSWORD }}
         run: node apps/draft-assistant/frontend/scripts/probe-sources.mjs
+
+      - name: Inspect KTC position pages
+        run: |
+          node - <<'JS'
+          const ua = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", accept: "text/html" };
+          const extract = (html, name) => {
+            const i = html.indexOf(`var ${name} = `);
+            if (i === -1) return null;
+            const a = html.indexOf("[", i); let d = 0;
+            for (let j = a; j < html.length; j++) { const c = html[j];
+              if (c === "[" || c === "{") d++; else if (c === "]" || c === "}") { d--; if (d === 0) return JSON.parse(html.slice(a, j + 1)); } }
+          };
+          (async () => {
+            for (const pos of ["qb", "rb", "wr", "te"]) for (const format of [1, 2]) {
+              const url = `https://keeptradecut.com/dynasty-rankings/${pos}-rankings?format=${format}`;
+              const res = await fetch(url, { headers: ua });
+              const html = await res.text();
+              const vars = [...html.matchAll(/var\s+(\w+)\s*=\s*\[/g)].map((m) => m[1]);
+              const rows = (html.match(/class="onePlayer/g) ?? []).length;
+              const tiers = (html.match(/class="[^"]*tier[^"]*"/gi) ?? []).length;
+              console.log(`== ${pos} f=${format} HTTP ${res.status} bytes=${html.length} rows=${rows} tierEls=${tiers} vars=[${vars.join(",")}]`);
+              for (const v of vars) {
+                const arr = extract(html, v);
+                if (Array.isArray(arr) && arr.length && arr[0].playerName) {
+                  const key = format === 2 ? "superflexValues" : "oneQBValues";
+                  const s = [...arr].sort((x, y) => (x[key]?.positionalRank ?? 1e9) - (y[key]?.positionalRank ?? 1e9));
+                  console.log(`   ${v}: len=${arr.length} top: ${s.slice(0, 4).map((p) => `${p[key]?.positionalRank} ${p.playerName} ${p[key]?.value} t${p[key]?.positionalTier}`).join(" | ")}`);
+                }
+              }
+              const row = html.indexOf('class="onePlayer');
+              if (row !== -1) console.log("   first row:", html.slice(row, row + 900).replace(/\s+/g, " "));
+            }
+          })();
+          JS
