@@ -65,6 +65,22 @@ function record(source, test, outcome, detail) {
 
 // ---------------------------------------------------------------- KTC (scrape)
 
+function ktcDiag(body) {
+  const vars = [...body.matchAll(/var\s+(\w+)\s*=\s*[[{]/g)].map((m) => m[1]).slice(0, 15);
+  const jsonScripts = (body.match(/<script[^>]+type="application\/(?:ld\+)?json"/g) ?? []).length;
+  const apiUrls = [
+    ...new Set(
+      body.match(/["'](\/api\/[^"'?]+|https:\/\/[a-z.]*keeptradecut\.com\/api[^"'?]*)/g) ?? [],
+    ),
+  ].slice(0, 10);
+  const pid = body.indexOf("playerID");
+  const around =
+    pid === -1
+      ? ""
+      : `, near playerID: ${safeSnippet(body.slice(Math.max(0, pid - 120), pid + 40))}`;
+  return `bytes=${body.length}, playerID=${(body.match(/playerID/g) ?? []).length}, vars=[${vars.join(",")}], jsonScripts=${jsonScripts}, api=[${apiUrls.join(",")}]${around}`;
+}
+
 function countKtcPlayers(html) {
   const marker = "var playersArray = ";
   const start = html.indexOf(marker);
@@ -97,7 +113,7 @@ async function probeKtc() {
             "KTC",
             test,
             "FAIL",
-            `HTTP ${res.status}, playersArray missing, ${hints}, body: ${safeSnippet(body)}`,
+            `HTTP ${res.status}, playersArray missing, ${hints}, ${ktcDiag(body)}`,
           );
         }
       } catch (e) {
