@@ -65,19 +65,16 @@ jobs:
         run: |
           node - <<'JS'
           const html = require("fs").readFileSync("probe-dump/ktc-format-1.html", "utf8");
-          const srcs = [...html.matchAll(/<script[^>]+src="(\/(?:early|js)\/[^"]+)"/g)].map((m) => m[1]);
+          for (const m of html.matchAll(/var\s+(\w*[Vv]ersion\w*)\s*=\s*'([^']*)'/g)) console.log("page var", m[1], m[2]);
+          const src = html.match(/src="(\/js\/site\.min\.js[^"]*)"/)[1];
           const ua = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" };
           (async () => {
-            for (const src of srcs) {
-              const js = await (await fetch("https://keeptradecut.com" + src, { headers: ua })).text();
-              console.log("=====", src, js.length);
-              if (src.startsWith("/early/")) console.log(js.slice(0, 4000));
-              const urls = [...new Set(js.match(/["'`]\/[a-zA-Z][\w\-\/]*(?:\?[^"'`]*)?["'`]/g) ?? [])];
-              console.log("paths:", urls.slice(0, 80).join(" "));
-              for (const k of ["dataCache", "historiesVersion", "playersArray", "oneQBPlayers", "allPlayers", ".ajax(", "fetch("]) {
-                let i = -1, n = 0;
-                while ((i = js.indexOf(k, i + 1)) !== -1 && n < 3) { console.log(`[${k}]`, js.slice(Math.max(0, i - 150), i + 250).replace(/\s+/g, " ")); n++; }
-              }
+            const js = await (await fetch("https://keeptradecut.com" + src, { headers: ua })).text();
+            const paths = [...new Set(js.match(/["']\/[a-zA-Z][\w\-\/]*["']/g) ?? [])].filter((p) => !p.includes("/admin/"));
+            console.log("paths:", paths.join(" "));
+            for (const k of ["ktcFetchVersionedData(", "playersVersion", "PlayerPool", "playerPool", "fetchAllPlayers", "rankings-pagination"]) {
+              let i = -1, n = 0;
+              while ((i = js.indexOf(k, i + 1)) !== -1 && n < 4) { console.log(`[${k}]`, js.slice(Math.max(0, i - 250), i + 250)); n++; }
             }
           })();
           JS
