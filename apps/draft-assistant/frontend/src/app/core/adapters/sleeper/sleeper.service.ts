@@ -43,6 +43,11 @@ export class SleeperService {
     return this.http.get<Record<string, SleeperCatalogPlayer>>(`${BASE}/players/nfl`);
   }
 
+  /** Future draft picks that changed hands in a league (all seasons). */
+  getLeagueTradedPicks(leagueId: string): Observable<SleeperTradedPick[]> {
+    return this.http.get<SleeperTradedPick[]>(`${BASE}/league/${leagueId}/traded_picks`);
+  }
+
   getLeagueDrafts(leagueId: string): Observable<SleeperDraft[]> {
     return this.http.get<SleeperDraft[]>(`${BASE}/league/${leagueId}/drafts`);
   }

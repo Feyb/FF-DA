@@ -12,6 +12,11 @@ export const routes: Routes = [
       import("./features/team-view/team-view.component").then((m) => m.TeamViewComponent),
   },
   {
+    path: "trades",
+    loadComponent: () =>
+      import("./features/trades/trades.component").then((m) => m.TradesComponent),
+  },
+  {
     path: "players",
     loadComponent: () =>
       import("./features/players/players.component").then((m) => m.PlayersComponent),

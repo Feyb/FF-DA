@@ -1,0 +1,77 @@
+.trade-card {
+  @apply rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col gap-3;
+}
+
+:host-context(html.dark) .trade-card {
+  @apply border-slate-700 bg-slate-900;
+}
+
+.trade-header {
+  @apply flex items-center justify-between gap-2;
+}
+
+.partner {
+  @apply flex items-center gap-1 font-semibold;
+}
+
+.fair-chip {
+  @apply text-xs font-semibold rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-emerald-800 whitespace-nowrap;
+}
+
+.sides {
+  @apply grid grid-cols-1 gap-3 sm:grid-cols-2;
+}
+
+.side-title {
+  @apply m-0 mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500;
+}
+
+.asset-list {
+  @apply m-0 p-0 list-none flex flex-col gap-1;
+}
+
+.asset {
+  @apply flex items-center gap-2 rounded-lg border border-slate-200 px-2 py-1 text-sm;
+}
+
+.asset--pick {
+  @apply border-dashed;
+}
+
+.asset-pos {
+  @apply text-xs font-bold w-10 shrink-0;
+}
+
+.asset-name {
+  @apply flex-1 truncate;
+}
+
+.asset-value {
+  @apply text-xs tabular-nums text-slate-500;
+}
+
+.gains {
+  @apply flex flex-wrap gap-3 text-sm;
+}
+
+.gain {
+  @apply flex items-center gap-1 text-rose-700;
+
+  mat-icon {
+    @apply text-base;
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+.gain--up {
+  @apply text-emerald-700;
+}
+
+.reasons {
+  @apply m-0 pl-5 text-sm text-slate-600 flex flex-col gap-0.5;
+}
+
+:host-context(html.dark) .reasons {
+  @apply text-slate-300;
+}
