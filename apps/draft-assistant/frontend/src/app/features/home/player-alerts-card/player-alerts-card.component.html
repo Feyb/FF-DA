@@ -1,7 +1,7 @@
 <section class="alerts-card" aria-labelledby="alerts-title">
   <header class="alerts-header">
     <h2 id="alerts-title" class="alerts-title">
-      <mat-icon>notifications</mat-icon>
+      <ng-icon name="lucideBell" />
       Alerts
       @if (unreadCount() > 0) {
         <span class="alerts-unread" [attr.aria-label]="unreadCount() + ' unread'">
@@ -10,7 +10,9 @@
       }
     </h2>
     @if (unreadCount() > 0) {
-      <button matButton (click)="markAllRead.emit()">Mark all as read</button>
+      <button z-button zType="ghost" zSize="sm" type="button" (click)="markAllRead.emit()">
+        Mark all as read
+      </button>
     }
   </header>
 
@@ -33,9 +35,12 @@
     <ul class="alerts-list">
       @for (alert of visibleAlerts(); track alert.id) {
         <li class="alert-item" [class.alert-item--unread]="!alert.read">
-          <mat-icon class="alert-icon" [attr.data-type]="alert.type" [title]="label(alert.type)">
-            {{ icon(alert.type) }}
-          </mat-icon>
+          <ng-icon
+            class="alert-icon"
+            [attr.data-type]="alert.type"
+            [title]="label(alert.type)"
+            [name]="icon(alert.type)"
+          />
           <div class="alert-body">
             <div class="alert-player">
               <span class="alert-name">{{ alert.playerName }}</span>
@@ -62,7 +67,14 @@
       }
     </ul>
     @if (hiddenCount() > 0) {
-      <button matButton class="alerts-toggle" (click)="toggleExpanded()">
+      <button
+        z-button
+        zType="ghost"
+        zSize="sm"
+        type="button"
+        class="alerts-toggle"
+        (click)="toggleExpanded()"
+      >
         {{ expanded() ? "Show less" : "Show all (" + alerts().length + ")" }}
       </button>
     }

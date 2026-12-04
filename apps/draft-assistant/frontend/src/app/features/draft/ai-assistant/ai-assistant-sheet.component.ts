@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
-import { MatBottomSheetRef } from "@angular/material/bottom-sheet";
+import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { injectOverlayClose } from "@/shared/overlay-close";
 import { AiAssistantPanelComponent } from "./ai-assistant-panel.component";
 
-/** Mobile (< 960 px) container: the AI Assistant panel inside a MatBottomSheet. */
+/** Mobile (< 960 px) container: the AI Assistant panel inside a bottom Zard sheet. */
 @Component({
   selector: "app-ai-assistant-sheet",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -11,14 +11,11 @@ import { AiAssistantPanelComponent } from "./ai-assistant-panel.component";
   styles: `
     :host {
       display: block;
-      padding: 0.5rem 0 0.75rem;
+      padding: 0.5rem 0.75rem 0.75rem;
+      overflow-y: auto;
     }
   `,
 })
 export class AiAssistantSheetComponent {
-  private readonly sheetRef = inject(MatBottomSheetRef<AiAssistantSheetComponent>);
-
-  protected close(): void {
-    this.sheetRef.dismiss();
-  }
+  protected readonly close = injectOverlayClose();
 }

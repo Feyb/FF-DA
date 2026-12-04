@@ -11,7 +11,7 @@
   color: var(--warning-fg-strong);
   animation: slideIn 0.25s ease;
 
-  mat-icon {
+  ng-icon {
     color: var(--warning);
     flex-shrink: 0;
   }
@@ -36,10 +36,8 @@
     background: color-mix(in srgb, currentColor 12%, transparent);
   }
 
-  mat-icon {
-    font-size: 1rem;
-    height: 1rem;
-    width: 1rem;
+  ng-icon {
+    --ng-icon__size: 1rem;
   }
 }
 

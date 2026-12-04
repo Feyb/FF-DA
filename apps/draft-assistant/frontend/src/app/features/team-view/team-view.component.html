@@ -2,7 +2,7 @@
   @if (!appStore.selectedLeague()) {
     <app-page-header title="Team View" />
     <section class="info-panel" role="status">
-      <mat-icon>info</mat-icon>
+      <ng-icon name="lucideInfo" />
       <div>
         <p class="info-panel-title">No league selected</p>
         <p class="info-panel-copy">Select a league in Home first, then return to Team View.</p>
@@ -19,17 +19,25 @@
 
     @if (store.availableRosters().length > 0 && (!store.selectedRosterId() || store.rating())) {
       <div class="roster-picker">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="roster-select">
-          <mat-label>Roster</mat-label>
-          <mat-select [value]="store.selectedRosterId()" (selectionChange)="onRosterSelect($event)">
-            @for (roster of store.availableRosters(); track roster.rosterId) {
-              <mat-option [value]="roster.rosterId">{{ roster.ownerDisplayName }}</mat-option>
+        <label class="app-field roster-select">
+          <span class="app-field-label">Roster</span>
+          <select z-native-select (change)="onRosterSelect($event)">
+            @if (!store.selectedRosterId()) {
+              <option value="" disabled selected>Select a roster</option>
             }
-          </mat-select>
-        </mat-form-field>
+            @for (roster of store.availableRosters(); track roster.rosterId) {
+              <option
+                [value]="roster.rosterId"
+                [selected]="roster.rosterId === store.selectedRosterId()"
+              >
+                {{ roster.ownerDisplayName }}
+              </option>
+            }
+          </select>
+        </label>
         @if (store.ratingWarning()) {
           <span class="warning-chip"
-            ><mat-icon inline>warning</mat-icon>{{ store.ratingWarning() }}</span
+            ><ng-icon name="lucideTriangleAlert" />{{ store.ratingWarning() }}</span
           >
         }
       </div>
@@ -48,7 +56,7 @@
         <ul class="suggestions" aria-label="Lineup suggestions">
           @for (s of store.lineupSuggestions(); track s.toStart.playerId) {
             <li class="suggestion">
-              <mat-icon inline>swap_vert</mat-icon>
+              <ng-icon name="lucideArrowUpDown" />
               <span class="suggestion-body">
                 <span class="suggestion-headline">
                   Wk {{ store.selectedWeek() }} · Start

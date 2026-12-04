@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatSlideToggleModule } from "@angular/material/slide-toggle";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardSwitchComponent } from "@/shared/components/switch";
 import { TierSource } from "../../../core/models";
 import { SelectFieldComponent, SelectOption } from "../select-field";
 
@@ -13,7 +13,7 @@ export type ValueSource = "ktcValue" | "averageRank";
   templateUrl: "./player-filters.component.html",
   styleUrl: "./player-filters.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MatButtonModule, MatSlideToggleModule, SelectFieldComponent],
+  imports: [FormsModule, ZardButtonComponent, ZardSwitchComponent, SelectFieldComponent],
 })
 export class PlayerFiltersComponent {
   readonly positions = input<ReadonlyArray<PositionFilter>>(["QB", "RB", "WR", "TE"]);

@@ -33,12 +33,14 @@
       </div>
       <button
         type="button"
-        mat-icon-button
+        z-button
+        zType="ghost"
+        zSize="icon"
         class="drawer-close-btn"
         (click)="close()"
         aria-label="Close player detail"
       >
-        <mat-icon>close</mat-icon>
+        <ng-icon name="lucideX" />
       </button>
     </div>
 
@@ -50,17 +52,13 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="KeepTradeCut dynasty value (higher = more valuable)"
-              matTooltipPosition="left"
+              zTooltip="KeepTradeCut dynasty value (higher = more valuable)"
+              zPosition="left"
             >
               KTC Value
             </td>
             <td class="stat-val">{{ fmtNum(d.row.ktcValue) }}</td>
-            <td
-              class="stat-label"
-              matTooltip="Overall rank on KeepTradeCut"
-              matTooltipPosition="left"
-            >
+            <td class="stat-label" zTooltip="Overall rank on KeepTradeCut" zPosition="left">
               KTC Rank
             </td>
             <td class="stat-val">
@@ -70,8 +68,8 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Positional rank on KeepTradeCut (e.g. WR4)"
-              matTooltipPosition="left"
+              zTooltip="Positional rank on KeepTradeCut (e.g. WR4)"
+              zPosition="left"
             >
               KTC Pos Rank
             </td>
@@ -80,11 +78,7 @@
                 d.row.ktcPositionalRank !== null ? d.row.position + d.row.ktcPositionalRank : "—"
               }}
             </td>
-            <td
-              class="stat-label"
-              matTooltip="Overall tier on KeepTradeCut"
-              matTooltipPosition="left"
-            >
+            <td class="stat-label" zTooltip="Overall tier on KeepTradeCut" zPosition="left">
               KTC Tier
             </td>
             <td class="stat-val">
@@ -94,19 +88,15 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Flock community consensus overall rank"
-              matTooltipPosition="left"
+              zTooltip="Flock community consensus overall rank"
+              zPosition="left"
             >
               Flock Rank
             </td>
             <td class="stat-val">
               {{ d.row.averageRank !== null ? "#" + d.row.averageRank : "—" }}
             </td>
-            <td
-              class="stat-label"
-              matTooltip="Flock consensus overall tier"
-              matTooltipPosition="left"
-            >
+            <td class="stat-label" zTooltip="Flock consensus overall tier" zPosition="left">
               Flock Tier
             </td>
             <td class="stat-val">
@@ -114,7 +104,7 @@
             </td>
           </tr>
           <tr>
-            <td class="stat-label" matTooltip="Flock positional rank" matTooltipPosition="left">
+            <td class="stat-label" zTooltip="Flock positional rank" zPosition="left">
               Flock Pos Rank
             </td>
             <td class="stat-val">
@@ -124,7 +114,7 @@
                   : "—"
               }}
             </td>
-            <td class="stat-label" matTooltip="Flock positional tier" matTooltipPosition="left">
+            <td class="stat-label" zTooltip="Flock positional tier" zPosition="left">
               Flock Pos Tier
             </td>
             <td class="stat-val">
@@ -136,14 +126,14 @@
             </td>
           </tr>
           <tr>
-            <td class="stat-label" matTooltip="FantasyCalc dynasty value" matTooltipPosition="left">
+            <td class="stat-label" zTooltip="FantasyCalc dynasty value" zPosition="left">
               FantasyCalc
             </td>
             <td class="stat-val">{{ fmtNum(d.row.fantasyCalcValue) }}</td>
             <td
               class="stat-label"
-              matTooltip="FantasyCalc value change over 30 days"
-              matTooltipPosition="left"
+              zTooltip="FantasyCalc value change over 30 days"
+              zPosition="left"
             >
               FC 30d
             </td>
@@ -154,8 +144,8 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="FantasyPros average draft position rank"
-              matTooltipPosition="left"
+              zTooltip="FantasyPros average draft position rank"
+              zPosition="left"
             >
               FantasyPros ADP
             </td>
@@ -164,8 +154,8 @@
             </td>
             <td
               class="stat-label"
-              matTooltip="FantasyFootballCalculator ADP (mean ± std dev across drafts)"
-              matTooltipPosition="left"
+              zTooltip="FantasyFootballCalculator ADP (mean ± std dev across drafts)"
+              zPosition="left"
             >
               FFC ADP
             </td>
@@ -192,16 +182,16 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Consensus-aggregated rank score (input to WCS)"
-              matTooltipPosition="left"
+              zTooltip="Consensus-aggregated rank score (input to WCS)"
+              zPosition="left"
             >
               Base Value
             </td>
             <td class="stat-val">{{ fmtNum(d.row.baseValue, 1) }}</td>
             <td
               class="stat-label"
-              matTooltip="Weighted Composite Score — the draft recommendation signal"
-              matTooltipPosition="left"
+              zTooltip="Weighted Composite Score — the draft recommendation signal"
+              zPosition="left"
             >
               Final WCS
             </td>
@@ -212,16 +202,16 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Multiplier: age curve × draft capital × efficiency grade"
-              matTooltipPosition="left"
+              zTooltip="Multiplier: age curve × draft capital × efficiency grade"
+              zPosition="left"
             >
               Context Mod
             </td>
             <td class="stat-val">{{ fmtNum(d.contextMod, 3) }}</td>
             <td
               class="stat-label"
-              matTooltip="Multiplier: how much your roster needs this position"
-              matTooltipPosition="left"
+              zTooltip="Multiplier: how much your roster needs this position"
+              zPosition="left"
             >
               Need Mult
             </td>
@@ -230,16 +220,16 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Urgency bonus when a tier gap follows this player"
-              matTooltipPosition="left"
+              zTooltip="Urgency bonus when a tier gap follows this player"
+              zPosition="left"
             >
               Tier Cliff
             </td>
             <td class="stat-val">{{ fmtNum(d.row.tierCliffScore, 3) }}</td>
             <td
               class="stat-label"
-              matTooltip="ADP-based probability this player is still available at your next pick"
-              matTooltipPosition="left"
+              zTooltip="ADP-based probability this player is still available at your next pick"
+              zPosition="left"
             >
               pAvail@Next
             </td>
@@ -250,16 +240,16 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Penalty when the same position has been heavily drafted recently"
-              matTooltipPosition="left"
+              zTooltip="Penalty when the same position has been heavily drafted recently"
+              zPosition="left"
             >
               Run Heat
             </td>
             <td class="stat-val">{{ fmtNum(d.runHeat, 3) }}</td>
             <td
               class="stat-label"
-              matTooltip="Value over Next Pick — surplus vs. best alternative at your next turn"
-              matTooltipPosition="left"
+              zTooltip="Value over Next Pick — surplus vs. best alternative at your next turn"
+              zPosition="left"
             >
               VNP
             </td>
@@ -268,16 +258,16 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Monte Carlo estimate: % chance still on board at your next pick (1 000 sims)"
-              matTooltipPosition="left"
+              zTooltip="Monte Carlo estimate: % chance still on board at your next pick (1 000 sims)"
+              zPosition="left"
             >
               MC Survival
             </td>
             <td class="stat-val">{{ d.mc !== null ? fmtPct(d.mc) : "—" }}</td>
             <td
               class="stat-label"
-              matTooltip="Spread across ranking sources — high = analysts disagree"
-              matTooltipPosition="left"
+              zTooltip="Spread across ranking sources — high = analysts disagree"
+              zPosition="left"
             >
               Base Divergence
             </td>
@@ -305,17 +295,13 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Weighted Opportunity Rating: 1.5×target share + air yards share"
-              matTooltipPosition="left"
+              zTooltip="Weighted Opportunity Rating: 1.5×target share + air yards share"
+              zPosition="left"
             >
               WOPR
             </td>
             <td class="stat-val">{{ fmtNum(d.nflStats?.wopr, 3) }}</td>
-            <td
-              class="stat-label"
-              matTooltip="Share of team's total air yards"
-              matTooltipPosition="left"
-            >
+            <td class="stat-label" zTooltip="Share of team's total air yards" zPosition="left">
               Air Yds%
             </td>
             <td class="stat-val">
@@ -323,28 +309,24 @@
             </td>
           </tr>
           <tr>
-            <td class="stat-label" matTooltip="Yards per route run" matTooltipPosition="left">
-              YPRR
-            </td>
+            <td class="stat-label" zTooltip="Yards per route run" zPosition="left">YPRR</td>
             <td class="stat-val">{{ fmtNum(d.pfrStats?.yprr, 2) }}</td>
-            <td class="stat-label" matTooltip="Targets per route run" matTooltipPosition="left">
-              TPRR
-            </td>
+            <td class="stat-label" zTooltip="Targets per route run" zPosition="left">TPRR</td>
             <td class="stat-val">{{ fmtNum(d.pfrStats?.tprr, 3) }}</td>
           </tr>
           <tr>
             <td
               class="stat-label"
-              matTooltip="Completion % over expected (QBs only)"
-              matTooltipPosition="left"
+              zTooltip="Completion % over expected (QBs only)"
+              zPosition="left"
             >
               CPOE
             </td>
             <td class="stat-val">{{ fmtNum(d.ngsStats?.cpoe, 1) }}</td>
             <td
               class="stat-label"
-              matTooltip="Weighted opportunity: 1.5×targets + rush attempts"
-              matTooltipPosition="left"
+              zTooltip="Weighted opportunity: 1.5×targets + rush attempts"
+              zPosition="left"
             >
               Wtd Opp
             </td>
@@ -355,8 +337,8 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Composite efficiency z-score (position-normalized nflverse metrics)"
-              matTooltipPosition="left"
+              zTooltip="Composite efficiency z-score (position-normalized nflverse metrics)"
+              zPosition="left"
             >
               EffScore
             </td>
@@ -365,8 +347,8 @@
             </td>
             <td
               class="stat-label"
-              matTooltip="Letter grade derived from EffScore (A+ to D)"
-              matTooltipPosition="left"
+              zTooltip="Letter grade derived from EffScore (A+ to D)"
+              zPosition="left"
             >
               Eff Grade
             </td>
@@ -386,16 +368,16 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Relative Athletic Score (0–10): combine testing vs. historical positional peers"
-              matTooltipPosition="left"
+              zTooltip="Relative Athletic Score (0–10): combine testing vs. historical positional peers"
+              zPosition="left"
             >
               RAS
             </td>
             <td class="stat-val">{{ fmtNum(d.row.ras, 2) }}</td>
             <td
               class="stat-label"
-              matTooltip="College target/rush share: % of team's total receiving/rushing production"
-              matTooltipPosition="left"
+              zTooltip="College target/rush share: % of team's total receiving/rushing production"
+              zPosition="left"
             >
               Dominator %
             </td>
@@ -406,16 +388,16 @@
           <tr>
             <td
               class="stat-label"
-              matTooltip="Age at first season with ≥20% college dominator rating"
-              matTooltipPosition="left"
+              zTooltip="Age at first season with ≥20% college dominator rating"
+              zPosition="left"
             >
               Breakout Age
             </td>
             <td class="stat-val">{{ fmtNum(d.row.breakoutAge, 1) }}</td>
             <td
               class="stat-label"
-              matTooltip="Composite: draft capital × CFBD metrics (rookies only)"
-              matTooltipPosition="left"
+              zTooltip="Composite: draft capital × CFBD metrics (rookies only)"
+              zPosition="left"
             >
               Rookie Score
             </td>
@@ -426,7 +408,7 @@
     </section>
   } @else {
     <div class="drawer-placeholder">
-      <mat-icon>person</mat-icon>
+      <ng-icon name="lucideUser" />
       <p>Select a player to view details.</p>
     </div>
   }

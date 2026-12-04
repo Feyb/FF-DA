@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { NgClass } from "@angular/common";
-import { MatButtonModule } from "@angular/material/button";
-import { MatIconModule } from "@angular/material/icon";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { NgIcon } from "@ng-icons/core";
 import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
 import { PlayerCardData, SleeperPlayerStats } from "../../../core/models";
 
@@ -23,7 +23,7 @@ export interface PlayerSeasonLine {
   templateUrl: "./player-card.component.html",
   styleUrl: "./player-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, MatButtonModule, MatIconModule],
+  imports: [NgClass, ZardButtonComponent, NgIcon],
 })
 export class PlayerCardComponent {
   // ── Required ──────────────────────────────────────────────────────────────────

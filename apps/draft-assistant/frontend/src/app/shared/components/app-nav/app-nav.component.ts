@@ -1,12 +1,10 @@
 import { DOCUMENT } from "@angular/common";
 import { ChangeDetectionStrategy, Component, Injector, effect, inject } from "@angular/core";
 import { RouterLink, RouterLinkActive } from "@angular/router";
-import { MatIconModule } from "@angular/material/icon";
-import { MatButtonModule } from "@angular/material/button";
-import { MatMenuModule } from "@angular/material/menu";
-import { MatRadioModule } from "@angular/material/radio";
+import { NgIcon } from "@ng-icons/core";
+import { ZardButtonComponent } from "@/shared/components/button";
 import { PlayerAlertsStore } from "../../../core/state/player-alerts.store";
-import { AppStore, DENSITY_SCALES } from "../../../core/state/app.store";
+import { AppStore } from "../../../core/state/app.store";
 import { DarkModeToggleComponent } from "../dark-mode-toggle";
 import { NavIconComponent } from "../nav-icon";
 import { NAV_LINKS, NavLink } from "../../nav-links.constant";
@@ -20,10 +18,8 @@ import { openAiSettingsDialog } from "../ai-settings-dialog";
   imports: [
     RouterLink,
     RouterLinkActive,
-    MatIconModule,
-    MatButtonModule,
-    MatMenuModule,
-    MatRadioModule,
+    NgIcon,
+    ZardButtonComponent,
     DarkModeToggleComponent,
     NavIconComponent,
   ],
@@ -34,18 +30,9 @@ export class AppNavComponent {
   private readonly injector = inject(Injector);
   protected readonly alertsStore = inject(PlayerAlertsStore);
 
-  readonly densityOptions: readonly number[] = DENSITY_SCALES;
   readonly navLinks: NavLink[] = NAV_LINKS;
 
   constructor() {
-    effect(() => {
-      const root = this.document.documentElement;
-      for (const option of DENSITY_SCALES) {
-        root.classList.remove(`app-density-${option}`);
-      }
-      root.classList.add(`app-density-${this.appStore.densityScale()}`);
-    });
-
     effect(() => {
       const root = this.document.documentElement;
       if (this.appStore.darkMode()) {
@@ -56,15 +43,7 @@ export class AppNavComponent {
     });
   }
 
-  onDensityChange(value: number): void {
-    this.appStore.setDensityScale(value);
-  }
-
   openAiSettings(): void {
     void openAiSettingsDialog(this.injector);
-  }
-
-  densityLabel(value: number): string {
-    return value === 0 ? "Default" : `Compact ${value}`;
   }
 }

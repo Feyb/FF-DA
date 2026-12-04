@@ -1,3 +1,4 @@
+@reference "../../../styles.css";
 .team-view-page {
   @apply mx-auto px-3 py-3 flex flex-col gap-2.5;
   max-width: 1600px;
@@ -22,10 +23,6 @@
 .roster-select {
   width: 14rem;
   font-size: 13px;
-  --mat-form-field-container-height: 36px;
-  --mat-form-field-container-vertical-padding: 6px;
-  --mat-form-field-container-text-size: 13px;
-  --mat-select-trigger-text-size: 13px;
 }
 
 .warning-chip {
@@ -45,7 +42,7 @@
   border: 1px solid color-mix(in srgb, var(--info-border) 40%, transparent);
   color: var(--on-surface);
 
-  mat-icon {
+  ng-icon {
     color: var(--info);
     flex-shrink: 0;
     margin-top: 1px;

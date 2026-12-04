@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDialogModule } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { MatSelectModule } from "@angular/material/select";
+import { NgIcon } from "@ng-icons/core";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardDialogCloseDirective } from "@/shared/components/dialog";
+import { ZardInputComponent } from "@/shared/components/input";
+import { ZardNativeSelectDirective } from "@/shared/components/native-select";
+import { ZardSpinnerComponent } from "@/shared/components/spinner";
 import { AiSettingsStore } from "../../../core/services/ai/ai-settings.store";
 import {
   AiUsageStore,
@@ -29,13 +28,12 @@ export const ANTHROPIC_KEYS_URL = "https://console.anthropic.com/settings/keys";
   styleUrl: "./ai-settings-dialog.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MatButtonModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatProgressSpinnerModule,
-    MatSelectModule,
+    NgIcon,
+    ZardButtonComponent,
+    ZardDialogCloseDirective,
+    ZardInputComponent,
+    ZardNativeSelectDirective,
+    ZardSpinnerComponent,
   ],
 })
 export class AiSettingsDialogComponent {
@@ -52,6 +50,11 @@ export class AiSettingsDialogComponent {
     const value = (event.target as HTMLInputElement | null)?.value ?? "";
     this.settings.setApiKey(value);
     this.testState.set({ status: "idle" });
+  }
+
+  protected onModelSelect(event: Event): void {
+    const value = (event.target as HTMLSelectElement | null)?.value;
+    if (value) this.onModelChange(value as AiModel);
   }
 
   protected onModelChange(model: AiModel): void {

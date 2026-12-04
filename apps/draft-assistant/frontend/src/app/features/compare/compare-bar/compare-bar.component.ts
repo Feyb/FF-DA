@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatIconModule } from "@angular/material/icon";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { NgIcon } from "@ng-icons/core";
 import { CompareLauncherService } from "../compare-launcher.service";
 import { CompareStore } from "../compare.store";
 import { ComparePlayerSnapshot } from "../compare.util";
@@ -14,7 +14,7 @@ import { ComparePlayerSnapshot } from "../compare.util";
   templateUrl: "./compare-bar.component.html",
   styleUrl: "./compare-bar.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [ZardButtonComponent, NgIcon],
 })
 export class CompareBarComponent {
   protected readonly store = inject(CompareStore);

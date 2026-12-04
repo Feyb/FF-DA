@@ -8,11 +8,11 @@ import {
 } from "@angular/core";
 import { CommonModule, DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectChange, MatSelectModule } from "@angular/material/select";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardDropdownImports } from "@/shared/components/dropdown";
+import { ZardInputComponent } from "@/shared/components/input";
+import { ZardNativeSelectDirective } from "@/shared/components/native-select";
+import { NgIcon } from "@ng-icons/core";
 import {
   extractSleeperDraftId,
   getSleeperDraftNameLabel,
@@ -61,11 +61,11 @@ interface SavedDirectUrlView {
     CommonModule,
     DatePipe,
     FormsModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatSelectModule,
+    NgIcon,
+    ZardButtonComponent,
+    ZardDropdownImports,
+    ZardInputComponent,
+    ZardNativeSelectDirective,
   ],
 })
 export class DraftControlsCardComponent implements OnInit {
@@ -180,8 +180,8 @@ export class DraftControlsCardComponent implements OnInit {
     void this.store.selectDraft(draftId, { rookieHint, source: "direct" });
   }
 
-  protected onDraftChange(event: MatSelectChange): void {
-    const draftId = String(event.value ?? "");
+  protected onDraftChange(value: string | null | undefined): void {
+    const draftId = String(value ?? "");
     if (!draftId) return;
     void this.store.selectDraft(draftId, { source: this.activeSourceMode() });
   }

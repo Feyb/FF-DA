@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardCardComponent } from "@/shared/components/card";
 
 @Component({
   selector: "app-error-state",
   templateUrl: "./error-state.component.html",
   styleUrl: "./error-state.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCardModule],
+  imports: [ZardButtonComponent, ZardCardComponent],
 })
 export class ErrorStateComponent {
   readonly message = input<string | null>(null);

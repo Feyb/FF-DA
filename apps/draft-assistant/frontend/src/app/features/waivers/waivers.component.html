@@ -6,7 +6,7 @@
 
   @if (!appStore.selectedLeague()) {
     <section class="info-panel" role="status">
-      <mat-icon>info</mat-icon>
+      <ng-icon name="lucideInfo" />
       <div>
         <p class="info-panel-title">No league selected</p>
         <p class="info-panel-copy">Select a league in Home first, then return to Waivers.</p>
@@ -47,25 +47,27 @@
       </section>
 
       <section class="filters" aria-label="Filters">
-        <mat-chip-listbox multiple aria-label="Positions">
+        <div class="position-chips" role="group" aria-label="Positions">
           @for (pos of positions; track pos) {
-            <mat-chip-option [selected]="isSelected(pos)" (click)="store.togglePosition(pos)">
+            <button
+              z-button
+              type="button"
+              zSize="sm"
+              zShape="circle"
+              [zType]="isSelected(pos) ? 'secondary' : 'outline'"
+              [attr.aria-pressed]="isSelected(pos)"
+              (click)="store.togglePosition(pos)"
+            >
               {{ pos }}
-            </mat-chip-option>
+            </button>
           }
-        </mat-chip-listbox>
-        <mat-slide-toggle
-          [checked]="store.rookiesOnly()"
-          (change)="store.setRookiesOnly($event.checked)"
-        >
+        </div>
+        <z-switch [zChecked]="store.rookiesOnly()" (zCheckedChange)="store.setRookiesOnly($event)">
           Rookies only
-        </mat-slide-toggle>
-        <mat-slide-toggle
-          [checked]="store.hideInjured()"
-          (change)="store.setHideInjured($event.checked)"
-        >
+        </z-switch>
+        <z-switch [zChecked]="store.hideInjured()" (zCheckedChange)="store.setHideInjured($event)">
           Hide injured
-        </mat-slide-toggle>
+        </z-switch>
       </section>
 
       @if (store.displayed().length === 0) {

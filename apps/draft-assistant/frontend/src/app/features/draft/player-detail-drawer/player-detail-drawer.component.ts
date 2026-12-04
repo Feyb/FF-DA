@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from "@angular/core";
 import { NgClass } from "@angular/common";
-import { MatButtonModule } from "@angular/material/button";
-import { MatIconModule } from "@angular/material/icon";
-import { MatTooltipModule } from "@angular/material/tooltip";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { NgIcon } from "@ng-icons/core";
+import { ZardTooltipImports } from "@/shared/components/tooltip";
 import { DraftStore } from "../draft.store";
 import { normalizeCfbdName } from "../../../core/adapters/cfbd/cfbd.service";
 import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
@@ -14,7 +14,7 @@ import { PlayerStatsPanelComponent } from "../../../shared/components/player-sta
   styleUrl: "./player-detail-drawer.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "[class.open]": "store.selectedDetailPlayerId() !== null" },
-  imports: [NgClass, MatButtonModule, MatIconModule, MatTooltipModule, PlayerStatsPanelComponent],
+  imports: [NgClass, ZardButtonComponent, NgIcon, ZardTooltipImports, PlayerStatsPanelComponent],
 })
 export class PlayerDetailDrawerComponent {
   protected readonly store = inject(DraftStore);

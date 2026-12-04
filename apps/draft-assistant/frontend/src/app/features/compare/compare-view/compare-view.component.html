@@ -1,9 +1,16 @@
 <div class="compare-view">
   <header class="compare-header">
     <h2 class="compare-title">Compare players</h2>
-    <button type="button" matButton="text" (click)="clear()">Clear</button>
-    <button type="button" mat-icon-button (click)="close()" aria-label="Close comparison">
-      <mat-icon>close</mat-icon>
+    <button type="button" z-button zType="ghost" (click)="clear()">Clear</button>
+    <button
+      type="button"
+      z-button
+      zType="ghost"
+      zSize="icon"
+      (click)="close()"
+      aria-label="Close comparison"
+    >
+      <ng-icon name="lucideX" />
     </button>
   </header>
 
@@ -28,12 +35,14 @@
                   <span class="player-name">{{ p.fullName }}</span>
                   <button
                     type="button"
-                    mat-icon-button
+                    z-button
+                    zType="ghost"
+                    zSize="icon-sm"
                     class="remove-btn"
                     (click)="store.remove(p.playerId)"
                     [attr.aria-label]="'Remove ' + p.fullName + ' from comparison'"
                   >
-                    <mat-icon>close</mat-icon>
+                    <ng-icon name="lucideX" />
                   </button>
                 </div>
               </th>

@@ -1,7 +1,7 @@
 import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatIconModule } from "@angular/material/icon";
+import { NgIcon } from "@ng-icons/core";
+import { ZardButtonComponent } from "@/shared/components/button";
 import { PlayerAlert, PlayerAlertType } from "../../../core/models/player-alert.model";
 import { PlayerAlertsStatus } from "../../../core/state/player-alerts.store";
 
@@ -9,11 +9,11 @@ import { PlayerAlertsStatus } from "../../../core/state/player-alerts.store";
 export const ALERTS_PREVIEW_COUNT = 10;
 
 const TYPE_ICONS: Record<PlayerAlertType, string> = {
-  injury: "healing",
-  team: "swap_horiz",
-  depthChart: "format_list_numbered",
-  trendingAdd: "trending_up",
-  trendingDrop: "trending_down",
+  injury: "lucideHeartPulse",
+  team: "lucideArrowLeftRight",
+  depthChart: "lucideListOrdered",
+  trendingAdd: "lucideTrendingUp",
+  trendingDrop: "lucideTrendingDown",
 };
 
 const TYPE_LABELS: Record<PlayerAlertType, string> = {
@@ -29,7 +29,7 @@ const TYPE_LABELS: Record<PlayerAlertType, string> = {
   templateUrl: "./player-alerts-card.component.html",
   styleUrl: "./player-alerts-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule],
+  imports: [DatePipe, NgIcon, ZardButtonComponent],
 })
 export class PlayerAlertsCardComponent {
   readonly alerts = input.required<PlayerAlert[]>();

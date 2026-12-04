@@ -5,15 +5,13 @@ import { StorageService } from "../services/storage.service";
 
 const STORAGE_KEY_USER = "draftAssistant.sleeperUser";
 const STORAGE_KEY_LEAGUE = "draftAssistant.selectedLeague";
-const STORAGE_KEY_DENSITY = "draftAssistant.materialDensity";
+/** Legacy key from the Angular Material density setting (removed); cleared on init. */
+const LEGACY_STORAGE_KEY_DENSITY = "draftAssistant.materialDensity";
 const STORAGE_KEY_DARK_MODE = "draftAssistant.darkMode";
-export const DENSITY_SCALES: readonly number[] = [0, -1, -2, -3, -4, -5];
-const ALLOWED_DENSITY_SCALES = new Set(DENSITY_SCALES);
 
 export interface AppState {
   user: SleeperUser | null;
   selectedLeague: League | null;
-  densityScale: number;
   darkMode: boolean;
 }
 
@@ -22,7 +20,6 @@ export const AppStore = signalStore(
   withState<AppState>({
     user: null,
     selectedLeague: null,
-    densityScale: 0,
     darkMode: false,
   }),
   withMethods((store, storage = inject(StorageService)) => ({
@@ -39,13 +36,6 @@ export const AppStore = signalStore(
       storage.removeItem(STORAGE_KEY_USER);
       storage.removeItem(STORAGE_KEY_LEAGUE);
     },
-    setDensityScale(densityScale: number): void {
-      if (!ALLOWED_DENSITY_SCALES.has(densityScale)) {
-        return;
-      }
-      patchState(store, { densityScale });
-      storage.setRawItem(STORAGE_KEY_DENSITY, String(densityScale));
-    },
     toggleDarkMode(): void {
       const next = !store.darkMode();
       patchState(store, { darkMode: next });
@@ -60,15 +50,11 @@ export const AppStore = signalStore(
     onInit(): void {
       const savedUser = storage.getItem<SleeperUser>(STORAGE_KEY_USER);
       const savedLeague = storage.getItem<League>(STORAGE_KEY_LEAGUE);
-      const rawDensity = storage.getRawItem(STORAGE_KEY_DENSITY);
 
       if (savedUser) patchState(store, { user: savedUser });
       if (savedLeague) patchState(store, { selectedLeague: savedLeague });
 
-      const parsedDensity = Number(rawDensity);
-      if (ALLOWED_DENSITY_SCALES.has(parsedDensity)) {
-        patchState(store, { densityScale: parsedDensity });
-      }
+      storage.removeItem(LEGACY_STORAGE_KEY_DENSITY);
 
       const rawDarkMode = storage.getRawItem(STORAGE_KEY_DARK_MODE);
       if (rawDarkMode !== null) {

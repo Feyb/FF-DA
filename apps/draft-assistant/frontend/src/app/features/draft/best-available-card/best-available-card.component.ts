@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { CommonModule, DecimalPipe } from "@angular/common";
-import { MatButtonModule } from "@angular/material/button";
-import { MatIconModule } from "@angular/material/icon";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { NgIcon } from "@ng-icons/core";
 import { BestAvailableEntry, DraftStore, rankForSortSource } from "../draft.store";
 import {
   adpDeltaClass,
@@ -25,8 +25,8 @@ import { injectIsAiDesktop } from "../ai-assistant/ai-layout.util";
   imports: [
     CommonModule,
     DecimalPipe,
-    MatButtonModule,
-    MatIconModule,
+    ZardButtonComponent,
+    NgIcon,
     TierColorPipe,
     PickExplanationComponent,
     AiSetupCardComponent,

@@ -1,5 +1,5 @@
 import { computed, inject } from "@angular/core";
-import { MatSnackBar } from "@angular/material/snack-bar";
+import { ZardSonnerService } from "@/shared/components/sonner";
 import {
   patchState,
   signalStore,
@@ -37,7 +37,7 @@ export const CompareStore = signalStore(
     selectedIds: computed(() => new Set(store.players().map((p) => p.playerId))),
     canCompare: computed(() => store.players().length >= COMPARE_MIN_PLAYERS),
   })),
-  withMethods((store, storage = inject(StorageService), snackBar = inject(MatSnackBar)) => {
+  withMethods((store, storage = inject(StorageService), toast = inject(ZardSonnerService)) => {
     const commit = (players: ComparePlayerSnapshot[]): void => {
       patchState(store, { players });
       storage.setItem(COMPARE_STORAGE_KEY, players);
@@ -51,9 +51,8 @@ export const CompareStore = signalStore(
         const { next, dropped } = toggleSelection(store.players(), player, COMPARE_MAX_PLAYERS);
         commit(next);
         if (dropped) {
-          snackBar.open(
+          toast.show(
             `Max ${COMPARE_MAX_PLAYERS} players — removed ${dropped.fullName} from comparison`,
-            "OK",
             { duration: 3500 },
           );
         }

@@ -9,13 +9,10 @@ import {
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { filter, firstValueFrom, map } from "rxjs";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatIconModule } from "@angular/material/icon";
-import { MatMenuModule } from "@angular/material/menu";
-import { MatRadioModule } from "@angular/material/radio";
+import { NgIcon } from "@ng-icons/core";
+import { ZardDropdownImports } from "@/shared/components/dropdown";
 import { PlayerAlertsStore } from "../../../core/state/player-alerts.store";
-import { AppStore, DENSITY_SCALES } from "../../../core/state/app.store";
+import { AppStore } from "../../../core/state/app.store";
 import { DarkModeToggleComponent } from "../dark-mode-toggle";
 import { NavIconComponent } from "../nav-icon";
 import { BOTTOM_NAV_MORE_LINKS, BOTTOM_NAV_PRIMARY_LINKS, NavLink } from "../../nav-links.constant";
@@ -26,7 +23,7 @@ import { sortLeaguesForSwitcher } from "./league-switcher.util";
 
 /**
  * Mobile bottom navigation: Home, Team, Players, Draft + a "More" menu holding the
- * remaining routes (Trades, Mock, Waivers), AI settings and density. The desktop
+ * remaining routes (Trades, Mock, Waivers) and AI settings. The desktop
  * sidebar (AppNavComponent) lists every route.
  */
 @Component({
@@ -37,11 +34,8 @@ import { sortLeaguesForSwitcher } from "./league-switcher.util";
   imports: [
     RouterLink,
     RouterLinkActive,
-    MatButtonModule,
-    MatDividerModule,
-    MatIconModule,
-    MatMenuModule,
-    MatRadioModule,
+    NgIcon,
+    ZardDropdownImports,
     DarkModeToggleComponent,
     NavIconComponent,
   ],
@@ -60,7 +54,6 @@ export class BottomNavComponent {
 
   readonly primaryLinks: NavLink[] = BOTTOM_NAV_PRIMARY_LINKS;
   readonly moreLinks: NavLink[] = BOTTOM_NAV_MORE_LINKS;
-  protected readonly densityOptions: readonly number[] = DENSITY_SCALES;
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -114,13 +107,5 @@ export class BottomNavComponent {
 
   protected openAiSettings(): void {
     void openAiSettingsDialog(this.injector);
-  }
-
-  protected densityLabel(value: number): string {
-    return value === 0 ? "Default" : `Compact ${value}`;
-  }
-
-  protected onDensityChange(value: number): void {
-    this.appStore.setDensityScale(Number(value));
   }
 }

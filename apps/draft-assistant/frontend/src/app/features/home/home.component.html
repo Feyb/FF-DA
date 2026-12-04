@@ -24,25 +24,31 @@
     </div>
 
     @if (mode() === "username") {
-      <mat-form-field appearance="outline" class="dense-field dense-field--search">
-        <mat-icon matPrefix>person</mat-icon>
+      <z-input-group class="dense-field--search">
         <input
-          matInput
+          z-input
           [formControl]="usernameControl"
           (keyup.enter)="searchByUsername()"
           placeholder="Sleeper username"
           aria-label="Sleeper username"
         />
-      </mat-form-field>
+        <z-input-group-addon>
+          <ng-icon name="lucideUser" />
+        </z-input-group-addon>
+      </z-input-group>
 
-      <mat-form-field appearance="outline" class="dense-field season-field">
-        <mat-label>Season</mat-label>
-        <mat-select [ngModel]="store.selectedSeason()" (ngModelChange)="onSeasonChange($event)">
+      <label class="app-field dense-field season-field">
+        <span class="app-field-label">Season</span>
+        <select
+          z-native-select
+          [ngModel]="store.selectedSeason()"
+          (ngModelChange)="onSeasonChange($event)"
+        >
           @for (season of seasonOptions; track season) {
-            <mat-option [value]="season">{{ season }}</mat-option>
+            <option [ngValue]="season">{{ season }}</option>
           }
-        </mat-select>
-      </mat-form-field>
+        </select>
+      </label>
 
       <button
         type="button"
@@ -53,16 +59,18 @@
         Load
       </button>
     } @else {
-      <mat-form-field appearance="outline" class="dense-field dense-field--search">
-        <mat-icon matPrefix>tag</mat-icon>
+      <z-input-group class="dense-field--search">
         <input
-          matInput
+          z-input
           [formControl]="leagueIdControl"
           (keyup.enter)="searchByLeagueId()"
           placeholder="Sleeper league ID"
           aria-label="Sleeper league ID"
         />
-      </mat-form-field>
+        <z-input-group-addon>
+          <ng-icon name="lucideHash" />
+        </z-input-group-addon>
+      </z-input-group>
       <button
         type="button"
         class="load-button"
@@ -128,7 +136,7 @@
                 statusLabel(league)
               }}</span>
               @if (selected) {
-                <mat-icon class="league-check" aria-label="Selected">check_circle</mat-icon>
+                <ng-icon class="league-check" aria-label="Selected" name="lucideCircleCheck" />
               }
             </button>
           </li>

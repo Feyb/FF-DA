@@ -36,7 +36,7 @@
   &.ba-entry--clickable {
     cursor: pointer;
     &:hover {
-      background: var(--mat-sys-surface-variant, var(--surface-container-high));
+      background: var(--surface-container-high);
     }
   }
   overflow: hidden;

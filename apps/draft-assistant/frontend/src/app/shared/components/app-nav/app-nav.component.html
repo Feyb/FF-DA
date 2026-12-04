@@ -36,7 +36,7 @@
     <span class="nav-section-label">League</span>
     @if (appStore.selectedLeague(); as league) {
       <div class="nav-league-info">
-        <mat-icon class="nav-league-check">check_circle</mat-icon>
+        <ng-icon class="nav-league-check" name="lucideCircleCheck" />
         <div class="nav-league-text">
           <span class="nav-league-name">{{ league.name }}</span>
           <span class="nav-league-season">{{ league.season }}</span>
@@ -54,38 +54,16 @@
       <app-dark-mode-toggle />
 
       <button
-        mat-icon-button
-        [matMenuTriggerFor]="densityMenu"
-        class="nav-density-trigger"
-        aria-label="Adjust density"
-        [title]="'Density: ' + densityLabel(appStore.densityScale())"
-      >
-        <mat-icon>density_medium</mat-icon>
-      </button>
-
-      <mat-menu #densityMenu="matMenu">
-        <mat-radio-group
-          [value]="appStore.densityScale()"
-          (change)="onDensityChange($event.value)"
-          aria-label="Density options"
-        >
-          @for (density of densityOptions; track density) {
-            <mat-radio-button [value]="density" color="primary">
-              {{ densityLabel(density) }}
-            </mat-radio-button>
-          }
-        </mat-radio-group>
-      </mat-menu>
-
-      <button
-        mat-icon-button
+        z-button
+        zType="ghost"
+        zSize="icon"
         type="button"
         class="nav-ai-settings-trigger"
         aria-label="AI settings"
         title="AI settings"
         (click)="openAiSettings()"
       >
-        <mat-icon>auto_awesome</mat-icon>
+        <ng-icon name="lucideSparkles" />
       </button>
     </div>
   </div>

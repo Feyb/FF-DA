@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
-import { MatIconModule } from "@angular/material/icon";
+import { NgIcon } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input";
+import { ZardInputGroupImports } from "@/shared/components/input-group";
+import { ZardNativeSelectDirective } from "@/shared/components/native-select";
 import { HomeStore } from "./home.store";
 import { AppStore } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
@@ -24,10 +24,10 @@ const HOME_USERNAME_STORAGE_KEY = "draftAssistant.sleeperUsername";
   imports: [
     FormsModule,
     ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatIconModule,
+    NgIcon,
+    ZardInputComponent,
+    ZardInputGroupImports,
+    ZardNativeSelectDirective,
     LoadingStateComponent,
     PlayerAlertsCardComponent,
   ],

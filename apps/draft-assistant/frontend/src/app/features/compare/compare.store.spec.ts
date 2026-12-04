@@ -1,7 +1,7 @@
 /// <reference types="jasmine" />
 
 import { TestBed } from "@angular/core/testing";
-import { MatSnackBar } from "@angular/material/snack-bar";
+import { ZardSonnerService } from "@/shared/components/sonner";
 import { StorageService } from "../../core/services/storage.service";
 import { COMPARE_STORAGE_KEY, CompareStore } from "./compare.store";
 import { ComparePlayerSnapshot } from "./compare.util";
@@ -12,14 +12,14 @@ function snap(id: string): ComparePlayerSnapshot {
 
 describe("CompareStore", () => {
   let saved: Record<string, unknown>;
-  let snackBar: jasmine.SpyObj<MatSnackBar>;
+  let toast: jasmine.SpyObj<ZardSonnerService>;
 
   function setup(initial: unknown = null): InstanceType<typeof CompareStore> {
     saved = { [COMPARE_STORAGE_KEY]: initial };
-    snackBar = jasmine.createSpyObj<MatSnackBar>("MatSnackBar", ["open"]);
+    toast = jasmine.createSpyObj<ZardSonnerService>("ZardSonnerService", ["show"]);
     TestBed.configureTestingModule({
       providers: [
-        { provide: MatSnackBar, useValue: snackBar },
+        { provide: ZardSonnerService, useValue: toast },
         {
           provide: StorageService,
           useValue: {
@@ -39,11 +39,11 @@ describe("CompareStore", () => {
     expect(store.canCompare()).toBeTrue();
   });
 
-  it("toggles, persists and drops the oldest with a snackbar at max", () => {
+  it("toggles, persists and drops the oldest with a toast at max", () => {
     const store = setup();
     ["a", "b", "c", "d", "e"].forEach((id) => store.toggle(snap(id)));
     expect(store.players().map((p) => p.playerId)).toEqual(["b", "c", "d", "e"]);
-    expect(snackBar.open).toHaveBeenCalledTimes(1);
+    expect(toast.show).toHaveBeenCalledTimes(1);
     expect((saved[COMPARE_STORAGE_KEY] as ComparePlayerSnapshot[]).length).toBe(4);
     store.toggle(snap("b"));
     expect(store.isSelected("b")).toBeFalse();

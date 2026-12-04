@@ -200,26 +200,18 @@ html.dark {
 
 // ── "More" menu (compact rows, nav icons) ─────────────
 .more-item {
-  --mat-menu-item-label-text-size: 0.8125rem;
   min-height: 40px;
 
   .more-item-icon {
     display: inline-flex;
     width: 1.25rem;
     height: 1.25rem;
-    margin-right: 0.75rem;
   }
 
   &--active {
     color: var(--primary);
     background: color-mix(in srgb, var(--primary) 10%, transparent);
   }
-}
-
-.more-density-group {
-  display: flex;
-  flex-direction: column;
-  padding: 0.25rem 0.5rem;
 }
 
 .league-menu-status {

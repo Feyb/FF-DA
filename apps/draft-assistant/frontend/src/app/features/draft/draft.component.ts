@@ -1,18 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  Injector,
-  ViewContainerRef,
   computed,
   effect,
   inject,
+  signal,
   untracked,
 } from "@angular/core";
-import { MatBottomSheet, MatBottomSheetRef } from "@angular/material/bottom-sheet";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
-import { MatIconModule } from "@angular/material/icon";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
+import { NgIcon } from "@ng-icons/core";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardCardComponent } from "@/shared/components/card";
+import { ZardDialogComponent } from "@/shared/components/dialog";
+import { ZardSheetComponent } from "@/shared/components/sheet";
 import { SleeperDraft } from "../../core/models";
 import { AppStore } from "../../core/state/app.store";
 import { DraftSourceMode, DraftStore } from "./draft.store";
@@ -31,6 +30,7 @@ import { getSleeperDraftTypeLabel } from "../../core/adapters/sleeper/sleeper-dr
 import { AiSettingsStore } from "../../core/services/ai/ai-settings.store";
 import { AiAssistantStore } from "./ai-assistant/ai-assistant.store";
 import { AiAssistantSheetComponent } from "./ai-assistant/ai-assistant-sheet.component";
+import { DraftReportComponent } from "./draft-report/draft-report.component";
 import { injectIsAiDesktop } from "./ai-assistant/ai-layout.util";
 import { isDraftReportAvailable } from "./draft-report/draft-grade.util";
 import { draftTeamsCount } from "./draft-report/draft-report-input.util";
@@ -42,10 +42,13 @@ import { draftTeamsCount } from "./draft-report/draft-report-input.util";
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [DraftStore, AiAssistantStore],
   imports: [
-    MatButtonModule,
-    MatCardModule,
-    MatIconModule,
-    MatProgressSpinnerModule,
+    NgIcon,
+    ZardButtonComponent,
+    ZardCardComponent,
+    ZardDialogComponent,
+    ZardSheetComponent,
+    AiAssistantSheetComponent,
+    DraftReportComponent,
     DraftBoardGridComponent,
     LoadingStateComponent,
     ErrorStateComponent,
@@ -73,10 +76,10 @@ export class DraftComponent {
   protected readonly aiSettings = inject(AiSettingsStore);
   protected readonly aiStore = inject(AiAssistantStore);
   protected readonly isAiDesktop = injectIsAiDesktop();
-  private readonly bottomSheet = inject(MatBottomSheet);
-  private readonly viewContainerRef = inject(ViewContainerRef);
-  private sheetRef: MatBottomSheetRef<AiAssistantSheetComponent> | null = null;
-  private readonly injector = inject(Injector);
+  /** Mobile AI Assistant bottom sheet (declared in the template so it shares DraftStore). */
+  protected readonly aiSheetOpen = signal(false);
+  /** Full-screen Draft report dialog; its content is @defer-loaded (REQ-DG-10). */
+  protected readonly draftReportOpen = signal(false);
 
   /** Draft report: enabled after one full round (REQ-DG-01). */
   protected readonly draftReportAvailable = computed(() =>
@@ -108,20 +111,12 @@ export class DraftComponent {
 
     // Close the sheet when switching to the desktop layout or when AI gets unconfigured.
     effect(() => {
-      if (this.isAiDesktop() || !this.aiSettings.isConfigured()) this.sheetRef?.dismiss();
+      if (this.isAiDesktop() || !this.aiSettings.isConfigured()) this.aiSheetOpen.set(false);
     });
   }
 
   protected openAiSheet(): void {
-    if (this.sheetRef) return;
-    this.sheetRef = this.bottomSheet.open(AiAssistantSheetComponent, {
-      viewContainerRef: this.viewContainerRef,
-      panelClass: "ai-assistant-sheet",
-      ariaLabel: "AI Assistant",
-    });
-    this.sheetRef.afterDismissed().subscribe(() => {
-      this.sheetRef = null;
-    });
+    this.aiSheetOpen.set(true);
   }
 
   protected picksUntilMyTurnLabel(): string {
@@ -148,20 +143,7 @@ export class DraftComponent {
     this.store.retry();
   }
 
-  /** Lazy-loads MatDialog + the report so neither lands in the Draft chunk (REQ-DG-10). */
-  protected async openDraftReport(): Promise<void> {
-    const [{ MatDialog }, { DraftReportComponent }] = await Promise.all([
-      import("@angular/material/dialog"),
-      import("./draft-report/draft-report.component"),
-    ]);
-    this.injector.get(MatDialog).open(DraftReportComponent, {
-      injector: this.injector,
-      width: "100vw",
-      maxWidth: "100vw",
-      height: "100dvh",
-      maxHeight: "100dvh",
-      autoFocus: "dialog",
-      ariaLabelledBy: "draft-report-title",
-    });
+  protected openDraftReport(): void {
+    this.draftReportOpen.set(true);
   }
 }

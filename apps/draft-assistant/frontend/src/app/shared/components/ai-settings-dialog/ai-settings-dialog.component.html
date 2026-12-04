@@ -1,8 +1,6 @@
-<h2 mat-dialog-title>AI settings</h2>
-
-<mat-dialog-content class="ai-settings">
+<div class="ai-settings">
   <p class="ai-settings-notice">
-    <mat-icon class="ai-settings-notice-icon">lock</mat-icon>
+    <ng-icon class="ai-settings-notice-icon" name="lucideLock" />
     <span>
       Your key is stored only in this browser (localStorage) and sent only to api.anthropic.com. Use
       a key with a spending limit.
@@ -10,55 +8,67 @@
     </span>
   </p>
 
-  <mat-form-field appearance="outline" class="ai-settings-field">
-    <mat-label>Anthropic API key</mat-label>
-    <input
-      matInput
-      [type]="showKey() ? 'text' : 'password'"
-      [value]="settings.apiKey() ?? ''"
-      (input)="onKeyInput($event)"
-      placeholder="sk-ant-…"
-      autocomplete="off"
-      spellcheck="false"
-    />
-    <button
-      mat-icon-button
-      matSuffix
-      type="button"
-      (click)="showKey.set(!showKey())"
-      [attr.aria-label]="showKey() ? 'Hide key' : 'Show key'"
-    >
-      <mat-icon>{{ showKey() ? "visibility_off" : "visibility" }}</mat-icon>
-    </button>
+  <label class="app-field ai-settings-field">
+    <span class="app-field-label">Anthropic API key</span>
+    <span class="ai-settings-key-row">
+      <input
+        z-input
+        [type]="showKey() ? 'text' : 'password'"
+        [value]="settings.apiKey() ?? ''"
+        (input)="onKeyInput($event)"
+        placeholder="sk-ant-…"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button
+        z-button
+        zType="ghost"
+        zSize="icon"
+        type="button"
+        (click)="showKey.set(!showKey())"
+        [attr.aria-label]="showKey() ? 'Hide key' : 'Show key'"
+      >
+        <ng-icon [name]="showKey() ? 'lucideEyeOff' : 'lucideEye'" />
+      </button>
+    </span>
     @if (settings.apiKey() && !settings.isConfigured()) {
-      <mat-hint class="ai-settings-warn">Anthropic keys start with "sk-ant-".</mat-hint>
+      <span class="app-field-hint ai-settings-warn">Anthropic keys start with "sk-ant-".</span>
     }
-  </mat-form-field>
+  </label>
 
-  <mat-form-field appearance="outline" class="ai-settings-field">
-    <mat-label>Model</mat-label>
-    <mat-select [value]="settings.model()" (valueChange)="onModelChange($event)">
+  <label class="app-field ai-settings-field">
+    <span class="app-field-label">Model</span>
+    <select z-native-select (change)="onModelSelect($event)">
       @for (model of models; track model.value) {
-        <mat-option [value]="model.value">{{ model.label }}</mat-option>
+        <option [value]="model.value" [selected]="model.value === settings.model()">
+          {{ model.label }}
+        </option>
       }
-    </mat-select>
-  </mat-form-field>
+    </select>
+  </label>
 
   <div class="ai-settings-actions">
     <button
-      mat-stroked-button
+      z-button
+      zType="outline"
       type="button"
       (click)="testKey()"
       [disabled]="!settings.apiKey() || testState().status === 'testing'"
     >
       Test key
     </button>
-    <button mat-button type="button" (click)="forgetKey()" [disabled]="!settings.apiKey()">
+    <button
+      z-button
+      zType="ghost"
+      type="button"
+      (click)="forgetKey()"
+      [disabled]="!settings.apiKey()"
+    >
       Forget key
     </button>
     @switch (testState().status) {
       @case ("testing") {
-        <mat-spinner diameter="18" aria-label="Testing key" />
+        <z-spinner zAriaLabel="Testing key" />
       }
       @case ("ok") {
         <span class="ai-settings-test-ok" role="status">✓ Key works</span>
@@ -100,12 +110,18 @@
         </tr>
       </tbody>
     </table>
-    <button mat-button type="button" class="ai-usage-reset" (click)="usage.resetAllTime()">
+    <button
+      z-button
+      zType="ghost"
+      zSize="sm"
+      type="button"
+      class="ai-usage-reset"
+      (click)="usage.resetAllTime()"
+    >
       Reset all-time
     </button>
   </section>
-</mat-dialog-content>
-
-<mat-dialog-actions align="end">
-  <button mat-flat-button mat-dialog-close type="button">Done</button>
-</mat-dialog-actions>
+  <div class="ai-settings-footer">
+    <button z-button z-dialog-close type="button">Done</button>
+  </div>
+</div>

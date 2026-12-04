@@ -42,8 +42,6 @@
 }
 
 .ai-player-unknown-icon {
-  font-size: 0.875rem;
-  width: 0.875rem;
-  height: 0.875rem;
+  --ng-icon__size: 0.875rem;
   color: var(--warning);
 }

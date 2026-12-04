@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
-import { MatIconModule } from "@angular/material/icon";
-import { MatTooltipModule } from "@angular/material/tooltip";
+import { NgIcon } from "@ng-icons/core";
+import { ZardTooltipImports } from "@/shared/components/tooltip";
 import { AiSegment, parsePlayerRefs } from "../../../core/services/ai/ai-player-refs.util";
 
 /** Renders assistant text with Player references as chips (known) or ⚠ names (unknown). */
 @Component({
   selector: "app-ai-message-text",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, MatTooltipModule],
+  imports: [NgIcon, ZardTooltipImports],
   styleUrl: "./ai-message-text.component.scss",
   template: `@for (segment of segments(); track $index) {
     @if (segment.kind === "text") {
@@ -25,12 +25,13 @@ import { AiSegment, parsePlayerRefs } from "../../../core/services/ai/ai-player-
         }
       </button>
     } @else {
-      <span class="ai-player-unknown" matTooltip="Not in FF-DA data — verify"
+      <span class="ai-player-unknown" zTooltip="Not in FF-DA data — verify"
         >{{ segment.name
-        }}<mat-icon class="ai-player-unknown-icon" aria-label="Not in FF-DA data — verify"
-          >warning_amber</mat-icon
-        ></span
-      >
+        }}<ng-icon
+          class="ai-player-unknown-icon"
+          name="lucideTriangleAlert"
+          aria-label="Not in FF-DA data — verify"
+      /></span>
     }
   }`,
 })

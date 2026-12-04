@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from "@angular/core";
 
 import { FormsModule } from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
-import { MatButtonModule } from "@angular/material/button";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatSelectModule } from "@angular/material/select";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardInputComponent } from "@/shared/components/input";
+import { ZardInputGroupImports } from "@/shared/components/input-group";
+import { ZardNativeSelectDirective } from "@/shared/components/native-select";
+import { NgIcon } from "@ng-icons/core";
 import { toSignal, toObservable } from "@angular/core/rxjs-interop";
 import { switchMap } from "rxjs";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
@@ -68,11 +68,11 @@ interface PlayersStoreView {
   providers: [PlayersStore],
   imports: [
     FormsModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatSelectModule,
+    NgIcon,
+    ZardButtonComponent,
+    ZardInputComponent,
+    ZardInputGroupImports,
+    ZardNativeSelectDirective,
     LoadingStateComponent,
     ErrorStateComponent,
     PlayerCardComponent,

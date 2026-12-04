@@ -1,7 +1,7 @@
 <article class="trade-card" [attr.aria-label]="'Trade with ' + trade().partnerName">
   <header class="trade-header">
     <span class="partner">
-      <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+      <ng-icon aria-hidden="true" name="lucideArrowLeftRight" />
       {{ trade().partnerName }}
     </span>
     <span class="fair-chip">{{ fairnessLabel() }}</span>
@@ -36,15 +36,17 @@
 
   <div class="gains">
     <span class="gain" [class.gain--up]="trade().userGain > 0">
-      <mat-icon aria-hidden="true">{{
-        trade().userGain > 0 ? "arrow_upward" : "arrow_downward"
-      }}</mat-icon>
+      <ng-icon
+        aria-hidden="true"
+        [name]="trade().userGain > 0 ? 'lucideArrowUp' : 'lucideArrowDown'"
+      />
       You {{ pct(trade().userGain) }}
     </span>
     <span class="gain" [class.gain--up]="trade().partnerGain > 0">
-      <mat-icon aria-hidden="true">{{
-        trade().partnerGain > 0 ? "arrow_upward" : "arrow_downward"
-      }}</mat-icon>
+      <ng-icon
+        aria-hidden="true"
+        [name]="trade().partnerGain > 0 ? 'lucideArrowUp' : 'lucideArrowDown'"
+      />
       Them {{ pct(trade().partnerGain) }}
     </span>
   </div>

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatSelectChange, MatSelectModule } from "@angular/material/select";
+import { NgIcon } from "@ng-icons/core";
+import { ZardNativeSelectDirective } from "@/shared/components/native-select";
 import { StartSitScoreSource } from "../../../core/services/lineup-suggestion.service";
 import { ScoredStartSitPlayer, StartSitPlan } from "../../../core/utils/start-sit.util";
 
@@ -23,7 +22,7 @@ interface SlotRow {
   templateUrl: "./team-view-start-sit.component.html",
   styleUrl: "./team-view-start-sit.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatFormFieldModule, MatSelectModule, MatIconModule],
+  imports: [NgIcon, ZardNativeSelectDirective],
 })
 export class TeamViewStartSitComponent {
   readonly plan = input<StartSitPlan | null>(null);
@@ -61,8 +60,8 @@ export class TeamViewStartSitComponent {
     });
   });
 
-  protected onWeekSelect(event: MatSelectChange): void {
-    const week = Number(event.value);
+  protected onWeekSelect(event: Event): void {
+    const week = Number((event.target as HTMLSelectElement | null)?.value);
     if (Number.isInteger(week)) this.weekChange.emit(week);
   }
 

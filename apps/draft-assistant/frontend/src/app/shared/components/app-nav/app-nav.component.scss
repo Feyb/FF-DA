@@ -160,14 +160,6 @@
   gap: 0.25rem;
 }
 
-.nav-density-trigger {
-  color: color-mix(in srgb, var(--on-surface) 65%, transparent);
-
-  &:hover {
-    color: var(--on-surface);
-  }
-}
-
 // ── Dark mode ─────────────────────────────────────────
 // Active-item styling intensifies in dark; --primary-on-active swaps to a
 // lighter primary tint for legibility against the dark surface.

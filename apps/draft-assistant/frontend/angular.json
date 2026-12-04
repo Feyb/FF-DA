@@ -41,7 +41,7 @@
                 "output": "/"
               }
             ],
-            "styles": ["src/styles.scss"],
+            "styles": ["src/styles.css", "src/styles.scss"],
             "scripts": [],
             "allowedCommonJsDependencies": ["standardwebhooks"]
           },
@@ -93,7 +93,7 @@
             "polyfills": ["zone.js", "zone.js/testing"],
             "tsConfig": "tsconfig.spec.json",
             "inlineStyleLanguage": "scss",
-            "styles": ["src/styles.scss"],
+            "styles": ["src/styles.css", "src/styles.scss"],
             "scripts": []
           }
         },

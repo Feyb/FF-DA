@@ -5,19 +5,35 @@
 }
 
 .draft-field {
-  width: 13rem;
+  width: 15rem;
+  justify-content: flex-start;
+  font-weight: 400;
+}
+
+.draft-field-label {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.draft-field-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.draft-option--selected {
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
 }
 
 .icon-btn {
-  --mat-icon-button-state-layer-size: 32px;
   width: 32px;
   height: 32px;
   padding: 4px;
 
-  mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
+  ng-icon {
+    --ng-icon__size: 18px;
   }
 
   &--warn {
