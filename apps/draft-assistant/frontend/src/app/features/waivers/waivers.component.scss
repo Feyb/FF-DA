@@ -1,0 +1,63 @@
+.waivers-page {
+  @apply max-w-4xl mx-auto px-4 py-6 flex flex-col gap-4;
+}
+
+.info-panel {
+  @apply rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-start gap-3;
+}
+
+.info-panel-copy {
+  @apply text-sm text-slate-600;
+}
+
+.summary {
+  @apply flex flex-wrap gap-2;
+}
+
+.summary-pill {
+  @apply text-xs font-semibold rounded-full border border-slate-300 bg-slate-100 px-2 py-1 text-slate-700;
+}
+
+.summary-pill--need {
+  @apply border-amber-300 bg-amber-50 text-amber-800;
+}
+
+.summary-pill--warn {
+  @apply border-red-200 bg-red-50 text-red-700;
+}
+
+.filters {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+.suggestions {
+  @apply flex flex-col gap-3 list-none p-0 m-0;
+}
+
+.suggestion {
+  @apply flex flex-col gap-1;
+}
+
+.suggestion-meta {
+  @apply flex flex-wrap gap-x-3 gap-y-1 px-2 text-xs text-slate-600;
+}
+
+.meta-sub {
+  @apply text-slate-400;
+}
+
+.meta--trend {
+  @apply text-emerald-700;
+}
+
+.meta--bid {
+  @apply font-semibold text-indigo-700;
+}
+
+.meta--gain {
+  @apply text-emerald-700;
+}
+
+.meta--loss {
+  @apply text-red-600;
+}

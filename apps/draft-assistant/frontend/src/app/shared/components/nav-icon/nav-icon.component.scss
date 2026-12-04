@@ -135,6 +135,22 @@
   }
 }
 
+// ── Waivers: plus sign pulses ────────────────────────
+.nav-icon-waivers .waivers-plus {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+@keyframes nav-icon-plus-pulse {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  50% {
+    transform: rotate(90deg) scale(1.2);
+  }
+}
+
 // ─────────────────────────────────────────────────────
 // Activators — play animations when the parent nav item
 // is hovered or active.
@@ -176,6 +192,10 @@
     }
   }
 
+  .nav-icon-waivers .waivers-plus {
+    animation: nav-icon-plus-pulse 1.4s ease-in-out infinite;
+  }
+
   .nav-icon-players {
     .row-top {
       animation: nav-icon-row-swap-down 1.6s ease-in-out infinite;
@@ -198,7 +218,8 @@
   .nav-icon-football .football-laces,
   .nav-icon-home .nav-icon-smoke .puff,
   .nav-icon-team .figure,
-  .nav-icon-players .row {
+  .nav-icon-players .row,
+  .nav-icon-waivers .waivers-plus {
     animation: none !important;
   }
   .nav-icon-home .nav-icon-smoke .puff {

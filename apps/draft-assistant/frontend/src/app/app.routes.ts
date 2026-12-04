@@ -20,4 +20,9 @@ export const routes: Routes = [
     path: "draft",
     loadComponent: () => import("./features/draft/draft.component").then((m) => m.DraftComponent),
   },
+  {
+    path: "waivers",
+    loadComponent: () =>
+      import("./features/waivers/waivers.component").then((m) => m.WaiversComponent),
+  },
 ];
