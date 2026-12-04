@@ -9,6 +9,7 @@ export interface NavLink {
 export const NAV_LINKS: NavLink[] = [
   { path: "/home", label: "Home", icon: "home" },
   { path: "/team", label: "Team", icon: "team" },
+  { path: "/trades", label: "Trades", icon: "trade" },
   { path: "/players", label: "Players", icon: "players" },
   { path: "/draft", label: "Draft", icon: "football" },
   { path: "/mock-draft", label: "Mock", icon: "mock" },

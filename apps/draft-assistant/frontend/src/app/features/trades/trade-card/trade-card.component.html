@@ -1,0 +1,59 @@
+<article class="trade-card" [attr.aria-label]="'Trade with ' + trade().partnerName">
+  <header class="trade-header">
+    <span class="partner">
+      <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+      {{ trade().partnerName }}
+    </span>
+    <span class="fair-chip">{{ fairnessLabel() }}</span>
+  </header>
+
+  <div class="sides">
+    @for (
+      side of [
+        { label: "You give", assets: trade().give },
+        { label: "You get", assets: trade().get },
+      ];
+      track side.label
+    ) {
+      <section class="side">
+        <h3 class="side-title">{{ side.label }}</h3>
+        <ul class="asset-list">
+          @for (asset of side.assets; track asset.id) {
+            <li
+              class="asset"
+              [class]="posClass(asset.position)"
+              [class.asset--pick]="asset.kind === 'pick'"
+            >
+              <span class="asset-pos">{{ asset.kind === "pick" ? "PICK" : asset.position }}</span>
+              <span class="asset-name">{{ asset.name }}</span>
+              <span class="asset-value">{{ asset[valueKey()] | number: "1.0-0" }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+
+  <div class="gains">
+    <span class="gain" [class.gain--up]="trade().userGain > 0">
+      <mat-icon aria-hidden="true">{{
+        trade().userGain > 0 ? "arrow_upward" : "arrow_downward"
+      }}</mat-icon>
+      You {{ pct(trade().userGain) }}
+    </span>
+    <span class="gain" [class.gain--up]="trade().partnerGain > 0">
+      <mat-icon aria-hidden="true">{{
+        trade().partnerGain > 0 ? "arrow_upward" : "arrow_downward"
+      }}</mat-icon>
+      Them {{ pct(trade().partnerGain) }}
+    </span>
+  </div>
+
+  @if (trade().reasons.length > 0) {
+    <ul class="reasons">
+      @for (reason of trade().reasons; track reason) {
+        <li>{{ reason }}</li>
+      }
+    </ul>
+  }
+</article>

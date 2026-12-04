@@ -71,3 +71,25 @@ The pure WCS building blocks in `features/draft/utils/wcs-pipeline.util.ts`
 **Team grade**
 End-of-mock grade: a team's summed BaseValue divided by the league average,
 mapped to a letter (`gradeTeams()`).
+
+## Trade Suggestions
+
+**Consensus Trade Value**
+The cross-positional value scale used by Trade Suggestions (`TradeValueService`).
+Every source is rescaled so its #1 asset = 10000; `dynastyValue` blends
+FantasyCalc 35 %, KTC 35 %, Flock 15 %, FantasyPros 15 % (renormalised over the
+sources present), `redraftValue` is FantasyCalc's redraft value. Draft picks get
+FantasyCalc pick values (Early/Mid/Late for next season from the original owner's
+standing). Not the same as `baseValue` (ConsensusAggregatorService z-scores within
+position and has no picks).
+
+**Team score**
+What "improving" a team means for a trade. Contend: lineup score on
+`redraftValue` (best starters in the league's slots + 0.15 × top-N bench, N = flex
+slots). Rebuild: Σ `dynastyValue` × age factor over all players and picks.
+Gain = relative change of the team score.
+
+**Consolidation premium**
+Fairness adjustment that makes one great asset worth more than several good
+ones: `10000 × (Σ (v/10000)^1.5)^(1/1.5)` per side (2 × 5000 ≈ 7937). A trade is
+fair when the adjusted sides are within ±10 %.

@@ -1,0 +1,71 @@
+<section class="trades-page">
+  <app-page-header
+    title="Trade Suggestions"
+    subtitle="Fair trades that improve your team — and theirs, so they're likely to accept."
+  />
+
+  @if (!appStore.selectedLeague()) {
+    <section class="info-panel" role="status">
+      <mat-icon>info</mat-icon>
+      <p>Select a league in Home first, then return to Trades.</p>
+    </section>
+  } @else {
+    <div class="controls">
+      <span class="league-name">{{ store.leagueName() }}</span>
+      @if (!store.isRedraft()) {
+        <mat-button-toggle-group
+          aria-label="Team direction"
+          [value]="store.direction()"
+          (change)="onDirectionChange($event)"
+          hideSingleSelectionIndicator
+        >
+          <mat-button-toggle value="contend">Contend</mat-button-toggle>
+          <mat-button-toggle value="rebuild">Rebuild</mat-button-toggle>
+        </mat-button-toggle-group>
+      }
+      <mat-form-field appearance="outline" class="partner-field" subscriptSizing="dynamic">
+        <mat-label>Partner</mat-label>
+        <mat-select
+          [value]="store.partnerFilter() ?? 'all'"
+          (selectionChange)="onPartnerChange($event)"
+        >
+          <mat-option value="all">All teams</mat-option>
+          @for (partner of store.partners(); track partner.rosterId) {
+            <mat-option [value]="partner.rosterId">{{ partner.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    @if (store.deadlinePassed()) {
+      <section class="info-panel info-panel--warn" role="status">
+        <mat-icon>event_busy</mat-icon>
+        <p>The league's trade deadline has passed — suggestions are for planning only.</p>
+      </section>
+    }
+
+    @if (store.loading()) {
+      <app-loading-state message="Loading league values…" />
+    } @else if (store.error()) {
+      <app-error-state [message]="store.error()" (retry)="store.retry()" />
+    } @else if (!store.hasUserRoster()) {
+      <section class="info-panel" role="status">
+        <mat-icon>person_off</mat-icon>
+        <p>No roster in this league belongs to the selected Sleeper user.</p>
+      </section>
+    } @else if (store.running()) {
+      <div class="progress" role="status">
+        <p>Scanning teams… {{ store.progress().done }} / {{ store.progress().total }}</p>
+        <mat-progress-bar mode="determinate" [value]="progressPct()" />
+      </div>
+    } @else if (store.visibleTrades().length === 0) {
+      <p class="empty-copy">No fair trades improve both teams right now.</p>
+    } @else {
+      <div class="trade-list">
+        @for (trade of store.visibleTrades(); track trade.id) {
+          <app-trade-card [trade]="trade" [valueKey]="valueKey()" />
+        }
+      </div>
+    }
+  }
+</section>

@@ -135,6 +135,27 @@
   }
 }
 
+// ── Trade: arrows slide past each other ─────────────
+@keyframes nav-icon-trade-right {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes nav-icon-trade-left {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-2px);
+  }
+}
+
 // ─────────────────────────────────────────────────────
 // Activators — play animations when the parent nav item
 // is hovered or active.
@@ -195,6 +216,15 @@
     }
   }
 
+  .nav-icon-trade {
+    .trade-arrow-top {
+      animation: nav-icon-trade-right 1.2s ease-in-out infinite;
+    }
+    .trade-arrow-bottom {
+      animation: nav-icon-trade-left 1.2s ease-in-out infinite;
+    }
+  }
+
   .nav-icon-players {
     .row-top {
       animation: nav-icon-row-swap-down 1.6s ease-in-out infinite;
@@ -218,7 +248,8 @@
   .nav-icon-mock .mock-hand,
   .nav-icon-home .nav-icon-smoke .puff,
   .nav-icon-team .figure,
-  .nav-icon-players .row {
+  .nav-icon-players .row,
+  .nav-icon-trade .trade-arrow {
     animation: none !important;
   }
   .nav-icon-home .nav-icon-smoke .puff {
