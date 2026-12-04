@@ -1,0 +1,136 @@
+:host {
+  display: block;
+}
+
+.start-sit {
+  @apply flex flex-col gap-3 rounded-xl p-4;
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+}
+
+.start-sit-header {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+.start-sit-title {
+  @apply flex items-center gap-2 m-0 text-base font-bold;
+  color: var(--on-surface);
+}
+
+.week-field {
+  width: 10rem;
+}
+
+.source-note {
+  @apply m-0 text-xs;
+  color: color-mix(in srgb, var(--on-surface) 68%, transparent);
+}
+
+.source-fallback {
+  color: var(--caution-fg);
+}
+
+.totals {
+  @apply grid grid-cols-3 gap-2;
+}
+
+.total {
+  @apply flex flex-col rounded-lg px-3 py-2;
+  background: var(--surface-container-high);
+}
+
+.total-label {
+  @apply text-xs uppercase tracking-wider;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
+}
+
+.total-value {
+  @apply text-lg font-bold;
+  color: var(--on-surface);
+}
+
+.total-gain .total-value,
+.swap-gain {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.flags {
+  @apply flex flex-wrap gap-2;
+}
+
+.flag-chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+
+  mat-icon {
+    font-size: 1rem;
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+.swaps {
+  @apply flex flex-col gap-2 m-0 p-0 list-none;
+}
+
+.swap {
+  @apply flex items-start gap-2 rounded-lg p-3 text-sm;
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface-container));
+  color: var(--on-surface);
+
+  mat-icon {
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+}
+
+.slot-table {
+  @apply flex flex-col rounded-lg overflow-hidden;
+  border: 1px solid var(--outline-variant);
+}
+
+.slot-row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  align-items: center;
+  border-top: 1px solid var(--outline-variant);
+}
+
+.slot-head {
+  @apply text-xs font-semibold uppercase tracking-wider;
+  border-top: none;
+  background: var(--surface-container-high);
+  color: color-mix(in srgb, var(--on-surface) 68%, transparent);
+}
+
+.slot-changed {
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+
+.slot-label {
+  @apply text-xs font-bold;
+  color: var(--primary);
+}
+
+.slot-player {
+  @apply flex flex-col min-w-0;
+}
+
+.slot-name {
+  @apply text-sm truncate;
+  color: var(--on-surface);
+}
+
+.slot-meta {
+  @apply text-xs;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
+}
+
+.mini-flag {
+  @apply ml-1 font-bold;
+  color: var(--danger-fg);
+}

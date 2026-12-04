@@ -6,6 +6,32 @@ import {
   PlayerMatchup,
   TeamViewPlayer,
 } from "../models";
+import { SleeperWeeklyProjection } from "../adapters/sleeper/sleeper-projections.util";
+import {
+  StartSitCandidate,
+  StartSitPlan,
+  buildStartSitPlan,
+  scoreProjectedStats,
+} from "../utils/start-sit.util";
+
+/** Where the Start/Sit weekly scores came from (REQ-SS-06). */
+export type StartSitScoreSource = "projections" | "consensus";
+
+export interface StartSitInput {
+  rosterPositions: readonly string[];
+  /** roster.starters, slot-aligned. */
+  starterIds: readonly (string | null)[];
+  /** Rostered players eligible to start (no IR / taxi). */
+  players: readonly TeamViewPlayer[];
+  /** Sleeper weekly projections; empty → consensus fallback. */
+  projections: ReadonlyMap<string, SleeperWeeklyProjection>;
+  /** Teams with a game this week (from projections); null = unknown. */
+  teamsWithGames: ReadonlySet<string> | null;
+  /** nflverse matchups for the week (confirmed byes). */
+  matchups: ReadonlyMap<string, PlayerMatchup>;
+  /** Fallback redraft consensus value per playerId. */
+  consensusValues: ReadonlyMap<string, number>;
+}
 
 const SKILL_POSITIONS = new Set(["QB", "RB", "WR", "TE"]);
 
@@ -156,5 +182,35 @@ export class LineupSuggestionService {
     }
 
     return suggestions;
+  }
+
+  /**
+   * REQ-SS-01: Start/Sit optimizer. Scores every eligible player for the week
+   * (projections, else redraft consensus value) and compares the optimal lineup
+   * with the actual Sleeper starters.
+   */
+  buildStartSitPlan(input: StartSitInput): { plan: StartSitPlan; source: StartSitScoreSource } {
+    const source: StartSitScoreSource = input.projections.size > 0 ? "projections" : "consensus";
+    const candidates: StartSitCandidate[] = input.players.map((player) => {
+      const projection = input.projections.get(player.playerId);
+      const byeFromSchedule =
+        !!input.teamsWithGames && !!player.team && !input.teamsWithGames.has(player.team);
+      return {
+        playerId: player.playerId,
+        fullName: player.fullName,
+        position: player.position,
+        team: player.team,
+        injuryStatus: player.injuryStatus,
+        onBye: byeFromSchedule || (input.matchups.get(player.playerId)?.onBye ?? false),
+        rawScore:
+          source === "projections"
+            ? scoreProjectedStats(projection?.stats)
+            : (input.consensusValues.get(player.playerId) ?? null),
+      };
+    });
+    return {
+      plan: buildStartSitPlan(input.rosterPositions, input.starterIds, candidates),
+      source,
+    };
   }
 }

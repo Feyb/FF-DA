@@ -1,0 +1,107 @@
+<div class="start-sit">
+  <div class="start-sit-header">
+    <h3 class="start-sit-title">
+      <mat-icon>auto_fix_high</mat-icon>
+      Start/Sit Optimizer
+    </h3>
+    <mat-form-field appearance="outline" class="week-field" subscriptSizing="dynamic">
+      <mat-label>Week</mat-label>
+      <mat-select [value]="selectedWeek()" (selectionChange)="onWeekSelect($event)">
+        @for (week of weeks(); track week) {
+          <mat-option [value]="week">
+            Week {{ week }}{{ week === currentWeek() ? " (current)" : "" }}
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (source() === "consensus") {
+    <p class="source-note source-fallback" role="status">
+      Sleeper projections unavailable for this week — ranked by redraft consensus value
+      (FantasyCalc), not points.
+    </p>
+  } @else if (source() === "projections") {
+    <p class="source-note">Sleeper weekly projections · half-PPR, 6-pt pass TD.</p>
+  }
+
+  @if (loading()) {
+    <p class="source-note" role="status">Loading week {{ selectedWeek() }}…</p>
+  } @else if (plan(); as plan) {
+    <div class="totals">
+      <div class="total">
+        <span class="total-label">Current</span>
+        <span class="total-value">{{ formatScore(plan.currentTotal) }}</span>
+      </div>
+      <div class="total">
+        <span class="total-label">Optimal</span>
+        <span class="total-value">{{ formatScore(plan.optimalTotal) }}</span>
+      </div>
+      <div class="total" [class.total-gain]="plan.gain > 0">
+        <span class="total-label">Gain</span>
+        <span class="total-value">{{ formatGain(plan.gain) }}</span>
+      </div>
+    </div>
+
+    @if (plan.flaggedStarters.length > 0) {
+      <div class="flags">
+        @for (p of plan.flaggedStarters; track p.playerId) {
+          <span class="flag-chip">
+            <mat-icon>warning</mat-icon>{{ p.fullName }} · {{ flagLabel(p) }}
+          </span>
+        }
+      </div>
+    }
+
+    @if (plan.swaps.length > 0) {
+      <ul class="swaps">
+        @for (swap of plan.swaps; track swap.start.playerId) {
+          <li class="swap">
+            <mat-icon>swap_vert</mat-icon>
+            <span>
+              Start <strong>{{ swap.start.fullName }}</strong>
+              @if (swap.sit) {
+                over <strong>{{ swap.sit.fullName }}</strong>
+              } @else {
+                in an empty slot
+              }
+              , <span class="swap-gain">{{ formatGain(swap.gain) }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="source-note">Your lineup is already optimal for week {{ selectedWeek() }}.</p>
+    }
+
+    <div class="slot-table" role="table" aria-label="Current vs optimal lineup">
+      <div class="slot-row slot-head" role="row">
+        <span role="columnheader">Slot</span>
+        <span role="columnheader">Current</span>
+        <span role="columnheader">Optimal</span>
+      </div>
+      @for (row of rows(); track $index) {
+        <div class="slot-row" role="row" [class.slot-changed]="row.changed">
+          <span class="slot-label" role="cell">{{ slotLabel(row.slot) }}</span>
+          @for (p of [row.current, row.optimal]; track $index) {
+            <span class="slot-player" role="cell">
+              @if (p) {
+                <span class="slot-name">{{ p.fullName }}</span>
+                <span class="slot-meta">
+                  {{ p.position }} · {{ row.optimizable ? formatScore(p.rawScore) : "n/a" }}
+                  @if (flagLabel(p); as flag) {
+                    <span class="mini-flag">{{ flag }}</span>
+                  }
+                </span>
+              } @else {
+                <span class="slot-meta">Empty</span>
+              }
+            </span>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="source-note">No lineup data for this week.</p>
+  }
+</div>

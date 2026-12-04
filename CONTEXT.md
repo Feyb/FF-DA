@@ -26,3 +26,17 @@ file ships; rookie vs redraft affects which FantasyCalc/FFC variant applies.
 The single module that owns the pipeline external sources →
 `DraftPlayerRow[]`. Callers pass a `LeagueFormat`, a season, and the
 `RankingSource`s they care about; they never see adapter Maps.
+
+**Start/Sit plan**
+Output of the Start/Sit optimizer (`StartSitPlan` in `core/utils/start-sit.util.ts`) for one
+week: the current lineup (slot-aligned `roster.starters`), the optimal lineup, both projected
+totals, suggested swaps and flagged starters. See REQ-SS-* in `REQUIREMENTS.md`.
+
+**Weekly projection**
+A player's Sleeper projected stat line for one week (`SleeperWeeklyProjection`), scored
+half-PPR with 6-pt pass TD. When unavailable the plan falls back to redraft consensus value
+(`StartSitScoreSource` = `"consensus"`).
+
+**Optimizable slot**
+A starter slot the optimizer fills: QB, RB, WR, TE, FLEX, SUPER_FLEX, REC_FLEX, WRRB_FLEX.
+K/DEF/IDP slots are shown but never re-assigned.

@@ -55,13 +55,19 @@
             [positionOrder]="positionOrder"
           />
 
-          @if (store.currentWeek()) {
+          @if (store.selectedWeek()) {
             <app-team-view-lineup-panel
               [starters]="store.sections().starters"
               [bench]="store.sections().bench"
               [matchups]="store.matchupsByPlayerId()"
               [suggestions]="store.lineupSuggestions()"
               [currentWeek]="store.currentWeek()"
+              [selectedWeek]="store.selectedWeek()"
+              [maxWeek]="maxWeek"
+              [startSitPlan]="store.startSitPlan()"
+              [startSitSource]="store.startSitSource()"
+              [startSitLoading]="store.startSitLoading()"
+              (weekChange)="store.selectWeek($event)"
             />
           }
 
