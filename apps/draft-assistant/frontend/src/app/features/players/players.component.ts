@@ -29,6 +29,10 @@ import { PlayerCardComponent } from "../../shared/components/player-card";
 import { CompareBarComponent } from "../compare/compare-bar/compare-bar.component";
 import { CompareStore } from "../compare/compare.store";
 import { ComparePlayerSnapshot, toCompareSnapshot } from "../compare/compare.util";
+import { PlayerSeasonLine } from "../../shared/components/player-card/player-card.component";
+import { PlayerStatsPanelComponent } from "../../shared/components/player-stats-panel/player-stats-panel.component";
+import { PlayerStatsService } from "../../core/services/player-stats.service";
+import { SeasonSummary } from "../../core/utils/fantasy-stats.util";
 
 interface PlayersStoreView {
   selectedPositions: () => PositionFilter[];
@@ -73,6 +77,7 @@ interface PlayersStoreView {
     ErrorStateComponent,
     PlayerCardComponent,
     CompareBarComponent,
+    PlayerStatsPanelComponent,
   ],
 })
 export class PlayersComponent {
@@ -114,12 +119,52 @@ export class PlayersComponent {
     return PlayersComponent.PAGE_SIZE;
   });
 
-  protected readonly visibleRows = computed(() =>
-    this.store.displayedRows().slice(0, this.rowLimit()),
+  // ── Fantasy season stats (live Sleeper, league scoring) ─────────────────────
+  private readonly playerStats = inject(PlayerStatsService);
+  protected readonly statsSeason = this.playerStats.primarySeason;
+  protected readonly scoringLabel = this.playerStats.scoringLabel;
+
+  private readonly seasonSummaries = toSignal(
+    toObservable(this.statsSeason).pipe(
+      switchMap((season) => this.playerStats.seasonSummaries(season)),
+    ),
+    { initialValue: new Map<string, SeasonSummary>() },
   );
 
+  protected seasonLine(playerId: string): PlayerSeasonLine {
+    const s = this.seasonSummaries().get(playerId);
+    return s
+      ? { ppg: s.ppg, points: s.points, finish: s.posFinish, gp: s.gp }
+      : { ppg: null, points: null, finish: null, gp: null };
+  }
+
+  /** Store order, re-sorted by PPG / season points when one of those sorts is picked. */
+  protected readonly sortedRows = computed(() => {
+    const rows = this.store.displayedRows();
+    const sortBy = this.store.sortBy();
+    if (sortBy !== "ppg" && sortBy !== "seasonPoints") return rows;
+    const summaries = this.seasonSummaries();
+    const dir = this.store.sortDirection() === "asc" ? 1 : -1;
+    const key = (id: string): number | null => {
+      const s = summaries.get(id);
+      if (!s) return null;
+      return sortBy === "ppg" ? (s.ppgRank !== null ? s.ppg : null) : s.points;
+    };
+    // Players without stats (or too few games for a PPG rank) always sink to the bottom.
+    return [...rows].sort((a, b) => {
+      const ka = key(a.playerId);
+      const kb = key(b.playerId);
+      if (ka === null && kb === null) return 0;
+      if (ka === null) return 1;
+      if (kb === null) return -1;
+      return (ka - kb) * dir;
+    });
+  });
+
+  protected readonly visibleRows = computed(() => this.sortedRows().slice(0, this.rowLimit()));
+
   protected readonly nextBatchSize = computed(() =>
-    Math.min(PlayersComponent.PAGE_SIZE, this.store.displayedRows().length - this.rowLimit()),
+    Math.min(PlayersComponent.PAGE_SIZE, this.sortedRows().length - this.rowLimit()),
   );
 
   protected showMore(): void {

@@ -36,13 +36,44 @@
   container-type: inline-size;
 }
 
+// Players page variant with fantasy stat columns:
+// Player | PPG | Pts | Finish | WCS | Rank | Pos | Tier | ADP | actions
+.player-dense-list--stats .player-dense-cols {
+  grid-template-columns:
+    minmax(0, 1fr) 2.5rem 2.5rem 2.75rem 2.25rem 2.75rem 3rem 2rem 2.25rem
+    var(--dense-actions-width, 1.5rem);
+}
+
+@container (max-width: 760px) {
+  // Drop total points + ADP first.
+  .player-dense-list--stats .player-dense-cols {
+    grid-template-columns:
+      minmax(0, 1fr) 2.5rem 2.75rem 2.25rem 2.75rem 3rem 2rem
+      var(--dense-actions-width, 1.5rem);
+  }
+
+  .player-dense-list--stats .player-dense-cols > :nth-child(3),
+  .player-dense-list--stats .player-dense-cols > :nth-child(9) {
+    display: none;
+  }
+}
+
 @container (max-width: 460px) {
-  .player-dense-cols {
+  // Phones: Player | PPG | Finish | WCS | actions
+  .player-dense-list--stats .player-dense-cols {
+    grid-template-columns: minmax(0, 1fr) 2.5rem 2.75rem 2.25rem var(--dense-actions-width, 1.5rem);
+  }
+
+  .player-dense-list--stats .player-dense-cols > :nth-child(n + 6):not(:last-child) {
+    display: none;
+  }
+
+  .player-dense-list:not(.player-dense-list--stats) .player-dense-cols {
     grid-template-columns: minmax(0, 1fr) 2.25rem 2.5rem 2.75rem var(--dense-actions-width, 1.5rem);
   }
 
-  .player-dense-cols > :nth-child(5),
-  .player-dense-cols > :nth-child(6) {
+  .player-dense-list:not(.player-dense-list--stats) .player-dense-cols > :nth-child(5),
+  .player-dense-list:not(.player-dense-list--stats) .player-dense-cols > :nth-child(6) {
     display: none;
   }
 }

@@ -30,14 +30,13 @@
       <ul class="rows" role="list">
         @for (row of rows(); track $index) {
           @if (row.player; as p) {
-            <li class="row-wrap" [class.row-wrap--open]="isExpanded(p.playerId)">
+            <li class="row-wrap" [class.row-wrap--open]="isOpen(p.playerId)">
               <button
                 type="button"
                 class="row"
                 [class.row--matchups]="showMatchups()"
-                (click)="toggle(p.playerId)"
-                [attr.aria-expanded]="isExpanded(p.playerId)"
-                [attr.aria-label]="p.fullName + ' details'"
+                (click)="openStats(p)"
+                [attr.aria-label]="p.fullName + ' stats'"
               >
                 <span [class]="slotClass(row)">{{ slotLabel(row) }}</span>
 
@@ -78,17 +77,6 @@
                 <span class="num strong">{{ valueLabel(p.ktcValue) }}</span>
                 <span class="num">{{ posRank(p) }}</span>
               </button>
-
-              @if (isExpanded(p.playerId)) {
-                <dl class="details">
-                  @for (d of details(p); track d.label) {
-                    <div class="detail">
-                      <dt>{{ d.label }}</dt>
-                      <dd>{{ d.value }}</dd>
-                    </div>
-                  }
-                </dl>
-              }
             </li>
           } @else {
             <li class="row-wrap">

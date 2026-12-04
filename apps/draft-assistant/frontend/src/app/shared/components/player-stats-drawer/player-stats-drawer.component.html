@@ -1,0 +1,43 @@
+@if (player(); as p) {
+  <div class="backdrop" (click)="close()" aria-hidden="true"></div>
+  <aside class="drawer" role="dialog" aria-modal="false" [attr.aria-label]="p.name + ' stats'">
+    <header class="drawer-head">
+      <img class="photo" [src]="headshotUrl(p.id)" alt="" (error)="onImageError($event)" />
+      <div class="who">
+        <h2 class="name">{{ p.name }}</h2>
+        <div class="meta">
+          <span [class]="posClass(p.position)">{{ p.position ?? "—" }}</span>
+          <span>{{ p.team ?? "FA" }}</span>
+          @if (p.age) {
+            <span>· {{ p.age }}y</span>
+          }
+          @if (p.exp !== null) {
+            <span>· {{ p.exp === 0 ? "Rookie" : "Yr " + (p.exp + 1) }}</span>
+          }
+          @if (p.injury) {
+            <span class="inj">{{ p.injury }}</span>
+          }
+        </div>
+        @if (p.college) {
+          <div class="college">{{ p.college }}</div>
+        }
+      </div>
+      <button type="button" class="close" (click)="close()" aria-label="Close player stats">
+        <mat-icon>close</mat-icon>
+      </button>
+    </header>
+    <div class="drawer-body">
+      @if (drawer.chips().length > 0) {
+        <dl class="chips">
+          @for (c of drawer.chips(); track c.label) {
+            <div class="chip">
+              <dt>{{ c.label }}</dt>
+              <dd>{{ c.value }}</dd>
+            </div>
+          }
+        </dl>
+      }
+      <app-player-stats-panel [playerId]="p.id" [position]="p.position" [fullName]="p.name" />
+    </div>
+  </aside>
+}

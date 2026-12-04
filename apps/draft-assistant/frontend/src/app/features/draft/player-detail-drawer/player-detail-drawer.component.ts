@@ -1,16 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from "@angular/core";
 import { NgClass } from "@angular/common";
-import { toObservable, toSignal } from "@angular/core/rxjs-interop";
-import { switchMap } from "rxjs/operators";
 import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { DraftStore } from "../draft.store";
-import { AppStore } from "../../../core/state/app.store";
-import { SleeperStatsService } from "../../../core/adapters/sleeper/sleeper-stats.service";
 import { normalizeCfbdName } from "../../../core/adapters/cfbd/cfbd.service";
 import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
-import { SleeperPlayerStats } from "../../../core/models";
+import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
 
 @Component({
   selector: "app-player-detail-drawer",
@@ -18,24 +14,12 @@ import { SleeperPlayerStats } from "../../../core/models";
   styleUrl: "./player-detail-drawer.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "[class.open]": "store.selectedDetailPlayerId() !== null" },
-  imports: [NgClass, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [NgClass, MatButtonModule, MatIconModule, MatTooltipModule, PlayerStatsPanelComponent],
 })
 export class PlayerDetailDrawerComponent {
   protected readonly store = inject(DraftStore);
-  private readonly appStore = inject(AppStore);
-  private readonly statsService = inject(SleeperStatsService);
 
   protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
-
-  private readonly seasonYear = computed(() => {
-    const season = this.appStore.selectedLeague()?.season;
-    return season ? Number(season) : new Date().getUTCFullYear() - 1;
-  });
-
-  private readonly statsMap = toSignal(
-    toObservable(this.seasonYear).pipe(switchMap((year) => this.statsService.fetchStats(year))),
-    { initialValue: new Map<string, SleeperPlayerStats>() },
-  );
 
   protected readonly detail = computed(() => {
     const id = this.store.selectedDetailPlayerId();
@@ -51,7 +35,6 @@ export class PlayerDetailDrawerComponent {
 
     return {
       row,
-      seasonStats: this.statsMap().get(id) ?? null,
       nflStats: nflStats ?? null,
       pfrStats: pfrStats ?? null,
       ngsStats: ngsStats ?? null,

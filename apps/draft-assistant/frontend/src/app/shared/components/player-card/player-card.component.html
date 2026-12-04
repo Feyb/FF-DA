@@ -62,6 +62,13 @@
       </span>
     </span>
 
+    @if (seasonLine() !== undefined) {
+      <span class="d-num d-strong d-stat" [title]="seasonCells().gpTitle">{{
+        seasonCells().ppg
+      }}</span>
+      <span class="d-num d-stat d-pts">{{ seasonCells().points }}</span>
+      <span class="d-num d-stat">{{ seasonCells().finish }}</span>
+    }
     <span class="d-num d-wcs">
       @if (wcsDisplay()) {
         <span class="wcs-badge" [ngClass]="wcsColorClass()" title="Weighted Composite Score">{{

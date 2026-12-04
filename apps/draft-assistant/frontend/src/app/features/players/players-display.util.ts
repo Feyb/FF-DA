@@ -6,7 +6,11 @@ export type SortBy =
   | "age"
   | "ktcValue"
   | "team"
-  | "weightedComposite";
+  | "weightedComposite"
+  // Fantasy stat sorts: applied by the Players component on top of the default
+  // order, because the season stats load separately from the player rows.
+  | "ppg"
+  | "seasonPoints";
 export type SortDirection = "asc" | "desc";
 export type ValueSource = "ktcValue" | "averageRank";
 
@@ -58,7 +62,7 @@ export function filterAndSortPlayerRows(
   const dir = sortDirection === "asc" ? 1 : -1;
 
   return [...filtered].sort((a, b) => {
-    if (sortBy === "default") {
+    if (sortBy === "default" || sortBy === "ppg" || sortBy === "seasonPoints") {
       const aRank =
         (valueSource === "ktcValue" ? a.ktcRank : (a.averageRank ?? a.ktcRank)) ??
         Number.MAX_SAFE_INTEGER;

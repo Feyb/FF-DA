@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, input } from "@angular/core";
 
 import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
 import { PlayerMatchup, TeamViewPlayer } from "../../../core/models";
+import { PlayerStatsDrawerService } from "../../../shared/components/player-stats-drawer/player-stats-drawer.service";
 
 /** A single table row: a lineup slot (starters only) and the player in it (null = empty slot). */
 export interface RosterTableRow {
@@ -53,18 +54,19 @@ export class TeamViewRosterTableComponent {
   readonly hideWhenEmpty = input<boolean>(false);
 
   protected readonly playerFallbackImage = PLAYER_FALLBACK_IMAGE;
-  private readonly expandedId = signal<string | null>(null);
+  private readonly drawer = inject(PlayerStatsDrawerService);
 
   protected readonly totalValue = computed(() =>
     this.rows().reduce((sum, row) => sum + (row.player?.ktcValue ?? 0), 0),
   );
 
-  protected toggle(playerId: string): void {
-    this.expandedId.update((current) => (current === playerId ? null : playerId));
+  /** Open the shared stats drawer; ranking sources show as chips at its top. */
+  protected openStats(player: TeamViewPlayer): void {
+    this.drawer.open(player.playerId, this.details(player));
   }
 
-  protected isExpanded(playerId: string): boolean {
-    return this.expandedId() === playerId;
+  protected isOpen(playerId: string): boolean {
+    return this.drawer.playerId() === playerId;
   }
 
   protected slotLabel(row: RosterTableRow): string {

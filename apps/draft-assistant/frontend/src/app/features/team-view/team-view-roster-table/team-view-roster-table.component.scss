@@ -233,26 +233,6 @@ $cols-matchups: 2.25rem minmax(0, 1fr) 3.5rem 1.75rem 2.75rem 2.75rem;
   width: 0;
 }
 
-// ── Expanded details ─────────────────────────────────────────────────────
-.details {
-  @apply m-0 px-3 pb-2 pt-1 flex flex-wrap gap-1;
-  background: color-mix(in srgb, var(--on-surface) 6%, transparent);
-}
-
-.detail {
-  @apply inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 text-[11px];
-  background: var(--surface-container-high);
-
-  dt {
-    color: color-mix(in srgb, var(--on-surface) 58%, transparent);
-  }
-
-  dd {
-    @apply m-0 font-semibold tabular-nums;
-    color: var(--on-surface);
-  }
-}
-
 // ── Narrow tables (phones): drop Age, tighten columns so names stay readable ──
 @container (max-width: 400px) {
   .cols,

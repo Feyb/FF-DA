@@ -64,6 +64,8 @@
       <mat-label>Sort</mat-label>
       <mat-select [ngModel]="store.sortBy()" (ngModelChange)="store.setSortBy($event)">
         <mat-option value="weightedComposite">WCS</mat-option>
+        <mat-option value="ppg">PPG {{ statsSeason() }}</mat-option>
+        <mat-option value="seasonPoints">Points {{ statsSeason() }}</mat-option>
         <mat-option value="default">Rank</mat-option>
         <mat-option value="ktcValue">Value</mat-option>
         <mat-option value="name">Name</mat-option>
@@ -131,9 +133,14 @@
     @if (store.displayedRows().length === 0) {
       <p class="empty-copy">No players match the selected filters.</p>
     } @else {
-      <div class="dense-card player-dense-list">
+      <div class="dense-card player-dense-list player-dense-list--stats">
         <div class="player-dense-cols player-dense-head" aria-hidden="true">
           <span>Player</span>
+          <span [title]="'Fantasy points per game, ' + statsSeason() + ' (' + scoringLabel() + ')'"
+            >PPG</span
+          >
+          <span [title]="'Total fantasy points, ' + statsSeason()">Pts</span>
+          <span [title]="'Positional finish by total points, ' + statsSeason()">Fin</span>
           <span title="Weighted Composite Score">WCS</span>
           <span>{{ playerCardRankLabel() }}</span>
           <span>Pos</span>
@@ -161,24 +168,32 @@
             [showCompare]="true"
             [compared]="compareStore.selectedIds().has(player.playerId)"
             (compareToggle)="toggleCompare(player)"
+            [seasonLine]="seasonLine(player.playerId)"
           />
 
           @if (isExpanded(player.playerId)) {
-            <dl class="detail-chips">
-              @for (item of playerDetailItems(player); track item.label) {
-                <div>
-                  <dt>{{ item.label }}</dt>
-                  <dd>{{ item.value }}</dd>
-                </div>
-              }
-            </dl>
+            <div class="expanded">
+              <dl class="detail-chips">
+                @for (item of playerDetailItems(player); track item.label) {
+                  <div>
+                    <dt>{{ item.label }}</dt>
+                    <dd>{{ item.value }}</dd>
+                  </div>
+                }
+              </dl>
+              <app-player-stats-panel
+                class="inline-stats"
+                [playerId]="player.playerId"
+                [position]="player.position"
+                [fullName]="player.fullName"
+              />
+            </div>
           }
         }
 
-        @if (visibleRows().length < store.displayedRows().length) {
+        @if (visibleRows().length < sortedRows().length) {
           <button type="button" class="show-more" (click)="showMore()">
-            Show {{ nextBatchSize() }} more ·
-            {{ store.displayedRows().length - visibleRows().length }} left
+            Show {{ nextBatchSize() }} more · {{ sortedRows().length - visibleRows().length }} left
           </button>
         }
       </div>

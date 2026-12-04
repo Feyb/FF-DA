@@ -287,88 +287,14 @@
       </table>
     </section>
 
-    <!-- ── Season Stats ──────────────────────────────────────────────── -->
+    <!-- ── Fantasy stats (shared panel: PPG, finishes, game log, usage, career) ── -->
     <section class="drawer-section">
-      <h3 class="drawer-section-title">
-        Season Stats ({{ store.enrichedRows().length > 0 ? "most recent" : "…" }})
-      </h3>
-      @if (d.seasonStats) {
-        <table class="stat-table">
-          <tbody>
-            @if (d.row.position !== "QB") {
-              <tr>
-                <td class="stat-label">Targets</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.tar) }}</td>
-                <td class="stat-label">Receptions</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.rec) }}</td>
-              </tr>
-              <tr>
-                <td class="stat-label">Rec Yds</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.rec_yd) }}</td>
-                <td class="stat-label">Rec TDs</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.rec_td) }}</td>
-              </tr>
-              <tr>
-                <td class="stat-label">Rush Att</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.rush_att) }}</td>
-                <td class="stat-label">Rush Yds</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.rush_yd) }}</td>
-              </tr>
-              <tr>
-                <td class="stat-label">Rush TDs</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.rush_td) }}</td>
-                <td
-                  class="stat-label"
-                  matTooltip="Average snap participation rate"
-                  matTooltipPosition="left"
-                >
-                  Snap%
-                </td>
-                <td class="stat-val">{{ fmtPct(d.seasonStats.snap_pct) }}</td>
-              </tr>
-            } @else {
-              <tr>
-                <td class="stat-label">Pass Yds</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.pass_yd) }}</td>
-                <td class="stat-label">Pass TDs</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.pass_td) }}</td>
-              </tr>
-              <tr>
-                <td class="stat-label">INTs</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.pass_int) }}</td>
-                <td class="stat-label">Cmp%</td>
-                <td class="stat-val">
-                  @if (d.seasonStats.pass_att > 0) {
-                    {{ fmtPct(d.seasonStats.pass_cmp / d.seasonStats.pass_att) }}
-                  } @else {
-                    —
-                  }
-                </td>
-              </tr>
-              <tr>
-                <td class="stat-label">Rush Yds</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.rush_yd) }}</td>
-                <td class="stat-label">Rush TDs</td>
-                <td class="stat-val">{{ fmtNum(d.seasonStats.rush_td) }}</td>
-              </tr>
-              <tr>
-                <td
-                  class="stat-label"
-                  matTooltip="Average snap participation rate"
-                  matTooltipPosition="left"
-                >
-                  Snap%
-                </td>
-                <td class="stat-val">{{ fmtPct(d.seasonStats.snap_pct) }}</td>
-                <td></td>
-                <td></td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      } @else {
-        <p class="drawer-empty">No season stats available.</p>
-      }
+      <h3 class="drawer-section-title">Fantasy Stats</h3>
+      <app-player-stats-panel
+        [playerId]="d.row.playerId"
+        [position]="d.row.position"
+        [fullName]="d.row.fullName"
+      />
     </section>
 
     <!-- ── Advanced Metrics ──────────────────────────────────────────── -->

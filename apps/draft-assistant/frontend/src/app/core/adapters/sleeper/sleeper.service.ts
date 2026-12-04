@@ -1,6 +1,6 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { Observable } from "rxjs";
+import { Observable, catchError, shareReplay, throwError } from "rxjs";
 import {
   League,
   NflState,
@@ -40,8 +40,25 @@ export class SleeperService {
     return this.http.get<LeagueUser[]>(`${BASE}/league/${leagueId}/users`);
   }
 
+  private allPlayers$: Observable<Record<string, SleeperCatalogPlayer>> | null = null;
+
+  /**
+   * Full Sleeper player catalog (~5 MB). Cached for the session so Players, Draft,
+   * Team and the stats panel share one download; a failed load is not cached.
+   */
   getAllPlayers(): Observable<Record<string, SleeperCatalogPlayer>> {
-    return this.http.get<Record<string, SleeperCatalogPlayer>>(`${BASE}/players/nfl`);
+    if (!this.allPlayers$) {
+      this.allPlayers$ = this.http
+        .get<Record<string, SleeperCatalogPlayer>>(`${BASE}/players/nfl`)
+        .pipe(
+          catchError((err: unknown) => {
+            this.allPlayers$ = null;
+            return throwError(() => err);
+          }),
+          shareReplay(1),
+        );
+    }
+    return this.allPlayers$;
   }
 
   /** Future draft picks that changed hands in a league (all seasons). */

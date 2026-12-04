@@ -33,3 +33,17 @@
 .players-page {
   max-width: 1120px;
 }
+
+// Expanded row: ranking chips + the full fantasy stats panel inline.
+.expanded {
+  background: color-mix(in srgb, var(--on-surface) 3%, transparent);
+  border-bottom: 1px solid var(--outline-variant);
+
+  .detail-chips {
+    border-bottom: 0;
+  }
+}
+
+.inline-stats {
+  padding: 0 0.75rem 0.75rem;
+}

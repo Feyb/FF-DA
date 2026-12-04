@@ -3,7 +3,7 @@
   top: 0;
   right: 0;
   height: 100vh;
-  width: 380px;
+  width: min(100vw, 30rem);
   z-index: 200;
   transform: translateX(100%);
   transition: transform 250ms ease;

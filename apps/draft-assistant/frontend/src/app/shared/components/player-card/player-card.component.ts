@@ -10,6 +10,14 @@ interface StatChip {
   value: string;
 }
 
+/** PPG / total points / positional finish for one season, from live Sleeper stats. */
+export interface PlayerSeasonLine {
+  ppg: number | null;
+  points: number | null;
+  finish: number | null;
+  gp: number | null;
+}
+
 @Component({
   selector: "app-player-card",
   templateUrl: "./player-card.component.html",
@@ -23,6 +31,23 @@ export class PlayerCardComponent {
 
   // ── Stats (optional – shown as second row when provided) ─────────────────────
   readonly stats = input<SleeperPlayerStats | null>(null);
+
+  /**
+   * Fantasy season line for the dense stat columns (Players page). When set,
+   * the dense row renders PPG / Pts / Finish cells before WCS — the parent list
+   * must carry `.player-dense-list--stats` so the grid has room for them.
+   */
+  readonly seasonLine = input<PlayerSeasonLine | null | undefined>(undefined);
+
+  protected readonly seasonCells = computed(() => {
+    const sl = this.seasonLine();
+    return {
+      ppg: sl?.ppg != null ? sl.ppg.toFixed(1) : "—",
+      points: sl?.points != null ? sl.points.toFixed(0) : "—",
+      finish: sl?.finish ? `${this.player().position}${sl.finish}` : "—",
+      gpTitle: sl?.gp ? `${sl.gp} games` : "No games",
+    };
+  });
 
   // ── Display options ───────────────────────────────────────────────────────────
   /** CSS class string for the tier coloring applied to the card border. */

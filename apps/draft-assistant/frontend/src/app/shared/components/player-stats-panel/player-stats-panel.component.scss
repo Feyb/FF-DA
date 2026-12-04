@@ -1,0 +1,290 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+// Wide (inline on the Players page): summary/usage left, game log + career right.
+@container (min-width: 820px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.stats-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.season-chips {
+  display: inline-flex;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.season-chip {
+  border: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+  background: transparent;
+  color: color-mix(in srgb, var(--on-surface) 70%, transparent);
+
+  & + & {
+    border-left: 1px solid var(--outline-variant);
+  }
+
+  &--on {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+    color: var(--on-surface);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}
+
+.scoring {
+  font-size: 0.6875rem;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
+}
+
+.muted {
+  margin: 0;
+  font-size: 0.75rem;
+  color: color-mix(in srgb, var(--on-surface) 55%, transparent);
+}
+
+.section-title {
+  margin: 0.375rem 0 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-surface);
+}
+
+.section-note {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
+
+  strong {
+    color: var(--on-surface);
+  }
+}
+
+// ── Metric tiles ───────────────────────────────────────────────────────
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+  padding: 0.3125rem 0.4375rem;
+  border-radius: 0.5rem;
+  background: var(--surface-container-high);
+  min-width: 0;
+}
+
+.metric-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--on-surface) 58%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metric-value {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+  line-height: 1.15;
+}
+
+.metric-hint {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
+}
+
+.metric--small .metric-value {
+  font-size: 0.8125rem;
+}
+
+// ── Chart ─────────────────────────────────────────────────────────────
+.chart-wrap {
+  overflow-x: auto;
+}
+
+.chart {
+  display: block;
+  --bar: var(--primary);
+
+  &--qb {
+    --bar: var(--pos-qb);
+  }
+  &--rb {
+    --bar: var(--pos-rb);
+  }
+  &--wr {
+    --bar: var(--pos-wr);
+  }
+  &--te {
+    --bar: var(--pos-te);
+  }
+}
+
+.hit {
+  fill: transparent;
+}
+
+.bar {
+  fill: var(--bar);
+  opacity: 0.85;
+}
+
+.bar-g {
+  cursor: default;
+  outline: none;
+
+  &--active .bar,
+  &:focus-visible .bar {
+    opacity: 1;
+    stroke: var(--on-surface);
+    stroke-width: 1.5;
+  }
+}
+
+.dnp {
+  stroke: color-mix(in srgb, var(--on-surface) 35%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.median {
+  stroke: color-mix(in srgb, var(--on-surface) 55%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.wk {
+  font-size: 8px;
+  text-anchor: middle;
+  fill: color-mix(in srgb, var(--on-surface) 55%, transparent);
+}
+
+// ── Tables ────────────────────────────────────────────────────────────
+.table-scroll {
+  overflow-x: auto;
+}
+
+.log {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+
+  th {
+    font-size: 0.625rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: left;
+    padding: 0.1875rem 0.25rem;
+    color: color-mix(in srgb, var(--on-surface) 55%, transparent);
+    border-bottom: 1px solid var(--outline-variant);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.1875rem 0.25rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 50%, transparent);
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--on-surface) 85%, transparent);
+  }
+
+  .num {
+    text-align: right;
+  }
+
+  .strong {
+    font-weight: 700;
+    color: var(--on-surface);
+  }
+
+  .dnp-row td {
+    color: color-mix(in srgb, var(--on-surface) 45%, transparent);
+  }
+
+  .row-active td {
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+}
+
+.career tbody tr {
+  cursor: pointer;
+}
+
+.wk-rank {
+  display: inline-block;
+  min-width: 1.5rem;
+  text-align: center;
+  border-radius: 0.25rem;
+  font-weight: 600;
+}
+
+.wk-rank--top12 {
+  background: color-mix(in srgb, var(--success) 20%, transparent);
+  color: var(--success);
+}
+
+.wk-rank--top24 {
+  background: var(--info-bg);
+  color: var(--info-fg);
+}
