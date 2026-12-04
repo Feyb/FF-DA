@@ -4,6 +4,7 @@ import { firstValueFrom } from "rxjs";
 import { KtcRatingService } from "../../core/adapters/ktc/ktc-rating.service";
 import { NflverseService } from "../../core/adapters/nflverse/nflverse.service";
 import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
+import { FantasyCalcService } from "../../core/adapters/fantasycalc/fantasycalc.service";
 import {
   DraftPlayerRow,
   DraftPick,
@@ -13,6 +14,8 @@ import {
   LeagueUser,
   LineupSuggestion,
   PlayerMatchup,
+  NflDefenseStatsAsset,
+  NflState,
   SleeperCatalogPlayer,
   TeamViewPlayer,
   TeamViewRating,
@@ -20,7 +23,11 @@ import {
   TeamViewRosterSections,
   TeamViewStarterSlot,
 } from "../../core/models";
-import { LineupSuggestionService } from "../../core/services/lineup-suggestion.service";
+import {
+  LineupSuggestionService,
+  StartSitScoreSource,
+} from "../../core/services/lineup-suggestion.service";
+import { StartSitPlan } from "../../core/utils/start-sit.util";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { AppStore } from "../../core/state/app.store";
 import { toErrorMessage } from "../../core/utils/error.util";
@@ -40,7 +47,15 @@ interface TeamViewState {
   currentWeek: number | null;
   matchupsByPlayerId: Map<string, PlayerMatchup>;
   lineupSuggestions: LineupSuggestion[];
+  /** Week the Start/Sit optimizer is showing (REQ-SS-07). */
+  selectedWeek: number | null;
+  startSitLoading: boolean;
+  startSitPlan: StartSitPlan | null;
+  startSitSource: StartSitScoreSource | null;
 }
+
+/** Regular-season weeks offered by the Start/Sit week selector. */
+export const START_SIT_MAX_WEEK = 18;
 
 const emptySections = (): TeamViewRosterSections => ({
   starters: [],
@@ -65,6 +80,10 @@ export const TeamViewStore = signalStore(
     currentWeek: null,
     matchupsByPlayerId: new Map(),
     lineupSuggestions: [],
+    selectedWeek: null,
+    startSitLoading: false,
+    startSitPlan: null,
+    startSitSource: null,
   }),
   withMethods(
     (
@@ -75,6 +94,7 @@ export const TeamViewStore = signalStore(
       nflverseService = inject(NflverseService),
       lineupSuggestionService = inject(LineupSuggestionService),
       playerNormalizationService = inject(PlayerNormalizationService),
+      fantasyCalcService = inject(FantasyCalcService),
     ) => {
       let rostersCache: LeagueRoster[] = [];
       let usersByIdCache: Record<string, LeagueUser> = {};
@@ -82,6 +102,9 @@ export const TeamViewStore = signalStore(
       let seasonCache = "";
       let ktcLookupCache: Map<string, KtcPlayer> = new Map();
       let normalizedPlayersByIdCache: Record<string, DraftPlayerRow> = {};
+      let selectedRosterCache: LeagueRoster | null = null;
+      let weekRequestId = 0;
+      let nflSeasonCache = "";
 
       const sortByValueDesc = (players: TeamViewPlayer[]): TeamViewPlayer[] =>
         [...players].sort((a, b) => {
@@ -205,6 +228,7 @@ export const TeamViewStore = signalStore(
           return null;
         }
 
+        selectedRosterCache = selectedRoster;
         const isRealPlayerId = (id: string): boolean => !!id && id !== "0";
         const starterIds = (selectedRoster.starters ?? []).filter(isRealPlayerId);
         const starterSet = new Set(starterIds);
@@ -286,6 +310,9 @@ export const TeamViewStore = signalStore(
         seasonCache = "";
         ktcLookupCache = new Map();
         normalizedPlayersByIdCache = {};
+        selectedRosterCache = null;
+        nflSeasonCache = "";
+        weekRequestId++;
         patchState(store, {
           loading: false,
           error: null,
@@ -299,42 +326,106 @@ export const TeamViewStore = signalStore(
           currentWeek: null,
           matchupsByPlayerId: new Map(),
           lineupSuggestions: [],
+          selectedWeek: null,
+          startSitLoading: false,
+          startSitPlan: null,
+          startSitSource: null,
         });
       };
 
-      const loadMatchupData = async (sections: TeamViewRosterSections): Promise<void> => {
+      const fetchNflState = async (): Promise<NflState | null> => {
         try {
-          const nflState = await firstValueFrom(sleeperService.getNflState());
-          if (nflState.season_type !== "regular") return;
-          const week = nflState.display_week ?? nflState.week;
+          return await firstValueFrom(sleeperService.getNflState());
+        } catch {
+          return null;
+        }
+      };
 
-          const [defenseStats, rawProjections] = await Promise.all([
-            firstValueFrom(nflverseService.defenseStats$).catch(() => null),
-            firstValueFrom(sleeperService.getWeeklyProjections(nflState.season, week)).catch(
-              () => null,
-            ),
-          ]);
+      const fetchDefenseStats = async (): Promise<NflDefenseStatsAsset | null> => {
+        try {
+          return (await firstValueFrom(nflverseService.defenseStats$)) ?? null;
+        } catch {
+          return null;
+        }
+      };
 
+      /**
+       * Sleeper weekly projected points for `players` in the league's reception scoring.
+       * Null when the request fails (suggestions then only replace out / bye starters).
+       */
+      const fetchProjections = async (
+        season: string,
+        week: number,
+        players: readonly TeamViewPlayer[],
+      ): Promise<Map<string, number> | null> => {
+        try {
+          const raw = await firstValueFrom(sleeperService.getWeeklyProjections(season, week));
+          const ptsKey = projectionKey(appStore.selectedLeague()?.scoring_settings);
+          const projections = new Map<string, number>();
+          for (const p of players) {
+            const v = raw?.[p.playerId]?.[ptsKey];
+            if (typeof v === "number") projections.set(p.playerId, v);
+          }
+          return projections;
+        } catch {
+          return null;
+        }
+      };
+
+      /** REQ-SS-06: redraft consensus fallback (FantasyCalc redraft value, by Sleeper id or name). */
+      const fetchConsensusValues = async (
+        players: readonly TeamViewPlayer[],
+      ): Promise<Map<string, number>> => {
+        const values = new Map<string, number>();
+        try {
+          const isSuperflex = (appStore.selectedLeague()?.roster_positions ?? []).includes(
+            "SUPER_FLEX",
+          );
+          const fcPlayers = await firstValueFrom(
+            fantasyCalcService.getValues(isSuperflex ? "superflex-redraft" : "1qb-redraft"),
+          );
+          const byId = fantasyCalcService.buildSleeperIdLookup(fcPlayers);
+          const byName = fantasyCalcService.buildNameLookup(fcPlayers);
+          for (const p of players) {
+            const fc =
+              byId.get(p.playerId) ?? byName.get(fantasyCalcService.normalizeName(p.fullName));
+            if (fc) values.set(p.playerId, fc.value);
+          }
+        } catch {
+          // No fallback data — every player scores 0 / "—".
+        }
+        return values;
+      };
+
+      /**
+       * Matchups, swap suggestions and the Start/Sit plan for one week (REQ-SS-07).
+       * One projection fetch feeds both the suggestions and the optimizer; stale
+       * responses (week / roster changed meanwhile) are discarded.
+       */
+      const loadWeekData = async (
+        sections: TeamViewRosterSections,
+        week: number,
+      ): Promise<void> => {
+        const requestId = ++weekRequestId;
+        const season = nflSeasonCache;
+        patchState(store, { selectedWeek: week, startSitLoading: true });
+
+        try {
+          // Bench excludes taxi and IR (see buildSections) — neither can be started.
           const allPlayers = [...sections.starters, ...sections.bench];
+
+          const [defenseStats, projections] = await Promise.all([
+            fetchDefenseStats(),
+            fetchProjections(season, week, allPlayers),
+          ]);
+          if (requestId !== weekRequestId) return;
 
           // Never show matchups from a stale data file (e.g. last season's schedule/ranks).
           const freshDefense =
-            defenseStats && defenseStats.currentSeason === Number(nflState.season)
-              ? defenseStats
-              : null;
+            defenseStats && defenseStats.currentSeason === Number(season) ? defenseStats : null;
           const matchupsByPlayerId = freshDefense
             ? lineupSuggestionService.buildMatchupMap(allPlayers, week, freshDefense)
-            : new Map();
-
-          const ptsKey = projectionKey(appStore.selectedLeague()?.scoring_settings);
-          let projections: Map<string, number> | null = null;
-          if (rawProjections) {
-            projections = new Map();
-            for (const p of allPlayers) {
-              const v = rawProjections[p.playerId]?.[ptsKey];
-              if (typeof v === "number") projections.set(p.playerId, v);
-            }
-          }
+            : new Map<string, PlayerMatchup>();
 
           const lineupSuggestions = lineupSuggestionService.buildSuggestions(
             sections.starters,
@@ -342,11 +433,39 @@ export const TeamViewStore = signalStore(
             matchupsByPlayerId,
             projections,
           );
+          patchState(store, { matchupsByPlayerId, lineupSuggestions });
 
-          patchState(store, { currentWeek: week, matchupsByPlayerId, lineupSuggestions });
+          const consensusValues =
+            projections && projections.size > 0
+              ? new Map<string, number>()
+              : await fetchConsensusValues(allPlayers);
+          if (requestId !== weekRequestId) return;
+
+          const { plan, source } = lineupSuggestionService.buildStartSitPlan({
+            rosterPositions: appStore.selectedLeague()?.roster_positions ?? [],
+            starterIds: selectedRosterCache?.starters ?? [],
+            players: allPlayers,
+            projections,
+            matchups: matchupsByPlayerId,
+            consensusValues,
+          });
+          patchState(store, { startSitPlan: plan, startSitSource: source, startSitLoading: false });
         } catch {
-          // Matchup data is supplementary — never surface errors to the user
+          // Matchup / lineup data is supplementary — never surface errors to the user.
+          if (requestId !== weekRequestId) return;
+          patchState(store, { startSitPlan: null, startSitSource: null, startSitLoading: false });
         }
+      };
+
+      /** Weekly lineup data only during the regular season; defaults to the current week. */
+      const loadMatchupData = async (sections: TeamViewRosterSections): Promise<void> => {
+        const nflState = await fetchNflState();
+        if (!nflState || nflState.season_type !== "regular") return;
+        const liveWeek = nflState.display_week ?? nflState.week;
+        nflSeasonCache = String(nflState.season);
+        patchState(store, { currentWeek: liveWeek });
+        const week = Math.min(Math.max(liveWeek, 1), START_SIT_MAX_WEEK);
+        await loadWeekData(sections, week);
       };
 
       const loadForLeague = async (leagueId: string, season: string): Promise<void> => {
@@ -443,6 +562,13 @@ export const TeamViewStore = signalStore(
           }
         },
 
+        /** REQ-SS-07: switch the Start/Sit week. */
+        selectWeek(week: number): void {
+          if (!Number.isInteger(week) || week < 1 || week > START_SIT_MAX_WEEK) return;
+          if (!selectedRosterCache || !nflSeasonCache) return;
+          void loadWeekData(store.sections(), week);
+        },
+
         retry(): void {
           void runLoadForSelectedLeague();
         },
@@ -470,6 +596,12 @@ export const TeamViewStore = signalStore(
     };
   }),
 );
+
+/** Label for the projection scoring used for a league ("PPR" / "Half-PPR" / "Standard"). */
+export function projectionScoringLabel(scoring: Record<string, unknown> | undefined): string {
+  const key = projectionKey(scoring);
+  return key === "pts_ppr" ? "PPR" : key === "pts_std" ? "Standard" : "Half-PPR";
+}
 
 /** Sleeper projection field matching the league's reception scoring. */
 function projectionKey(

@@ -1,0 +1,90 @@
+<section class="dense-card start-sit" aria-label="Start/Sit optimizer">
+  <header class="dense-card-head">
+    <h2>Start/Sit</h2>
+    <span class="dense-card-hint start-sit-hint">
+      @if (source() === "consensus") {
+        No projections · FantasyCalc redraft value
+      } @else if (source() === "projections") {
+        Sleeper projections · {{ scoringLabel() }}
+      }
+    </span>
+    <mat-form-field appearance="outline" class="dense-field week-field" subscriptSizing="dynamic">
+      <mat-select
+        [value]="selectedWeek()"
+        (selectionChange)="onWeekSelect($event)"
+        aria-label="Week"
+      >
+        @for (week of weeks(); track week) {
+          <mat-option [value]="week">
+            Wk {{ week }}{{ week === currentWeek() ? " (now)" : "" }}
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </header>
+
+  @if (loading()) {
+    <p class="start-sit-note" role="status">Loading week {{ selectedWeek() }}…</p>
+  } @else if (plan(); as plan) {
+    <dl class="detail-chips start-sit-totals">
+      <div>
+        <dt>Current</dt>
+        <dd>{{ formatScore(plan.currentTotal) }}</dd>
+      </div>
+      <div>
+        <dt>Optimal</dt>
+        <dd>{{ formatScore(plan.optimalTotal) }}</dd>
+      </div>
+      <div [class.total-gain]="plan.gain > 0">
+        <dt>Gain</dt>
+        <dd>{{ formatGain(plan.gain) }}</dd>
+      </div>
+      @for (p of plan.flaggedStarters; track p.playerId) {
+        <div class="flag-chip">
+          <dt><mat-icon inline>warning</mat-icon></dt>
+          <dd>{{ p.fullName }} · {{ flagLabel(p) }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (plan.gain > 0 && suggestionCount() === 0) {
+      <p class="start-sit-note">
+        @if (source() === "projections") {
+          No single swap clears the {{ minGain() }}-pt edge needed for a suggestion.
+        } @else {
+          Without projections, swaps are only suggested for out / bye starters.
+        }
+      </p>
+    }
+
+    <div class="slot-table" role="table" aria-label="Current vs optimal lineup">
+      <div class="slot-row slot-head" role="row">
+        <span role="columnheader">Slot</span>
+        <span role="columnheader">Current</span>
+        <span role="columnheader">Optimal</span>
+      </div>
+      @for (row of rows(); track $index) {
+        <div class="slot-row" role="row" [class.slot-changed]="row.changed">
+          <span class="slot-label" role="cell">{{ slotLabel(row.slot) }}</span>
+          @for (p of [row.current, row.optimal]; track $index) {
+            <span class="slot-player" role="cell">
+              @if (p) {
+                <span class="slot-name">{{ p.fullName }}</span>
+                <span class="slot-meta">
+                  {{ p.position }} · {{ row.optimizable ? formatScore(p.rawScore) : "n/a" }}
+                  @if (flagLabel(p); as flag) {
+                    <span class="mini-flag">{{ flag }}</span>
+                  }
+                </span>
+              } @else {
+                <span class="slot-meta">Empty</span>
+              }
+            </span>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="start-sit-note">No lineup data for this week.</p>
+  }
+</section>

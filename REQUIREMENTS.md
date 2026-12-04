@@ -178,3 +178,20 @@ opponents; nothing is written to Sleeper.
   as team/bye/injury). Lower is better for ranks, tiers, ADP, age and breakout age.
 - **REQ-PC-08** On narrow screens the table scrolls horizontally with sticky row labels
   and a sticky player header row.
+
+## Start/Sit lineup optimizer (SS)
+
+Team View, below the lineup suggestions. Pure logic in `core/utils/start-sit.util.ts`;
+orchestration in `LineupSuggestionService` (`buildSuggestions()` + `buildStartSitPlan()`) and
+`TeamViewStore`. Suggestions and optimizer share one projection fetch and one set of
+availability rules.
+
+| ID        | Requirement |
+| --------- | ----------- |
+| REQ-SS-01 | Team View shows a compact Start/Sit card for the selected roster during the regular season: optimal lineup vs the user's actual Sleeper starters (`roster.starters`). |
+| REQ-SS-02 | Weekly score = Sleeper weekly projections (`SleeperService.getWeeklyProjections`, `api.sleeper.app/v1/projections/nfl/regular/{season}/{week}`) read from `pts_ppr` / `pts_half_ppr` / `pts_std` matching the league's `rec` scoring — the same numbers the lineup suggestions use. Errors yield no projections. |
+| REQ-SS-03 | Players on a confirmed bye (fresh nflverse schedule) or with an unavailable injury status (Out / O / IR / PUP / Sus / NA / Doubtful / D / COV) score 0 and are flagged; they are never suggested. Players without a projection score 0. |
+| REQ-SS-04 | Optimal lineup fills `league.roster_positions` starter slots (QB/RB/WR/TE/FLEX/SUPER_FLEX/REC_FLEX/WRRB_FLEX), most restrictive first; flex slots are solved exactly. Ties prefer current starters. K/DEF/IDP slots are shown, keep their current player, and are excluded from totals. IR and taxi players are never candidates. |
+| REQ-SS-05 | Output: current vs optimal projected total, gain, bye/injury flags for current starters, and a slot-by-slot current/optimal table. The only swap list is the lineup suggestions ("Start X over Y": same position, ≥ 2 pt projected edge, or a healthy replacement for an out / bye starter); when the optimal lineup gains points but no single swap clears the edge, the card says so. |
+| REQ-SS-06 | When projections are unavailable, the optimizer falls back to redraft consensus value (FantasyCalc redraft value, 1QB/SF by league format) and labels the unit "value"; suggestions then only replace out / bye starters (by KTC value). |
+| REQ-SS-07 | Week selector (1–18) defaults to the current regular-season week from `SleeperService.getNflState()`. Changing week recomputes matchups, suggestions and the plan; stale responses are discarded. |

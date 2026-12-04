@@ -148,3 +148,76 @@ describe("LineupSuggestionService.buildSuggestions", () => {
     expect(res.map((r) => r.toStart.playerId)).toEqual(["ok"]);
   });
 });
+
+describe("LineupSuggestionService.buildStartSitPlan", () => {
+  const service = new LineupSuggestionService();
+  const bye = (playerId: string): PlayerMatchup => ({
+    playerId,
+    opponentTeam: null,
+    onBye: true,
+    defenseRank: null,
+    curAvgPtsAllowed: null,
+    prevAvgPtsAllowed: null,
+    grade: null,
+  });
+  const base = {
+    rosterPositions: ["QB", "BN"],
+    starterIds: ["a"],
+    players: [player("a", "QB"), player("b", "QB", { team: "BUF" })],
+    matchups: new Map<string, PlayerMatchup>(),
+    consensusValues: new Map<string, number>(),
+  };
+
+  it("scores with the same projected points as the swap suggestions", () => {
+    const { plan, source } = service.buildStartSitPlan({
+      ...base,
+      projections: new Map([
+        ["a", 12],
+        ["b", 10],
+      ]),
+    });
+    expect(source).toBe("projections");
+    expect(plan.current[0].player?.score).toBe(12);
+    expect(plan.swaps).toEqual([]);
+  });
+
+  it("flags a starter on a confirmed bye and starts the backup", () => {
+    const { plan } = service.buildStartSitPlan({
+      ...base,
+      projections: new Map([
+        ["a", 18],
+        ["b", 6],
+      ]),
+      matchups: new Map([["a", bye("a")]]),
+    });
+    expect(plan.flaggedStarters[0]?.zeroReason).toBe("bye");
+    expect(plan.optimal[0].player?.playerId).toBe("b");
+  });
+
+  it("zeroes unavailable starters with the shared injury rules (e.g. COV)", () => {
+    const { plan } = service.buildStartSitPlan({
+      ...base,
+      players: [player("a", "QB", { injuryStatus: "COV" }), player("b", "QB")],
+      projections: new Map([
+        ["a", 18],
+        ["b", 6],
+      ]),
+    });
+    expect(plan.flaggedStarters[0]?.zeroReason).toBe("injury");
+    expect(plan.optimal[0].player?.playerId).toBe("b");
+  });
+
+  it("falls back to consensus values when projections are unavailable", () => {
+    const { plan, source } = service.buildStartSitPlan({
+      ...base,
+      projections: null,
+      consensusValues: new Map([
+        ["a", 3000],
+        ["b", 5000],
+      ]),
+    });
+    expect(source).toBe("consensus");
+    expect(plan.swaps[0].start.playerId).toBe("b");
+    expect(plan.swaps[0].gain).toBe(2000);
+  });
+});

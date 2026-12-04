@@ -5,7 +5,8 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatSelectChange, MatSelectModule } from "@angular/material/select";
 import { TeamViewPlayer } from "../../core/models";
 import { AppStore } from "../../core/state/app.store";
-import { TeamViewStore } from "./team-view.store";
+import { projectionScoringLabel, START_SIT_MAX_WEEK, TeamViewStore } from "./team-view.store";
+import { MIN_PROJECTION_GAIN } from "../../core/services/lineup-suggestion.service";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
 import { PageHeaderComponent } from "../../shared/components/page-header";
@@ -15,6 +16,7 @@ import {
 } from "./team-view-roster-table/team-view-roster-table.component";
 import { TeamViewStandingsPanelComponent } from "./team-view-standings-panel/team-view-standings-panel.component";
 import { TeamViewSummaryComponent } from "./team-view-summary/team-view-summary.component";
+import { TeamViewStartSitComponent } from "./team-view-start-sit/team-view-start-sit.component";
 
 const POSITION_ORDER: Record<string, number> = { QB: 0, RB: 1, WR: 2, TE: 3 };
 
@@ -40,6 +42,7 @@ const toPositionRows = (players: TeamViewPlayer[]): RosterTableRow[] =>
     TeamViewRosterTableComponent,
     TeamViewStandingsPanelComponent,
     TeamViewSummaryComponent,
+    TeamViewStartSitComponent,
   ],
 })
 export class TeamViewComponent {
@@ -64,6 +67,13 @@ export class TeamViewComponent {
   });
 
   protected readonly showMatchups = computed(() => this.store.matchupsByPlayerId().size > 0);
+
+  // ── Start/Sit (REQ-SS-01..07) ──────────────────────────────────────────
+  protected readonly maxWeek = START_SIT_MAX_WEEK;
+  protected readonly minProjectionGain = MIN_PROJECTION_GAIN;
+  protected readonly scoringLabel = computed(() =>
+    projectionScoringLabel(this.appStore.selectedLeague()?.scoring_settings),
+  );
 
   protected onRosterSelect(event: MatSelectChange): void {
     const rosterId = Number(event.value);

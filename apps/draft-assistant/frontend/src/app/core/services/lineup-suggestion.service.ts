@@ -6,22 +6,36 @@ import {
   PlayerMatchup,
   TeamViewPlayer,
 } from "../models";
+import {
+  StartSitCandidate,
+  StartSitPlan,
+  buildStartSitPlan,
+  isUnavailableInjuryStatus,
+} from "../utils/start-sit.util";
+
+/** Where the Start/Sit weekly scores came from (REQ-SS-06). */
+export type StartSitScoreSource = "projections" | "consensus";
+
+export interface StartSitInput {
+  rosterPositions: readonly string[];
+  /** roster.starters, slot-aligned. */
+  starterIds: readonly (string | null)[];
+  /** Rostered players eligible to start (no IR / taxi). */
+  players: readonly TeamViewPlayer[];
+  /**
+   * Sleeper weekly projected points per playerId in the league's reception scoring
+   * (same numbers as the swap suggestions); null / empty → consensus fallback.
+   */
+  projections: ReadonlyMap<string, number> | null;
+  /** nflverse matchups for the week (confirmed byes). */
+  matchups: ReadonlyMap<string, PlayerMatchup>;
+  /** Fallback redraft consensus value per playerId. */
+  consensusValues: ReadonlyMap<string, number>;
+}
 
 const SKILL_POSITIONS = new Set(["QB", "RB", "WR", "TE"]);
-/** Sleeper injury designations that mean the player should not be started. */
-const UNAVAILABLE_STATUSES = new Set([
-  "OUT",
-  "O",
-  "IR",
-  "PUP",
-  "SUS",
-  "NA",
-  "DOUBTFUL",
-  "D",
-  "COV",
-]);
 /** Minimum projected-points edge (per week) before suggesting a swap. */
-const MIN_PROJECTION_GAIN = 2;
+export const MIN_PROJECTION_GAIN = 2;
 
 @Injectable({ providedIn: "root" })
 export class LineupSuggestionService {
@@ -99,8 +113,7 @@ export class LineupSuggestionService {
 
   /** True when a Sleeper injury designation means the player will (very likely) not play. */
   isUnavailable(player: TeamViewPlayer): boolean {
-    const s = (player.injuryStatus ?? "").toUpperCase();
-    return UNAVAILABLE_STATUSES.has(s);
+    return isUnavailableInjuryStatus(player.injuryStatus);
   }
 
   /**
@@ -198,5 +211,33 @@ export class LineupSuggestionService {
       `${candidate.fullName} projects ` +
       `${candidateProj != null ? fmt(candidateProj) : "n/a"} pts${opp(cm)}.`;
     return `${why} ${cand}`;
+  }
+
+  /**
+   * REQ-SS-01: Start/Sit optimizer. Scores every eligible player for the week with the
+   * same Sleeper projections as `buildSuggestions` (else redraft consensus value) and
+   * compares the optimal lineup with the actual Sleeper starters. Unavailable / bye
+   * rules are shared with `buildSuggestions` (`isUnavailableInjuryStatus`, nflverse byes).
+   */
+  buildStartSitPlan(input: StartSitInput): { plan: StartSitPlan; source: StartSitScoreSource } {
+    const projections = input.projections;
+    const source: StartSitScoreSource =
+      projections && projections.size > 0 ? "projections" : "consensus";
+    const candidates: StartSitCandidate[] = input.players.map((player) => ({
+      playerId: player.playerId,
+      fullName: player.fullName,
+      position: player.position,
+      team: player.team,
+      injuryStatus: player.injuryStatus,
+      onBye: input.matchups.get(player.playerId)?.onBye ?? false,
+      rawScore:
+        source === "projections"
+          ? (projections?.get(player.playerId) ?? null)
+          : (input.consensusValues.get(player.playerId) ?? null),
+    }));
+    return {
+      plan: buildStartSitPlan(input.rosterPositions, input.starterIds, candidates),
+      source,
+    };
   }
 }

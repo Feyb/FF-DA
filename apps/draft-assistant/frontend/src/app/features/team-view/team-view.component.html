@@ -51,7 +51,7 @@
               <mat-icon inline>swap_vert</mat-icon>
               <span class="suggestion-body">
                 <span class="suggestion-headline">
-                  Wk {{ store.currentWeek() }} · Start
+                  Wk {{ store.selectedWeek() }} · Start
                   <strong>{{ s.toStart.fullName }}</strong> over
                   <strong>{{ s.toSit.fullName }}</strong>
                 </span>
@@ -60,6 +60,21 @@
             </li>
           }
         </ul>
+      }
+
+      @if (store.selectedWeek()) {
+        <app-team-view-start-sit
+          [plan]="store.startSitPlan()"
+          [source]="store.startSitSource()"
+          [loading]="store.startSitLoading()"
+          [selectedWeek]="store.selectedWeek()"
+          [currentWeek]="store.currentWeek()"
+          [maxWeek]="maxWeek"
+          [scoringLabel]="scoringLabel()"
+          [suggestionCount]="store.lineupSuggestions().length"
+          [minGain]="minProjectionGain"
+          (weekChange)="store.selectWeek($event)"
+        />
       }
 
       <div class="team-grid">

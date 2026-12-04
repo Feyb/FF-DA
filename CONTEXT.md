@@ -125,3 +125,28 @@ current page before the Compare view opens.
 **Compare view**
 The lazy-loaded side-by-side table (bottom sheet on mobile, dialog on desktop) built by
 `buildCompareRows()`; highlights the best value per row.
+
+**Start/Sit plan**
+Output of the Start/Sit optimizer (`StartSitPlan` in `core/utils/start-sit.util.ts`) for one
+week: the current lineup (slot-aligned `roster.starters`), the optimal lineup, both projected
+totals and flagged starters. The swap list shown to the user is the **Lineup suggestion** list,
+not the plan's own `swaps`. See REQ-SS-* in `REQUIREMENTS.md`.
+
+**Lineup suggestion**
+"Start X over Y" from `LineupSuggestionService.buildSuggestions()`: same position only, a
+healthy non-bye bench player out-projecting the starter by ≥ 2 pts (`MIN_PROJECTION_GAIN`), or
+the best healthy replacement for an out / bye starter. One bench player per slot.
+
+**Weekly projection**
+A player's Sleeper projected points for one week (`SleeperService.getWeeklyProjections`), read
+from `pts_ppr` / `pts_half_ppr` / `pts_std` to match the league's reception scoring. One fetch
+feeds both the lineup suggestions and the Start/Sit plan. When unavailable the plan falls back
+to redraft consensus value (`StartSitScoreSource` = `"consensus"`).
+
+**Unavailable player**
+Injury designation Out / O / IR / PUP / Sus / NA / Doubtful / D / COV
+(`isUnavailableInjuryStatus` in `start-sit.util.ts`) — never suggested, scores 0 in the plan.
+
+**Optimizable slot**
+A starter slot the optimizer fills: QB, RB, WR, TE, FLEX, SUPER_FLEX, REC_FLEX, WRRB_FLEX.
+K/DEF/IDP slots are shown but never re-assigned.
