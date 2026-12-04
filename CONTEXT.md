@@ -26,3 +26,22 @@ file ships; rookie vs redraft affects which FantasyCalc/FFC variant applies.
 The single module that owns the pipeline external sources →
 `DraftPlayerRow[]`. Callers pass a `LeagueFormat`, a season, and the
 `RankingSource`s they care about; they never see adapter Maps.
+
+## Player Alerts
+
+**PlayerAlert**
+One entry in the Player Alerts feed (`core/models/player-alert.model.ts`): type
+(`injury`, `team`, `depthChart`, `trendingAdd`, `trendingDrop`), scope
+(`rostered` or `available`), old → new value, detection time, read flag.
+Derived from Sleeper data only; persisted per league.
+
+**Roster Snapshot**
+The watched fields (injury status, team, depth chart order) of the user's
+rostered players at one point in time. Each check diffs the new snapshot
+against the stored one; the first snapshot for a league is the **baseline**
+and yields no alerts.
+
+**Position of Need**
+A QB/RB/WR/TE position where the user's roster is thin relative to the league's
+starting slots (see REQUIREMENTS AL-08). Trending adds of available players are
+only alerted for these positions.

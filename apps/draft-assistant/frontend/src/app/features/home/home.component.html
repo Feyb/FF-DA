@@ -1,6 +1,17 @@
 <div class="home-container">
   <app-page-header title="Draft Assistant" />
 
+  @if (appStore.selectedLeague()) {
+    <app-player-alerts-card
+      [alerts]="alertsStore.alerts()"
+      [status]="alertsStore.status()"
+      [unreadCount]="alertsStore.unreadCount()"
+      [baselineAt]="alertsStore.baselineAt()"
+      [error]="alertsStore.error()"
+      (markAllRead)="alertsStore.markAllRead()"
+    />
+  }
+
   <mat-tab-group>
     <mat-tab label="Find by Username">
       <div class="search-panel">

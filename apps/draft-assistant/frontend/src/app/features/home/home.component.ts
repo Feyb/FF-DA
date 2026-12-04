@@ -16,6 +16,8 @@ import { StorageService } from "../../core/services/storage.service";
 import { League } from "../../core/models";
 import { PageHeaderComponent } from "../../shared/components/page-header";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
+import { PlayerAlertsStore } from "../../core/state/player-alerts.store";
+import { PlayerAlertsCardComponent } from "./player-alerts-card/player-alerts-card.component";
 
 const HOME_USERNAME_STORAGE_KEY = "draftAssistant.sleeperUsername";
 
@@ -39,11 +41,13 @@ const HOME_USERNAME_STORAGE_KEY = "draftAssistant.sleeperUsername";
     MatIconModule,
     PageHeaderComponent,
     LoadingStateComponent,
+    PlayerAlertsCardComponent,
   ],
 })
 export class HomeComponent {
   protected readonly store = inject(HomeStore);
   protected readonly appStore = inject(AppStore);
+  protected readonly alertsStore = inject(PlayerAlertsStore);
   private readonly storage = inject(StorageService);
   private readonly router = inject(Router);
 

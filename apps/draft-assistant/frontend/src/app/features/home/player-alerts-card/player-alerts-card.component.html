@@ -1,0 +1,70 @@
+<section class="alerts-card" aria-labelledby="alerts-title">
+  <header class="alerts-header">
+    <h2 id="alerts-title" class="alerts-title">
+      <mat-icon>notifications</mat-icon>
+      Alerts
+      @if (unreadCount() > 0) {
+        <span class="alerts-unread" [attr.aria-label]="unreadCount() + ' unread'">
+          {{ unreadCount() }}
+        </span>
+      }
+    </h2>
+    @if (unreadCount() > 0) {
+      <button matButton (click)="markAllRead.emit()">Mark all as read</button>
+    }
+  </header>
+
+  @if (status() === "loading" && alerts().length === 0) {
+    <p class="alerts-empty">Checking Sleeper for changes…</p>
+  } @else if (status() === "error" && alerts().length === 0) {
+    <p class="alerts-empty alerts-error">{{ error() }}</p>
+  } @else if (status() === "noRoster" && alerts().length === 0) {
+    <p class="alerts-empty">Load your leagues by Sleeper username to get alerts for your roster.</p>
+  } @else if (alerts().length === 0) {
+    <p class="alerts-empty">
+      @if (baselineAt(); as at) {
+        Watching your roster since {{ at | date: "MMM d, HH:mm" }}.
+      }
+      Alerts appear here when a rostered player's injury status, team or depth chart position
+      changes, or when trending adds/drops (24 h) involve your players or free agents at your
+      positions of need. The first check only saves a baseline. Alerts are kept for 14 days.
+    </p>
+  } @else {
+    <ul class="alerts-list">
+      @for (alert of visibleAlerts(); track alert.id) {
+        <li class="alert-item" [class.alert-item--unread]="!alert.read">
+          <mat-icon class="alert-icon" [attr.data-type]="alert.type" [title]="label(alert.type)">
+            {{ icon(alert.type) }}
+          </mat-icon>
+          <div class="alert-body">
+            <div class="alert-player">
+              <span class="alert-name">{{ alert.playerName }}</span>
+              <span class="alert-meta">
+                {{ alert.position ?? "" }} {{ alert.team ?? "FA" }}
+                @if (alert.scope === "available") {
+                  · Available
+                }
+              </span>
+            </div>
+            <div class="alert-change">
+              <span class="alert-type">{{ label(alert.type) }}:</span>
+              @if (alert.oldValue !== null) {
+                <span class="alert-old">{{ alert.oldValue }}</span>
+                <span aria-hidden="true">→</span>
+              }
+              <span class="alert-new">{{ alert.newValue }}</span>
+            </div>
+          </div>
+          <time class="alert-time" [attr.datetime]="alert.detectedAt | date: 'yyyy-MM-ddTHH:mm'">
+            {{ alert.detectedAt | date: "MMM d, HH:mm" }}
+          </time>
+        </li>
+      }
+    </ul>
+    @if (hiddenCount() > 0) {
+      <button matButton class="alerts-toggle" (click)="toggleExpanded()">
+        {{ expanded() ? "Show less" : "Show all (" + alerts().length + ")" }}
+      </button>
+    }
+  }
+</section>

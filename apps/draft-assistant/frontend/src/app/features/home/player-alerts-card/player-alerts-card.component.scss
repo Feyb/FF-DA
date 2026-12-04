@@ -1,0 +1,121 @@
+:host {
+  display: block;
+}
+
+.alerts-card {
+  @apply flex flex-col gap-2 rounded-2xl p-4;
+  background: var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
+}
+
+.alerts-header {
+  @apply flex items-center justify-between gap-2;
+}
+
+.alerts-title {
+  @apply flex items-center gap-2 text-lg font-semibold m-0;
+}
+
+.alerts-unread {
+  @apply inline-flex items-center justify-center rounded-full text-xs font-bold px-2;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  background: var(--danger);
+  color: #fff;
+}
+
+.alerts-empty {
+  @apply text-sm m-0;
+  color: var(--text-muted);
+}
+
+.alerts-error {
+  color: var(--danger-fg);
+}
+
+.alerts-list {
+  @apply flex flex-col list-none m-0 p-0;
+}
+
+.alert-item {
+  @apply flex items-start gap-3 py-2;
+  border-top: 1px solid var(--outline-variant);
+
+  &:first-child {
+    border-top: none;
+  }
+
+  &--unread .alert-name {
+    @apply font-bold;
+  }
+
+  &--unread .alert-name::before {
+    content: "";
+    @apply inline-block rounded-full mr-1 align-middle;
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--primary);
+  }
+}
+
+.alert-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+
+  &[data-type="injury"],
+  &[data-type="trendingDrop"] {
+    color: var(--danger);
+  }
+
+  &[data-type="trendingAdd"] {
+    color: var(--success);
+  }
+
+  &[data-type="team"],
+  &[data-type="depthChart"] {
+    color: var(--info);
+  }
+}
+
+.alert-body {
+  @apply flex flex-col min-w-0 flex-1;
+}
+
+.alert-player {
+  @apply flex flex-wrap items-baseline gap-x-2;
+}
+
+.alert-name {
+  @apply font-medium;
+}
+
+.alert-meta,
+.alert-time {
+  @apply text-xs;
+  color: var(--text-muted);
+}
+
+.alert-change {
+  @apply flex flex-wrap items-center gap-1 text-sm;
+}
+
+.alert-type {
+  color: var(--text-secondary);
+}
+
+.alert-old {
+  @apply line-through;
+  color: var(--text-muted);
+}
+
+.alert-new {
+  @apply font-medium;
+}
+
+.alert-time {
+  @apply whitespace-nowrap;
+}
+
+.alerts-toggle {
+  @apply self-start;
+}

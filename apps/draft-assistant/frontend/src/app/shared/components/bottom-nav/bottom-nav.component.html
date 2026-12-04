@@ -25,6 +25,13 @@
       >
         <div class="bottom-nav-pill">
           <app-nav-icon class="bottom-nav-icon" [name]="link.icon" />
+          @if (link.path === "/home" && alertsStore.unreadCount() > 0) {
+            <span
+              class="bottom-nav-badge"
+              [attr.aria-label]="alertsStore.unreadCount() + ' unread alerts'"
+              >{{ alertsStore.unreadCount() > 99 ? "99+" : alertsStore.unreadCount() }}</span
+            >
+          }
         </div>
         <span class="bottom-nav-label">{{ link.label }}</span>
       </a>
