@@ -1,0 +1,124 @@
+<section class="waivers-page">
+  <app-page-header
+    title="Waivers"
+    subtitle="Best free agents for your league, with a suggested drop and FAAB bid."
+  />
+
+  @if (!appStore.selectedLeague()) {
+    <section class="info-panel" role="status">
+      <mat-icon>info</mat-icon>
+      <div>
+        <p class="info-panel-title">No league selected</p>
+        <p class="info-panel-copy">Select a league in Home first, then return to Waivers.</p>
+      </div>
+    </section>
+  } @else {
+    @if (store.loading()) {
+      <app-loading-state message="Loading free agents…" />
+    }
+
+    @if (store.error()) {
+      <app-error-state [message]="store.error()" (retry)="store.retry()" />
+    }
+
+    @if (!store.loading() && !store.error()) {
+      <section class="summary" aria-label="Waiver summary">
+        <span class="summary-pill">
+          {{ store.valueMode() === "dynasty" ? "Dynasty values" : "Redraft values" }}
+        </span>
+        @if (store.budget(); as budget) {
+          @if (budget.mode === "faab") {
+            <span class="summary-pill">FAAB ${{ budget.remaining }} / ${{ budget.budget }}</span>
+          } @else {
+            <span class="summary-pill">Waiver priority #{{ budget.priority ?? "—" }}</span>
+          }
+        }
+        @if (needs().length > 0) {
+          <span class="summary-pill summary-pill--need">Needs: {{ needs().join(", ") }}</span>
+        }
+        @if (dropLabel(); as label) {
+          <span class="summary-pill">{{ label }}</span>
+        }
+        @if (!store.hasUserRoster()) {
+          <span class="summary-pill summary-pill--warn">
+            No roster for your user in this league — need, drop and bid hints are off.
+          </span>
+        }
+      </section>
+
+      <section class="filters" aria-label="Filters">
+        <mat-chip-listbox multiple aria-label="Positions">
+          @for (pos of positions; track pos) {
+            <mat-chip-option [selected]="isSelected(pos)" (click)="store.togglePosition(pos)">
+              {{ pos }}
+            </mat-chip-option>
+          }
+        </mat-chip-listbox>
+        <mat-slide-toggle
+          [checked]="store.rookiesOnly()"
+          (change)="store.setRookiesOnly($event.checked)"
+        >
+          Rookies only
+        </mat-slide-toggle>
+        <mat-slide-toggle
+          [checked]="store.hideInjured()"
+          (change)="store.setHideInjured($event.checked)"
+        >
+          Hide injured
+        </mat-slide-toggle>
+      </section>
+
+      @if (store.displayed().length === 0) {
+        <p class="empty-copy">No free agents match the current filters.</p>
+      } @else {
+        <ol class="suggestions">
+          @for (s of store.displayed(); track s.playerId; let i = $index) {
+            <li class="suggestion">
+              <app-player-card
+                [player]="cardData(s)"
+                [rank]="i + 1"
+                rankLabel="Add"
+                [isRookie]="s.rookie"
+                [injuryStatus]="s.injuryStatus"
+              />
+              <div class="suggestion-meta">
+                <span class="meta" title="Score = value + trending + need">
+                  Score <strong>{{ s.score | number: "1.0-0" }}</strong>
+                  <span class="meta-sub">
+                    ({{ s.valuePart | number: "1.0-0" }} val
+                    @if (s.trendingPart > 0) {
+                      + {{ s.trendingPart | number: "1.0-0" }} trend
+                    }
+                    @if (s.needPart > 0) {
+                      + {{ s.needPart | number: "1.0-0" }} need
+                    }
+                    )
+                  </span>
+                </span>
+                <span class="meta">Bye {{ s.byeWeek ?? "—" }}</span>
+                @if (s.trendingAdds > 0) {
+                  <span class="meta meta--trend">↑ {{ s.trendingAdds | number }} adds 24h</span>
+                }
+                @if (s.bid; as bid) {
+                  <span class="meta meta--bid" [title]="bid.tier.label">
+                    Bid ${{ bid.amount }} ({{ bid.tier.pct * 100 | number: "1.0-0" }}%)
+                  </span>
+                }
+                @if (store.drop()?.kind === "drop" && s.netGain !== null) {
+                  <span
+                    class="meta"
+                    [class.meta--gain]="s.netGain > 0"
+                    [class.meta--loss]="s.netGain <= 0"
+                  >
+                    Drop {{ store.dropName() ?? "bench player" }} · net {{ s.netGain > 0 ? "+" : ""
+                    }}{{ s.netGain | number: "1.0-0" }}
+                  </span>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      }
+    }
+  }
+</section>

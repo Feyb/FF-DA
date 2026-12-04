@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 
-export type NavIconName = "home" | "team" | "players" | "football" | "mock" | "trade";
+export type NavIconName = "home" | "team" | "players" | "football" | "mock" | "trade" | "waivers";
 
 @Component({
   selector: "app-nav-icon",
