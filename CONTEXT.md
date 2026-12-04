@@ -45,3 +45,29 @@ every send; null fields dropped, numbers rounded to 2 decimals.
 How the AI must mention a player: `[[Display Name|playerId]]`, using a Sleeper player
 id from the Draft context. `parsePlayerRefs()` renders known ids as player chips and
 flags unknown ids ("Not in FF-DA data — verify").
+
+## Mock draft terms
+
+**Mock draft**
+A fully client-side practice draft on `/mock-draft` against CPU opponents.
+Owned by `MockDraftStore`; never writes to Sleeper.
+
+**CPU drafter**
+A simulated opponent in a mock draft. Picks via `chooseCpuPick()`: samples the
+top-N available players by market rank, weighted by ADP proximity × roster need,
+using a seeded RNG.
+
+**Market key / market rank**
+The mode-specific ordering used as ADP in a mock draft (`marketKey()`):
+rookie → Flock rookie rank, redraft → FFC `adpMean`, startup → FantasyPros
+dynasty ADP, each with fallbacks. The market rank is the player's 1-based
+position in the mock pool and replaces `adpMean` for that draft.
+
+**WCS pipeline utils**
+The pure WCS building blocks in `features/draft/utils/wcs-pipeline.util.ts`
+(`buildConsensusInputs`, `buildTierCliffInfo`, `computeNeedMultipliers`,
+`combineWcs`, …) shared by `DraftStore` and `MockDraftStore`.
+
+**Team grade**
+End-of-mock grade: a team's summed BaseValue divided by the league average,
+mapped to a letter (`gradeTeams()`).

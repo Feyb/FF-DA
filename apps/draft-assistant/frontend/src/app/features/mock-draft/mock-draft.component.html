@@ -1,0 +1,323 @@
+<section class="mock-page">
+  <app-page-header
+    title="Mock Draft"
+    subtitle="Practice against CPU drafters — fully offline, nothing is sent to Sleeper."
+  />
+
+  @if (store.error()) {
+    <app-error-state [message]="store.error()" retryLabel="Try again" (retry)="start()" />
+  }
+
+  @switch (store.phase()) {
+    @case ("setup") {
+      <mat-card appearance="outlined" class="setup-card">
+        <h2 class="card-title">Setup</h2>
+        <div class="setup-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Teams</mat-label>
+            <mat-select [value]="store.settings().teams" (selectionChange)="setTeams($event.value)">
+              @for (n of teamOptions; track n) {
+                <mat-option [value]="n">{{ n }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Your draft slot</mat-label>
+            <mat-select
+              [value]="store.settings().userSlot ?? 'random'"
+              (selectionChange)="setSlot($event.value)"
+            >
+              <mat-option value="random">Random</mat-option>
+              @for (n of slotOptions(); track n) {
+                <mat-option [value]="n">{{ n }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Rounds</mat-label>
+            <input
+              matInput
+              type="number"
+              [min]="minRounds"
+              [max]="maxRounds"
+              [value]="store.settings().rounds"
+              (change)="setRounds($any($event.target).value)"
+            />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Draft mode</mat-label>
+            <mat-select [value]="store.settings().mode" (selectionChange)="setMode($event.value)">
+              @for (m of modes; track m.value) {
+                <mat-option [value]="m.value">{{ m.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="toggle-row">
+          <span class="toggle-label">Format</span>
+          <mat-button-toggle-group
+            [value]="store.settings().format"
+            (change)="setFormat($event.value)"
+            aria-label="League format"
+          >
+            <mat-button-toggle value="1qb">1QB</mat-button-toggle>
+            <mat-button-toggle value="sf">Superflex</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+
+        <div class="toggle-row">
+          <span class="toggle-label">CPU speed</span>
+          <mat-button-toggle-group
+            [value]="store.settings().speed"
+            (change)="setSpeed($event.value)"
+            aria-label="CPU pick speed"
+          >
+            <mat-button-toggle value="instant">Instant</mat-button-toggle>
+            <mat-button-toggle value="fast">Fast</mat-button-toggle>
+            <mat-button-toggle value="normal">Normal</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+
+        <p class="hint">
+          {{ store.snake() ? "Snake order" : "Linear order (rookie draft)" }} ·
+          {{ store.totalPicks() }} picks
+        </p>
+
+        <button mat-flat-button class="start-btn" (click)="start()">
+          <mat-icon>play_arrow</mat-icon>
+          Start mock draft
+        </button>
+      </mat-card>
+    }
+
+    @case ("loading") {
+      <app-loading-state message="Loading player pool…" />
+    }
+
+    @case ("drafting") {
+      <div class="status-bar" [class.status-mine]="store.isUserTurn()" aria-live="polite">
+        <mat-icon>{{ store.isUserTurn() ? "sports_football" : "hourglass_top" }}</mat-icon>
+        <span class="status-label">{{ statusLabel() }}</span>
+        <span class="status-actions">
+          <mat-button-toggle-group
+            [value]="store.settings().speed"
+            (change)="setSpeed($event.value)"
+            aria-label="CPU pick speed"
+            class="speed-toggle"
+          >
+            <mat-button-toggle value="instant">Instant</mat-button-toggle>
+            <mat-button-toggle value="fast">Fast</mat-button-toggle>
+            <mat-button-toggle value="normal">Normal</mat-button-toggle>
+          </mat-button-toggle-group>
+          <button mat-stroked-button (click)="store.undo()" [disabled]="!hasUserPick()">
+            <mat-icon>undo</mat-icon>
+            Undo
+          </button>
+          <button mat-stroked-button (click)="store.restart()">
+            <mat-icon>restart_alt</mat-icon>
+            Restart
+          </button>
+        </span>
+      </div>
+
+      <div class="draft-layout">
+        <div class="draft-main">
+          @if (store.isUserTurn()) {
+            <mat-card appearance="outlined" class="recs-card">
+              <h2 class="card-title">Best available</h2>
+              <ol class="recs">
+                @for (rec of store.recommendations(); track rec.row.playerId) {
+                  <li class="rec pos-{{ rec.row.position.toLowerCase() }}">
+                    <div class="rec-head">
+                      <span class="rec-name">{{ rec.row.fullName }}</span>
+                      <span class="rec-meta"
+                        >{{ rec.row.position }} · {{ rec.row.team ?? "FA" }} · ADP
+                        {{ rec.row.adpMean }}</span
+                      >
+                      <span class="rec-wcs" title="Weighted Composite Score">{{
+                        rec.wcs | number: "1.0-0"
+                      }}</span>
+                      <button mat-flat-button (click)="store.draftPlayer(rec.row.playerId)">
+                        Draft
+                      </button>
+                    </div>
+                    <app-pick-explanation
+                      [explanation]="rec.explanation"
+                      [baseValueDivergence]="rec.row.baseValueDivergence"
+                    />
+                  </li>
+                }
+              </ol>
+            </mat-card>
+          }
+
+          <mat-card appearance="outlined" class="list-card">
+            <div class="list-controls">
+              <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+                <mat-label>Search players</mat-label>
+                <input matInput [value]="store.searchQuery()" (input)="onSearch($event)" />
+              </mat-form-field>
+              <mat-button-toggle-group
+                [value]="store.positionFilter()"
+                (change)="store.setPositionFilter($event.value)"
+                aria-label="Position filter"
+              >
+                @for (p of positions; track p) {
+                  <mat-button-toggle [value]="p">{{ p }}</mat-button-toggle>
+                }
+              </mat-button-toggle-group>
+            </div>
+            <ul class="player-list">
+              @for (item of store.playerList(); track item.row.playerId) {
+                <li class="player-row">
+                  <span class="pos-pill pos-{{ item.row.position.toLowerCase() }}">{{
+                    item.row.position
+                  }}</span>
+                  <span class="player-name">{{ item.row.fullName }}</span>
+                  <span class="player-meta">{{ item.row.team ?? "FA" }}</span>
+                  <span class="player-meta">ADP {{ item.row.adpMean }}</span>
+                  <span class="player-wcs">{{
+                    item.wcs !== null ? (item.wcs | number: "1.0-0") : "—"
+                  }}</span>
+                  <button
+                    mat-stroked-button
+                    [disabled]="!store.isUserTurn()"
+                    (click)="store.draftPlayer(item.row.playerId)"
+                  >
+                    Draft
+                  </button>
+                </li>
+              } @empty {
+                <li class="empty">No players match.</li>
+              }
+            </ul>
+          </mat-card>
+        </div>
+
+        <aside class="draft-side">
+          <mat-card appearance="outlined">
+            <h2 class="card-title">Your roster</h2>
+            @for (group of store.userRosterByPosition(); track group.position) {
+              <div class="roster-group">
+                <span class="pos-pill pos-{{ group.position.toLowerCase() }}">{{
+                  group.position
+                }}</span>
+                <span class="roster-names">
+                  @for (r of group.rows; track r.playerId) {
+                    <span>{{ r.fullName }}</span>
+                  } @empty {
+                    <span class="muted">—</span>
+                  }
+                </span>
+              </div>
+            }
+          </mat-card>
+          <mat-card appearance="outlined">
+            <h2 class="card-title">Recent picks</h2>
+            <ul class="recent">
+              @for (p of recentPicks(); track p.pickNo) {
+                <li [class.mine]="p.isUser">
+                  <span class="muted">#{{ p.pickNo }}</span>
+                  {{ playerName(p.playerId) }}
+                  <span class="muted">{{ playerPos(p.playerId) }} · {{ teamName(p.slot) }}</span>
+                </li>
+              } @empty {
+                <li class="muted">No picks yet.</li>
+              }
+            </ul>
+          </mat-card>
+        </aside>
+      </div>
+
+      <mat-card appearance="outlined" class="board-card">
+        <app-mock-board-grid
+          [grid]="store.boardGrid()"
+          [teams]="store.teamRosters()"
+          [rowById]="store.rowById()"
+        />
+      </mat-card>
+    }
+
+    @case ("complete") {
+      <div class="status-bar">
+        <mat-icon>emoji_events</mat-icon>
+        <span class="status-label">
+          Draft complete
+          @if (userGrade(); as g) {
+            — your grade: <strong>{{ g.grade }}</strong>
+          }
+        </span>
+        <span class="status-actions">
+          <button mat-stroked-button (click)="store.undo()" [disabled]="!hasUserPick()">
+            <mat-icon>undo</mat-icon>
+            Undo last pick
+          </button>
+          <button mat-flat-button (click)="store.restart()">
+            <mat-icon>restart_alt</mat-icon>
+            New mock
+          </button>
+        </span>
+      </div>
+
+      <div class="results-layout">
+        <mat-card appearance="outlined">
+          <h2 class="card-title">Your roster</h2>
+          @for (group of store.userRosterByPosition(); track group.position) {
+            <div class="roster-group">
+              <span class="pos-pill pos-{{ group.position.toLowerCase() }}">{{
+                group.position
+              }}</span>
+              <span class="roster-names">
+                @for (r of group.rows; track r.playerId) {
+                  <span>{{ r.fullName }}</span>
+                } @empty {
+                  <span class="muted">—</span>
+                }
+              </span>
+            </div>
+          }
+        </mat-card>
+
+        <mat-card appearance="outlined">
+          <h2 class="card-title">Team grades</h2>
+          <table class="grades">
+            <thead>
+              <tr>
+                <th>Team</th>
+                <th>Value</th>
+                <th>vs avg</th>
+                <th>Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (g of store.grades(); track g.slot) {
+                <tr [class.mine]="g.slot === store.userSlot()">
+                  <td>{{ teamName(g.slot) }}</td>
+                  <td>{{ g.value | number: "1.0-0" }}</td>
+                  <td>{{ g.ratio * 100 - 100 | number: "1.0-1" }}%</td>
+                  <td>
+                    <strong>{{ g.grade }}</strong>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="hint">Value = sum of consensus BaseValue (0–100) of each team's picks.</p>
+        </mat-card>
+      </div>
+
+      <mat-card appearance="outlined" class="board-card">
+        <h2 class="card-title">All rosters</h2>
+        <app-mock-board-grid
+          [grid]="store.boardGrid()"
+          [teams]="store.teamRosters()"
+          [rowById]="store.rowById()"
+        />
+      </mat-card>
+    }
+  }
+</section>

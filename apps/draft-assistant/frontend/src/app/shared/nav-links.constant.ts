@@ -11,4 +11,5 @@ export const NAV_LINKS: NavLink[] = [
   { path: "/team", label: "Team", icon: "team" },
   { path: "/players", label: "Players", icon: "players" },
   { path: "/draft", label: "Draft", icon: "football" },
+  { path: "/mock-draft", label: "Mock", icon: "mock" },
 ];
