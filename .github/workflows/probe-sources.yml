@@ -19,7 +19,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Probe KTC + Flock
+      - name: Probe KTC + Flock + Sleeper stats
         env:
           FLOCK_EMAIL: ${{ secrets.FLOCK_EMAIL }}
           FLOCK_PASSWORD: ${{ secrets.FLOCK_PASSWORD }}

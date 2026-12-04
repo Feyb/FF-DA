@@ -273,6 +273,78 @@ async function probeCors() {
   }
 }
 
+// ---------------------------------------------------------------- Sleeper stats shape (for the player stats panel)
+
+const SAMPLE_IDS = ["4984", "6794", "4866", "4217"]; // Allen, Jefferson, Barkley, Kittle
+
+function describe(obj) {
+  if (!obj || typeof obj !== "object") return JSON.stringify(obj);
+  return Object.entries(obj)
+    .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`)
+    .join(" ");
+}
+
+async function probeSleeperStats() {
+  const year = YEAR_NOW - 1;
+  const targets = [
+    ["v1 weekly", `https://api.sleeper.app/v1/stats/nfl/regular/${year}/5`],
+    ["v1 season", `https://api.sleeper.app/v1/stats/nfl/regular/${year}`],
+    [
+      "com weekly",
+      `https://api.sleeper.com/stats/nfl/${year}/5?season_type=regular&position[]=QB&position[]=WR&position[]=RB&position[]=TE`,
+    ],
+    ["com season", `https://api.sleeper.com/stats/nfl/${year}?season_type=regular&position[]=WR`],
+    [
+      "com player",
+      `https://api.sleeper.com/stats/nfl/player/6794?season_type=regular&season=${year}&grouping=week`,
+    ],
+  ];
+  for (const [label, url] of targets) {
+    try {
+      const res = await fetch(url, {
+        headers: { origin: APP_ORIGIN },
+        signal: AbortSignal.timeout(30_000),
+      });
+      const allow = res.headers.get("access-control-allow-origin");
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+      console.log(
+        `\n=== Sleeper stats ${label}: HTTP ${res.status}, ${text.length} bytes, allow-origin=${allow}`,
+      );
+      if (Array.isArray(data)) {
+        console.log(`array length ${data.length}`);
+        const hits = data.filter((d) => SAMPLE_IDS.includes(String(d?.player_id))).slice(0, 2);
+        for (const d of hits.length ? hits : data.slice(0, 1)) {
+          const { stats, player, ...rest } = d;
+          console.log("row:", describe(rest));
+          console.log("stats:", describe(stats));
+          if (player) console.log("player keys:", Object.keys(player).join(","));
+        }
+      } else if (data && typeof data === "object") {
+        const keys = Object.keys(data);
+        console.log(`object with ${keys.length} keys, e.g. ${keys.slice(0, 5).join(",")}`);
+        const id = SAMPLE_IDS.find((i) => data[i]) ?? keys[0];
+        console.log(`sample ${id}:`, describe(data[id]));
+      } else {
+        console.log(text.slice(0, 300));
+      }
+      record(
+        "Sleeper stats",
+        label,
+        res.ok ? "OK" : "FAIL",
+        `HTTP ${res.status}, allow-origin=${allow ?? "none"}`,
+      );
+    } catch (e) {
+      record("Sleeper stats", label, "FAIL", `network error: ${e.message}`);
+    }
+  }
+}
+
 // ---------------------------------------------------------------- report
 
 async function writeSummary() {
@@ -293,6 +365,7 @@ async function writeSummary() {
   }
 }
 
+await probeSleeperStats();
 await probeKtc();
 await probeFlock();
 await probeCors();
