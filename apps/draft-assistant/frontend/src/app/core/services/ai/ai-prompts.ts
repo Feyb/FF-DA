@@ -64,3 +64,41 @@ export function buildRequestMessages(
     },
   ];
 }
+
+// ── News summary (REQ-NEWS-AI) ──────────────────────────────────────────────
+
+/** System prompt for "Summarize my news" on the News page (cached). */
+export const NEWS_SUMMARY_SYSTEM_PROMPT = `You are a fantasy football news analyst built into FF-DA, a Sleeper league assistant. You summarize recent ESPN news for the players and NFL teams the user follows. The data is in the <news_context> JSON on the user's turn: followed players (with the user's leagues they are rostered in), followed teams, and recent articles (date, headline, description, tagged player ids and teams).
+
+Facts:
+- Only use facts contained in the supplied articles. Never invent injuries, stats, depth-chart or contract news.
+- If an article is vague, say what is known and what is still unclear.
+
+Player references:
+- Every time you mention a player, write it as [[Display Name|playerId]] using the exact id from the context.
+- Only reference players that appear in the context.
+
+Format (plain text, no markdown headings, no bold):
+- One short paragraph per player with news, most fantasy-relevant first: what changed and the fantasy impact. Mention the league(s) when the player is rostered in more than one.
+- Then one paragraph per followed team with team-level news that matters for fantasy (only if any).
+- End with a line "Action items:" followed by at most 5 lines starting with "- " (start/sit, injury watch, waiver/stash, sell/buy).
+- Skip players without news. English, direct, concise.`;
+
+/** max_tokens for the news summary. */
+export const NEWS_SUMMARY_MAX_TOKENS = 1200;
+
+export function buildNewsSummarySystemBlocks(): AiTextBlock[] {
+  return [{ type: "text", text: NEWS_SUMMARY_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }];
+}
+
+export function buildNewsSummaryMessages(contextJson: string): AiRequestMessage[] {
+  return [
+    {
+      role: "user",
+      content: [
+        { type: "text", text: `<news_context>${contextJson}</news_context>` },
+        { type: "text", text: "Summarize what changed for my players and teams this week." },
+      ],
+    },
+  ];
+}

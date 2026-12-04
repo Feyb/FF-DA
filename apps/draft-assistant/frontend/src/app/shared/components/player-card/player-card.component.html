@@ -43,6 +43,12 @@
           @if (!isDrafted() && availabilityRisk() === "at-risk") {
             <span class="availability-badge at-risk">Risk</span>
           }
+          @if (showNews()) {
+            <app-player-news-button
+              [playerId]="player().playerId"
+              [playerName]="player().fullName"
+            />
+          }
         </span>
         <span class="d-meta">
           <span class="pos-badge pos-badge--{{ player().position.toLowerCase() }}">{{
@@ -181,6 +187,12 @@
               <span class="going-soon-badge" title="Expected to be picked very soon"
                 >⚠ Going Soon</span
               >
+            }
+            @if (showNews()) {
+              <app-player-news-button
+                [playerId]="player().playerId"
+                [playerName]="player().fullName"
+              />
             }
           </span>
           <span class="player-sub">

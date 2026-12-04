@@ -4,6 +4,7 @@ import { ZardButtonComponent } from "@/shared/components/button";
 import { NgIcon } from "@ng-icons/core";
 import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
 import { PlayerCardData, SleeperPlayerStats } from "../../../core/models";
+import { PlayerNewsButtonComponent } from "../player-news/player-news-button.component";
 
 interface StatChip {
   label: string;
@@ -23,7 +24,7 @@ export interface PlayerSeasonLine {
   templateUrl: "./player-card.component.html",
   styleUrl: "./player-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, ZardButtonComponent, NgIcon],
+  imports: [NgClass, ZardButtonComponent, NgIcon, PlayerNewsButtonComponent],
 })
 export class PlayerCardComponent {
   // ── Required ──────────────────────────────────────────────────────────────────
@@ -82,6 +83,9 @@ export class PlayerCardComponent {
   readonly effGrade = input<string | null>(null);
   /** WCS explanation text shown below the pills row. */
   readonly explanation = input<string | null>(null);
+
+  /** 📰 news badge + follow sheet (REQ-NEWS). On by default everywhere. */
+  readonly showNews = input<boolean>(true);
 
   // ── Star / bookmark ───────────────────────────────────────────────────────────
   readonly showStar = input<boolean>(false);

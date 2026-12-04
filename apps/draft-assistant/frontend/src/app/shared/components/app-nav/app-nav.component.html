@@ -164,5 +164,12 @@
         >{{ unreadLabel(alertsStore.unreadCount()) }}</z-sidebar-menu-badge
       >
     }
+    @if (link.path === "/news" && newsStore.unreadCount() > 0) {
+      <z-sidebar-menu-badge
+        class="rounded-full bg-primary px-1.5 text-[0.625rem] font-bold text-primary-foreground"
+        [attr.aria-label]="newsStore.unreadCount() + ' new articles'"
+        >{{ unreadLabel(newsStore.unreadCount()) }}</z-sidebar-menu-badge
+      >
+    }
   </li>
 </ng-template>

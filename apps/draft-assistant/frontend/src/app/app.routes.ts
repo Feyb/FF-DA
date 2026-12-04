@@ -31,6 +31,10 @@ export const routes: Routes = [
       import("./features/mock-draft/mock-draft.component").then((m) => m.MockDraftComponent),
   },
   {
+    path: "news",
+    loadComponent: () => import("./features/news/news.component").then((m) => m.NewsComponent),
+  },
+  {
     path: "waivers",
     loadComponent: () =>
       import("./features/waivers/waivers.component").then((m) => m.WaiversComponent),

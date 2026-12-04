@@ -2,7 +2,13 @@ import { MAIN_NAV_LINKS, NAV_LINKS, TOOLS_NAV_LINKS, navTitleForUrl } from "./na
 
 describe("nav-links.constant", () => {
   it("lists the core pages in the main sidebar group", () => {
-    expect(MAIN_NAV_LINKS.map((l) => l.label)).toEqual(["Home", "Team", "Players", "Draft"]);
+    expect(MAIN_NAV_LINKS.map((l) => l.label)).toEqual([
+      "Home",
+      "Team",
+      "Players",
+      "Draft",
+      "News",
+    ]);
   });
 
   it("puts every other route into the Tools group", () => {

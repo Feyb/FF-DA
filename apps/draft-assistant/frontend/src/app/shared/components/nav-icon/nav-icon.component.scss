@@ -162,6 +162,17 @@
   transform-box: fill-box;
 }
 
+// ── News: text lines "type" in ──────────────────────
+@keyframes nav-icon-news-type {
+  0% {
+    stroke-dasharray: 0 8;
+  }
+  60%,
+  100% {
+    stroke-dasharray: 8 0;
+  }
+}
+
 @keyframes nav-icon-plus-pulse {
   0%,
   100% {
@@ -244,6 +255,16 @@
     animation: nav-icon-plus-pulse 1.4s ease-in-out infinite;
   }
 
+  .nav-icon-news {
+    .news-line-1 {
+      animation: nav-icon-news-type 1.6s ease-in-out infinite;
+    }
+    .news-line-2 {
+      animation: nav-icon-news-type 1.6s ease-in-out infinite;
+      animation-delay: 0.25s;
+    }
+  }
+
   .nav-icon-players {
     .row-top {
       animation: nav-icon-row-swap-down 1.6s ease-in-out infinite;
@@ -267,7 +288,8 @@
   .nav-icon-team .figure,
   .nav-icon-players .row,
   .nav-icon-trade .trade-arrow,
-  .nav-icon-waivers .waivers-plus {
+  .nav-icon-waivers .waivers-plus,
+  .nav-icon-news .news-line {
     animation: none !important;
   }
   .nav-icon-home .nav-icon-smoke .puff {

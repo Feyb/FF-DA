@@ -16,6 +16,7 @@ import { ZardSidebarImports, ZardSidebarService } from "@/shared/components/side
 import { SleeperService } from "../../../core/adapters/sleeper/sleeper.service";
 import { League } from "../../../core/models";
 import { AppStore } from "../../../core/state/app.store";
+import { NewsStore } from "../../../core/state/news.store";
 import { PlayerAlertsStore } from "../../../core/state/player-alerts.store";
 import { MAIN_NAV_LINKS, NavLink, TOOLS_NAV_LINKS } from "../../nav-links.constant";
 import { openAiSettingsDialog } from "../ai-settings-dialog";
@@ -51,6 +52,7 @@ export class AppNavComponent {
   protected readonly sidebar = inject(ZardSidebarService);
   protected readonly appStore = inject(AppStore);
   protected readonly alertsStore = inject(PlayerAlertsStore);
+  protected readonly newsStore = inject(NewsStore);
 
   protected readonly mainLinks: NavLink[] = MAIN_NAV_LINKS;
   protected readonly toolsLinks: NavLink[] = TOOLS_NAV_LINKS;

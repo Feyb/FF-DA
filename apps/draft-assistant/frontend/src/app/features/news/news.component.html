@@ -1,0 +1,233 @@
+<section class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6">
+  <app-page-header
+    title="News"
+    subtitle="ESPN news and Sleeper trends for your rostered players, starred players and teams."
+  />
+
+  <!-- Toolbar -->
+  <div class="flex flex-wrap items-center gap-2">
+    <app-segmented-control [options]="scopeOptions" [(value)]="scope" ariaLabel="Feed scope" />
+    <button z-button zType="outline" zSize="sm" type="button" (click)="openFollowing()">
+      <ng-icon name="lucideSlidersHorizontal" data-icon="inline-start" />
+      Following
+      <span class="text-xs text-muted-foreground">{{ followSummary() }}</span>
+    </button>
+    <div class="ms-auto flex items-center gap-2 text-xs text-muted-foreground">
+      @if (news.gameDay()) {
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 font-semibold text-primary"
+          title="Game day: refreshing every 5 minutes"
+        >
+          <span class="relative flex size-2">
+            <span
+              class="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60"
+            ></span>
+            <span class="relative inline-flex size-2 rounded-full bg-primary"></span>
+          </span>
+          Game day · live
+        </span>
+      }
+      <span>{{ updatedLabel() }}</span>
+      <button
+        z-button
+        zType="ghost"
+        zSize="icon-sm"
+        type="button"
+        aria-label="Refresh news"
+        [disabled]="news.status() === 'loading'"
+        (click)="refresh()"
+      >
+        @if (news.status() === "loading") {
+          <z-spinner />
+        } @else {
+          <ng-icon name="lucideRefreshCw" />
+        }
+      </button>
+    </div>
+  </div>
+
+  @if (!appStore.user()) {
+    <div class="flex items-start gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3">
+      <ng-icon name="lucideInfo" class="mt-0.5 text-muted-foreground" />
+      <p class="text-sm text-muted-foreground">
+        Link your Sleeper account on Home to follow your rosters automatically. You can still follow
+        players and teams via <strong>Following</strong>.
+      </p>
+    </div>
+  }
+
+  <!-- AI summary -->
+  <section
+    class="flex flex-col gap-3 rounded-xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-4"
+    aria-label="AI news summary"
+  >
+    <div class="flex flex-wrap items-center gap-2">
+      <ng-icon name="lucideSparkles" class="text-primary" aria-hidden="true" />
+      <h2 class="text-sm font-semibold">What changed for my team</h2>
+      <div class="ms-auto flex gap-2">
+        @if (!aiSettings.isConfigured()) {
+          <button z-button zType="outline" zSize="sm" type="button" (click)="openAiSettings()">
+            Set up AI
+          </button>
+        } @else if (summary.status() === "streaming") {
+          <button z-button zType="outline" zSize="sm" type="button" (click)="summary.stop()">
+            Stop
+          </button>
+        } @else {
+          @if (summary.text()) {
+            <button z-button zType="ghost" zSize="sm" type="button" (click)="summary.clear()">
+              Clear
+            </button>
+          }
+          <button
+            z-button
+            zSize="sm"
+            type="button"
+            [disabled]="news.relevantItems().length === 0"
+            (click)="summary.summarize()"
+          >
+            {{ summary.text() ? "Summarize again" : "Summarize my news" }}
+          </button>
+        }
+      </div>
+    </div>
+    @if (!aiSettings.isConfigured()) {
+      <p class="text-xs text-muted-foreground">
+        Add your own Anthropic API key to get a summary of the last 7 days of news for the players
+        and teams you follow, with action items.
+      </p>
+    } @else if (summary.text()) {
+      <div class="text-sm leading-relaxed">
+        <app-ai-message-text
+          [text]="summary.text()"
+          [knownIds]="summaryIds()"
+          [positionById]="positionById()"
+          [streaming]="summary.status() === 'streaming'"
+          (playerSelected)="openPlayer($event)"
+        />
+      </div>
+    } @else if (summary.status() !== "error") {
+      <p class="text-xs text-muted-foreground">
+        A summary of the last 7 days of news for your {{ news.relevantItems().length }} followed
+        articles, with action items.
+      </p>
+    }
+    @if (summary.error(); as err) {
+      <p class="text-xs text-destructive">{{ err }}</p>
+    }
+  </section>
+
+  <!-- Trending -->
+  @if (trendingAdds().length > 0 || trendingDrops().length > 0) {
+    <section class="grid gap-3 sm:grid-cols-2" aria-label="Sleeper trending">
+      @for (
+        col of [
+          {
+            title: "Trending adds",
+            icon: "lucideTrendingUp",
+            rows: trendingAdds(),
+            tone: "text-emerald-600",
+          },
+          {
+            title: "Trending drops",
+            icon: "lucideTrendingDown",
+            rows: trendingDrops(),
+            tone: "text-red-600",
+          },
+        ];
+        track col.title
+      ) {
+        <div class="flex flex-col gap-1 rounded-xl border border-border bg-card p-3">
+          <h2
+            class="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+          >
+            <ng-icon [name]="col.icon" [class]="col.tone" aria-hidden="true" />
+            {{ col.title }} <span class="font-normal normal-case">· Sleeper, 24 h</span>
+          </h2>
+          <ul class="flex max-h-64 flex-col overflow-y-auto">
+            @for (row of col.rows; track row.id) {
+              <li>
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-muted/60"
+                  (click)="openPlayer(row.id)"
+                >
+                  @if (row.followed) {
+                    <ng-icon
+                      name="lucideStar"
+                      class="shrink-0 text-primary [--ng-icon__size:0.8rem]"
+                      aria-label="Followed"
+                    />
+                  }
+                  <span class="min-w-0 flex-1 truncate" [class.font-semibold]="row.followed">{{
+                    row.name
+                  }}</span>
+                  <span class="shrink-0 text-xs text-muted-foreground"
+                    >{{ row.position }} · {{ row.team ?? "FA" }}</span
+                  >
+                  <span
+                    class="w-12 shrink-0 text-right text-xs font-semibold tabular-nums"
+                    [class]="col.tone"
+                    >{{ formatCount(row.count) }}</span
+                  >
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Feed -->
+  <section class="flex flex-col gap-2" aria-label="News feed">
+    <div class="flex items-center justify-between gap-2">
+      <app-segmented-control
+        [options]="filterOptions"
+        [(value)]="filter"
+        ariaLabel="Filter news"
+        size="xs"
+      />
+      <span class="text-xs text-muted-foreground"
+        >{{ visibleItems().length }} articles · 7 days</span
+      >
+    </div>
+
+    @if (news.status() === "error" && news.items().length === 0) {
+      <app-error-state [message]="news.error()" (retry)="refresh()" />
+    } @else if (news.status() === "loading" && news.items().length === 0) {
+      <div class="flex items-center gap-2 py-8 text-sm text-muted-foreground">
+        <z-spinner /> Loading news…
+      </div>
+    } @else if (visibleItems().length === 0) {
+      <div
+        class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-10 text-center"
+      >
+        <ng-icon name="lucideNewspaper" class="text-muted-foreground [--ng-icon__size:1.5rem]" />
+        <p class="text-sm text-muted-foreground">
+          @if (scope() === "mine") {
+            No news for the players and teams you follow in the last 7 days.
+          } @else {
+            No news in the last 7 days.
+          }
+        </p>
+        @if (scope() === "mine") {
+          <button z-button zType="outline" zSize="sm" type="button" (click)="scope.set('all')">
+            Show all news
+          </button>
+        }
+      </div>
+    } @else {
+      @for (item of visibleItems(); track item.id) {
+        <app-news-card
+          [item]="item"
+          [now]="news.now()"
+          [isNew]="isNew(item.published)"
+          [followedPlayers]="follow.followedPlayerIds()"
+          [followedTeams]="follow.followedTeams()"
+          (playerClick)="openPlayer($event)"
+        />
+      }
+    }
+  </section>
+</section>

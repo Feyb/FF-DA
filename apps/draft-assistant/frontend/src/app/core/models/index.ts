@@ -241,6 +241,8 @@ export interface SleeperCatalogPlayer {
   injury_status?: string | null;
   college?: string | null;
   rookie_year?: number | null;
+  /** ESPN athlete id (used to match ESPN news to Sleeper players). */
+  espn_id?: string | number | null;
 }
 
 export interface TeamViewPlayer {
