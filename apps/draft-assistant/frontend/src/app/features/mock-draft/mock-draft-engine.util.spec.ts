@@ -1,0 +1,291 @@
+/// <reference types="jasmine" />
+
+import { SurvivalService } from "../../core/services/survival.service";
+import {
+  adpProximityWeight,
+  buildMarketPool,
+  chooseCpuPick,
+  countPositions,
+  countSlots,
+  cpuNeedFactor,
+  createRng,
+  defaultSettingsFromLeague,
+  gradeTeams,
+  isSnakeMode,
+  letterGrade,
+  marketKey,
+  mixSeed,
+  MockPick,
+  nextPickForSlot,
+  normalizeSettings,
+  roundForPick,
+  slotForPick,
+  starterTemplate,
+  undoLastUserPick,
+  unfilledStarterSlots,
+} from "./mock-draft-engine.util";
+import { buildMockPool, buildMockRow } from "./mock-draft.testing";
+
+const sigma = (m: number): number => new SurvivalService().estimateSigma(m);
+
+describe("mock-draft-engine.util", () => {
+  describe("createRng / mixSeed", () => {
+    it("is deterministic for the same seed and in [0,1)", () => {
+      const a = createRng(42);
+      const b = createRng(42);
+      for (let i = 0; i < 50; i++) {
+        const v = a();
+        expect(v).toBe(b());
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThan(1);
+      }
+    });
+
+    it("differs across seeds and pick numbers", () => {
+      expect(createRng(1)()).not.toBe(createRng(2)());
+      expect(mixSeed(7, 1)).not.toBe(mixSeed(7, 2));
+      expect(mixSeed(7, 3)).toBe(mixSeed(7, 3));
+    });
+  });
+
+  describe("settings", () => {
+    const defaults = defaultSettingsFromLeague(null);
+
+    it("defaults to 12 teams / 15 rounds / 1QB without a league", () => {
+      expect(defaults).toEqual({
+        teams: 12,
+        userSlot: null,
+        rounds: 15,
+        format: "1qb",
+        mode: "startup",
+        speed: "fast",
+      });
+    });
+
+    it("derives teams, rounds and superflex from the league", () => {
+      const s = defaultSettingsFromLeague({
+        total_rosters: 10,
+        roster_positions: ["QB", "RB", "WR", "SUPER_FLEX", "BN", "BN"],
+      });
+      expect(s.teams).toBe(10);
+      expect(s.rounds).toBe(6);
+      expect(s.format).toBe("sf");
+    });
+
+    it("clamps league teams into 8–14", () => {
+      expect(defaultSettingsFromLeague({ total_rosters: 20 }).teams).toBe(14);
+      expect(defaultSettingsFromLeague({ total_rosters: 4 }).teams).toBe(8);
+    });
+
+    it("normalizes invalid persisted values", () => {
+      const s = normalizeSettings(
+        {
+          teams: 99,
+          userSlot: 50,
+          rounds: -3,
+          format: "x" as never,
+          mode: "bad" as never,
+          speed: "warp" as never,
+        },
+        defaults,
+      );
+      expect(s.teams).toBe(14);
+      expect(s.userSlot).toBe(14);
+      expect(s.rounds).toBe(1);
+      expect(s.format).toBe("1qb");
+      expect(s.mode).toBe("startup");
+      expect(s.speed).toBe("fast");
+    });
+
+    it("keeps an explicit random slot and falls back to defaults for null input", () => {
+      expect(normalizeSettings({ userSlot: null }, { ...defaults, userSlot: 3 }).userSlot).toBe(
+        null,
+      );
+      expect(normalizeSettings(null, defaults)).toEqual(defaults);
+    });
+  });
+
+  describe("draft order", () => {
+    it("is snake except in rookie mode", () => {
+      expect(isSnakeMode("startup")).toBeTrue();
+      expect(isSnakeMode("redraft")).toBeTrue();
+      expect(isSnakeMode("rookie")).toBeFalse();
+    });
+
+    it("maps pick numbers to slots for snake and linear", () => {
+      expect([1, 4, 5, 8, 9].map((n) => slotForPick(n, 4, true))).toEqual([1, 4, 4, 1, 1]);
+      expect([1, 4, 5, 8].map((n) => slotForPick(n, 4, false))).toEqual([1, 4, 1, 4]);
+      expect(roundForPick(5, 4)).toBe(2);
+    });
+
+    it("finds a slot's next pick or null at the end", () => {
+      expect(nextPickForSlot(2, 1, 4, true, 12)).toBe(8);
+      expect(nextPickForSlot(2, 1, 4, false, 12)).toBe(5);
+      expect(nextPickForSlot(10, 1, 4, true, 12)).toBeNull();
+    });
+  });
+
+  describe("market pool", () => {
+    it("uses mode-specific market keys", () => {
+      const r = buildMockRow({ adpMean: 30, fpAdpRank: 20, ktcRank: 10, flockRookieRank: 2 });
+      expect(marketKey(r, "redraft")).toBe(30);
+      expect(marketKey(r, "startup")).toBe(20);
+      expect(marketKey(r, "rookie")).toBe(2);
+      const none = buildMockRow({
+        adpMean: null,
+        fpAdpRank: null,
+        ktcRank: null,
+        averageRank: null,
+      });
+      expect(marketKey(none, "startup")).toBeNull();
+    });
+
+    it("orders the pool and rewrites adpMean as 1-based market rank", () => {
+      const rows = [
+        buildMockRow({ playerId: "b", fpAdpRank: 5 }),
+        buildMockRow({ playerId: "a", fpAdpRank: 2 }),
+        buildMockRow({ playerId: "x", fpAdpRank: null, ktcRank: null, averageRank: null }),
+      ];
+      const pool = buildMarketPool(rows, "startup");
+      expect(pool.map((r) => [r.playerId, r.adpMean, r.adpStd])).toEqual([
+        ["a", 1, null],
+        ["b", 2, null],
+      ]);
+    });
+
+    it("keeps only rookies in rookie mode", () => {
+      const pool = buildMarketPool(buildMockPool(30), "rookie");
+      expect(pool.every((r) => r.rookie)).toBeTrue();
+      expect(pool.length).toBe(10);
+    });
+  });
+
+  describe("roster template and needs", () => {
+    it("uses default templates and the league's when format matches", () => {
+      expect(starterTemplate("1qb")).not.toContain("SUPER_FLEX");
+      expect(starterTemplate("sf")).toContain("SUPER_FLEX");
+      expect(starterTemplate("1qb", ["QB", "RB", "BN"])).toEqual(["QB", "RB"]);
+      expect(starterTemplate("sf", ["QB", "RB", "BN"])).toContain("SUPER_FLEX");
+    });
+
+    it("counts slots, positions and unfilled starters", () => {
+      const slots = countSlots(starterTemplate("1qb"));
+      expect(slots["WR"]).toBe(3);
+      const counts = countPositions(["QB", "WR", "X"]);
+      expect(counts).toEqual({ QB: 1, RB: 0, WR: 1, TE: 0 });
+      expect(unfilledStarterSlots(counts, slots)).toBe(5);
+    });
+
+    it("boosts empty starters and suppresses a second QB in 1QB", () => {
+      const slots = countSlots(starterTemplate("1qb"));
+      const empty = countPositions([]);
+      const oneQb = countPositions(["QB"]);
+      expect(cpuNeedFactor("RB", empty, slots, "1qb", 15)).toBeGreaterThan(1);
+      expect(cpuNeedFactor("QB", oneQb, slots, "1qb", 15)).toBeLessThan(0.2);
+      expect(cpuNeedFactor("QB", oneQb, countSlots(starterTemplate("sf")), "sf", 15)).toBe(1.25);
+    });
+
+    it("forces starters when remaining picks equal unfilled slots", () => {
+      const slots = countSlots(["QB", "RB"]);
+      const counts = countPositions(["RB"]);
+      expect(cpuNeedFactor("RB", counts, slots, "1qb", 1)).toBeLessThan(0.05);
+      expect(cpuNeedFactor("QB", counts, slots, "1qb", 1)).toBeGreaterThan(1);
+    });
+  });
+
+  describe("chooseCpuPick", () => {
+    it("weights by ADP proximity", () => {
+      expect(adpProximityWeight(3, 5, 2)).toBe(1);
+      expect(adpProximityWeight(5, 5, 2)).toBe(1);
+      expect(adpProximityWeight(9, 5, 2)).toBeLessThan(adpProximityWeight(7, 5, 2));
+    });
+
+    it("is deterministic with a seeded rng and picks near ADP", () => {
+      const pool = buildMarketPool(buildMockPool(40), "startup");
+      const ctx = {
+        pickNo: 1,
+        counts: countPositions([]),
+        slots: countSlots(starterTemplate("1qb")),
+        format: "1qb" as const,
+        picksLeftIncludingThis: 15,
+        sigmaFn: sigma,
+      };
+      const a = chooseCpuPick(pool, ctx, createRng(mixSeed(9, 1)));
+      const b = chooseCpuPick(pool, ctx, createRng(mixSeed(9, 1)));
+      expect(a).toBe(b);
+      const picked = pool.findIndex((r) => r.playerId === a);
+      expect(picked).toBeLessThan(5);
+    });
+
+    it("avoids a second QB in 1QB", () => {
+      const qbs = [1, 2, 3].map((i) =>
+        buildMockRow({ playerId: `qb${i}`, position: "QB", adpMean: i }),
+      );
+      const wr = buildMockRow({ playerId: "wr", position: "WR", adpMean: 4 });
+      const ctx = {
+        pickNo: 4,
+        counts: countPositions(["QB"]),
+        slots: countSlots(starterTemplate("1qb")),
+        format: "1qb" as const,
+        picksLeftIncludingThis: 12,
+        sigmaFn: sigma,
+      };
+      let wrCount = 0;
+      for (let s = 0; s < 50; s++) {
+        if (chooseCpuPick([...qbs, wr], ctx, createRng(s)) === "wr") wrCount++;
+      }
+      expect(wrCount).toBeGreaterThan(30);
+    });
+
+    it("returns null when no players remain", () => {
+      expect(
+        chooseCpuPick(
+          [],
+          {
+            pickNo: 1,
+            counts: countPositions([]),
+            slots: {},
+            format: "1qb",
+            picksLeftIncludingThis: 1,
+            sigmaFn: sigma,
+          },
+          createRng(1),
+        ),
+      ).toBeNull();
+    });
+  });
+
+  describe("undoLastUserPick", () => {
+    const pick = (pickNo: number, isUser: boolean): MockPick => ({
+      pickNo,
+      round: 1,
+      slot: 1,
+      playerId: `p${pickNo}`,
+      isUser,
+    });
+
+    it("drops the last user pick and everything after it", () => {
+      const picks = [pick(1, false), pick(2, true), pick(3, false), pick(4, true), pick(5, false)];
+      expect(undoLastUserPick(picks).map((p) => p.pickNo)).toEqual([1, 2, 3]);
+    });
+
+    it("is a no-op without user picks", () => {
+      expect(undoLastUserPick([pick(1, false)]).length).toBe(1);
+    });
+  });
+
+  describe("grades", () => {
+    it("maps ratios to letters", () => {
+      expect(letterGrade(1.2)).toBe("A+");
+      expect(letterGrade(1.0)).toBe("B");
+      expect(letterGrade(0.5)).toBe("D");
+    });
+
+    it("grades teams against the league average", () => {
+      const g = gradeTeams([120, 100, 80]);
+      expect(g.map((t) => t.grade)).toEqual(["A+", "B", "D"]);
+      expect(g[1].ratio).toBeCloseTo(1);
+      expect(gradeTeams([0, 0])[0].grade).toBe("B");
+    });
+  });
+});

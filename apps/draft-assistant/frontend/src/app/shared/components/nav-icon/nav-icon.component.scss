@@ -141,7 +141,26 @@
 // Supports both <app-nav> (.nav-item) and
 // <app-bottom-nav> (.bottom-nav-item).
 // ─────────────────────────────────────────────────────
+// ── Mock: draft-clock hand sweeps ───────────────────
+.nav-icon-mock .mock-hand {
+  transform-box: view-box;
+  transform-origin: 12px 13.5px;
+}
+
+@keyframes nav-icon-mock-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @mixin animate-icons {
+  .nav-icon-mock .mock-hand {
+    animation: nav-icon-mock-sweep 1.6s linear infinite;
+  }
+
   .nav-icon-football .football-laces {
     animation: nav-icon-football-laces-scroll 1.1s ease-in-out infinite;
   }
@@ -196,6 +215,7 @@
 // ── Reduced motion: kill all animations ──────────────
 @media (prefers-reduced-motion: reduce) {
   .nav-icon-football .football-laces,
+  .nav-icon-mock .mock-hand,
   .nav-icon-home .nav-icon-smoke .puff,
   .nav-icon-team .figure,
   .nav-icon-players .row {

@@ -1,0 +1,24 @@
+<div class="board-outer">
+  <div class="board" [style.grid-template-columns]="columns()">
+    <div class="corner"></div>
+    @for (team of teams(); track team.slot) {
+      <div class="head" [class.head-mine]="team.isUser">{{ team.name }}</div>
+    }
+    @for (round of grid(); track $index; let r = $index) {
+      <div class="round-label">R{{ r + 1 }}</div>
+      @for (pick of round; track $index) {
+        @let player = row(pick);
+        <div
+          class="cell {{ posClass(pick) }}"
+          [class.cell-mine]="teams()[$index]?.isUser"
+          [class.cell-empty]="!pick"
+        >
+          @if (pick && player) {
+            <span class="cell-name">{{ player.fullName }}</span>
+            <span class="cell-label">{{ player.position }} · {{ pick.pickNo }}</span>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>
