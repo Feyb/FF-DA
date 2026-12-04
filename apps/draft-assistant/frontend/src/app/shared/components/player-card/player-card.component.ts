@@ -69,10 +69,16 @@ export class PlayerCardComponent {
    */
   readonly dense = input<boolean>(false);
 
+  // ── Compare toggle (REQ-PC-01) ────────────────────────────────────────────────
+  readonly showCompare = input<boolean>(false);
+  readonly compared = input<boolean>(false);
+
   /** When true, the whole card acts as a button and emits cardClick on click / Enter / Space. */
   readonly clickable = input<boolean>(false);
 
   readonly starToggle = output<string>();
+  /** Emits the player's Sleeper ID when the Compare toggle is clicked. */
+  readonly compareToggle = output<string>();
   /** Emits the player's Sleeper ID when the card is clicked (only when clickable=true). */
   readonly cardClick = output<string>();
 
@@ -222,6 +228,11 @@ export class PlayerCardComponent {
   protected onStarClick(event: Event): void {
     event.stopPropagation();
     this.starToggle.emit(this.player().playerId);
+  }
+
+  protected onCompareClick(event: Event): void {
+    event.stopPropagation();
+    this.compareToggle.emit(this.player().playerId);
   }
 
   protected onCardClick(): void {

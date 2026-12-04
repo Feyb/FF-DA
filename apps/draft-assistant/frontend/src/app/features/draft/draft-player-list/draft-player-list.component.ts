@@ -21,6 +21,8 @@ import { resolveTier } from "../../../core/utils/tier-resolution.util";
 import { SleeperStatsService } from "../../../core/adapters/sleeper/sleeper-stats.service";
 import { AppStore } from "../../../core/state/app.store";
 import { PlayerCardComponent } from "../../../shared/components/player-card";
+import { CompareStore } from "../../compare/compare.store";
+import { toCompareSnapshot } from "../../compare/compare.util";
 
 @Component({
   selector: "app-draft-player-list",
@@ -41,6 +43,7 @@ export class DraftPlayerListComponent {
   protected readonly store = inject(DraftStore);
   private readonly appStore = inject(AppStore);
   private readonly statsService = inject(SleeperStatsService);
+  protected readonly compareStore = inject(CompareStore);
   protected static readonly MAX_VISIBLE_PLAYERS = 120;
 
   private readonly seasonYear = computed(() => {
@@ -149,6 +152,11 @@ export class DraftPlayerListComponent {
   protected tierDividerLabel(row: DraftPlayerRow): string {
     const tier = this.rowResolvedTier(row);
     return tier === null ? "Un-tiered" : `Tier ${tier}`;
+  }
+
+  protected toggleCompare(row: DraftPlayerRow): void {
+    const effScore = this.store.effScoreByPlayer().get(row.playerId) ?? null;
+    this.compareStore.toggle(toCompareSnapshot(row, { effScore }));
   }
 
   protected toggleStar(playerId: string): void {

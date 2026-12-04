@@ -1,12 +1,17 @@
 // ── Dense player list grid ────────────────────────────────────────────────────
 // Shared by PlayerCardComponent [dense] rows and the list header rows on the
 // Players and Draft pages, so columns line up across encapsulation boundaries.
-// Columns: player | WCS | rank | pos rank | tier | ADP Δ | star
+// Columns: player | WCS | rank | pos rank | tier | ADP Δ | actions (star / compare)
+// Lists that show two actions per row set `--dense-actions-width: 3rem` on the
+// `.player-dense-list` container (custom properties inherit into PlayerCard).
 // ──────────────────────────────────────────────────────────────────────────────
 
 .player-dense-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 2.25rem 2.75rem 3rem 2rem 2.25rem 1.5rem;
+  grid-template-columns: minmax(0, 1fr) 2.25rem 2.75rem 3rem 2rem 2.25rem var(
+      --dense-actions-width,
+      1.5rem
+    );
   column-gap: 0.5rem;
   align-items: center;
 }
@@ -33,7 +38,7 @@
 
 @container (max-width: 460px) {
   .player-dense-cols {
-    grid-template-columns: minmax(0, 1fr) 2.25rem 2.5rem 2.75rem 1.5rem;
+    grid-template-columns: minmax(0, 1fr) 2.25rem 2.5rem 2.75rem var(--dense-actions-width, 1.5rem);
   }
 
   .player-dense-cols > :nth-child(5),

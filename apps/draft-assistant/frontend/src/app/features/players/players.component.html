@@ -158,6 +158,9 @@
             [isRookie]="player.rookie"
             [injuryStatus]="player.injuryStatus ?? null"
             [adpDelta]="player.adpDelta ?? null"
+            [showCompare]="true"
+            [compared]="compareStore.selectedIds().has(player.playerId)"
+            (compareToggle)="toggleCompare(player)"
           />
 
           @if (isExpanded(player.playerId)) {
@@ -181,4 +184,6 @@
       </div>
     }
   }
+
+  <app-compare-bar [snapshotFor]="compareSnapshotFor" />
 </section>

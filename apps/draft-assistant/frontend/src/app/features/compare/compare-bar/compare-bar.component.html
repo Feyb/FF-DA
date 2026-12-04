@@ -1,0 +1,10 @@
+@if (store.canCompare()) {
+  <div class="compare-bar" role="region" aria-label="Player comparison selection">
+    <span class="compare-bar__names" [title]="names()">{{ names() }}</span>
+    <button type="button" matButton="text" (click)="store.clear()">Clear</button>
+    <button type="button" matButton="filled" (click)="open()">
+      <mat-icon>compare_arrows</mat-icon>
+      Compare ({{ store.count() }})
+    </button>
+  </div>
+}

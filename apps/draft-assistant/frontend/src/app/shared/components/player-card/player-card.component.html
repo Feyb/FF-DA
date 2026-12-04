@@ -95,6 +95,20 @@
       adpDeltaLabel() || "—"
     }}</span>
     <span class="d-actions">
+      @if (showCompare()) {
+        <button
+          type="button"
+          class="d-compare"
+          [class.d-compare--active]="compared()"
+          (click)="onCompareClick($event)"
+          (keydown)="$event.stopPropagation()"
+          [attr.aria-pressed]="compared()"
+          [attr.aria-label]="compared() ? 'Remove from comparison' : 'Add to comparison'"
+          [title]="compared() ? 'Remove from comparison' : 'Add to comparison'"
+        >
+          <mat-icon>{{ compared() ? "check_box" : "compare_arrows" }}</mat-icon>
+        </button>
+      }
       @if (showStar() && !isDrafted()) {
         <button
           type="button"
@@ -189,6 +203,20 @@
         <div class="card-actions">
           @if (!isDrafted() && availabilityRisk() === "at-risk") {
             <span class="availability-badge at-risk">At Risk</span>
+          }
+          @if (showCompare()) {
+            <button
+              type="button"
+              mat-icon-button
+              class="compare-btn"
+              [class.compare-btn--active]="compared()"
+              (click)="onCompareClick($event)"
+              (keydown)="$event.stopPropagation()"
+              [attr.aria-pressed]="compared()"
+              [attr.aria-label]="compared() ? 'Remove from comparison' : 'Add to comparison'"
+            >
+              <mat-icon>{{ compared() ? "check_box" : "compare_arrows" }}</mat-icon>
+            </button>
           }
           @if (showStar() && !isDrafted()) {
             <button

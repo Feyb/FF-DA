@@ -26,6 +26,9 @@ import { PlayerDetailGridItem } from "../../shared/components/player-details-gri
 import { SleeperStatsService } from "../../core/adapters/sleeper/sleeper-stats.service";
 import { AppStore } from "../../core/state/app.store";
 import { PlayerCardComponent } from "../../shared/components/player-card";
+import { CompareBarComponent } from "../compare/compare-bar/compare-bar.component";
+import { CompareStore } from "../compare/compare.store";
+import { ComparePlayerSnapshot, toCompareSnapshot } from "../compare/compare.util";
 
 interface PlayersStoreView {
   selectedPositions: () => PositionFilter[];
@@ -69,12 +72,24 @@ interface PlayersStoreView {
     LoadingStateComponent,
     ErrorStateComponent,
     PlayerCardComponent,
+    CompareBarComponent,
   ],
 })
 export class PlayersComponent {
   protected readonly store = inject(PlayersStore) as PlayersStoreView;
   private readonly appStore = inject(AppStore);
   private readonly statsService = inject(SleeperStatsService);
+  protected readonly compareStore = inject(CompareStore);
+
+  /** Fresh page data for the Compare view (REQ-PC-02). */
+  protected readonly compareSnapshotFor = (playerId: string): ComparePlayerSnapshot | null => {
+    const row = this.store.displayedRows().find((r) => r.playerId === playerId);
+    return row ? toCompareSnapshot(row) : null;
+  };
+
+  protected toggleCompare(player: PlayerRow): void {
+    this.compareStore.toggle(toCompareSnapshot(player));
+  }
 
   protected readonly tierSources: Array<{ value: TierSource; label: string }> = [
     { value: "flock", label: "Flock" },

@@ -19,6 +19,8 @@
 }
 
 .players-list {
+  // Two row actions (compare + star) — widens the shared dense actions column.
+  --dense-actions-width: 3rem;
   max-height: 42rem;
   overflow-y: auto;
   overscroll-behavior: contain;

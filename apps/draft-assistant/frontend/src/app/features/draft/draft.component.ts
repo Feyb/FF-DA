@@ -25,6 +25,8 @@ import { DraftPlayerListComponent } from "./draft-player-list/draft-player-list.
 import { DraftTierAlertsComponent } from "./draft-tier-alerts/draft-tier-alerts.component";
 import { DraftSidebarComponent } from "./draft-sidebar/draft-sidebar.component";
 import { PlayerDetailDrawerComponent } from "./player-detail-drawer/player-detail-drawer.component";
+import { CompareBarComponent } from "../compare/compare-bar/compare-bar.component";
+import { ComparePlayerSnapshot, toCompareSnapshot } from "../compare/compare.util";
 import { getSleeperDraftTypeLabel } from "../../core/adapters/sleeper/sleeper-draft.util";
 import { AiSettingsStore } from "../../core/services/ai/ai-settings.store";
 import { AiAssistantStore } from "./ai-assistant/ai-assistant.store";
@@ -53,10 +55,20 @@ import { draftTeamsCount } from "./draft-report/draft-report-input.util";
     DraftTierAlertsComponent,
     DraftSidebarComponent,
     PlayerDetailDrawerComponent,
+    CompareBarComponent,
   ],
 })
 export class DraftComponent {
   protected readonly store = inject(DraftStore);
+
+  /** Fresh draft data (incl. WCS + EffScore) for the Compare view (REQ-PC-02). */
+  protected readonly compareSnapshotFor = (playerId: string): ComparePlayerSnapshot | null => {
+    const row = this.store.enrichedRows().find((r) => r.playerId === playerId);
+    if (!row) return null;
+    return toCompareSnapshot(row, {
+      effScore: this.store.effScoreByPlayer().get(playerId) ?? null,
+    });
+  };
   protected readonly appStore = inject(AppStore);
   protected readonly aiSettings = inject(AiSettingsStore);
   protected readonly aiStore = inject(AiAssistantStore);

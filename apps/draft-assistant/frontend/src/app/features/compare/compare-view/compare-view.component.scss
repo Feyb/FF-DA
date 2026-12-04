@@ -1,0 +1,147 @@
+:host {
+  display: block;
+}
+
+.compare-view {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+  padding: 0.75rem 0.75rem 1rem;
+  box-sizing: border-box;
+}
+
+.compare-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-bottom: 0.5rem;
+}
+
+.compare-title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.compare-empty,
+.compare-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  color: var(--text-faint);
+}
+
+.compare-scroll {
+  overflow: auto;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+}
+
+.compare-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 0.8125rem;
+
+  th,
+  td {
+    padding: 0.375rem 0.5rem;
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  td {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  td.best {
+    background: var(--success-bold-bg);
+    color: var(--success-strong);
+    font-weight: 700;
+  }
+}
+
+// Sticky first column (row labels) so they stay visible on horizontal scroll.
+.row-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left !important;
+  font-weight: 600;
+  color: var(--text-faint);
+  background: var(--surface-container-lowest);
+  min-width: 7.5rem;
+  box-shadow: 1px 0 0 var(--border-subtle);
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-container-lowest);
+}
+
+thead .corner {
+  z-index: 2;
+}
+
+.player-col {
+  min-width: 7.5rem;
+}
+
+.player-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding-top: 0.25rem;
+}
+
+.avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  object-fit: cover;
+  background: var(--border-subtle);
+}
+
+.player-name {
+  font-weight: 700;
+  color: var(--text-heading);
+  white-space: normal;
+  max-width: 9rem;
+  line-height: 1.2;
+}
+
+.remove-btn {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.5rem;
+  transform: scale(0.75);
+}
+
+.group-row {
+  th,
+  td {
+    background: var(--surface-container-low);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
