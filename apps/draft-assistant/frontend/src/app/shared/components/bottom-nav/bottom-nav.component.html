@@ -1,14 +1,21 @@
 <nav class="bottom-nav" role="navigation" aria-label="Main navigation">
   <!-- League strip -->
   <div class="bottom-nav-settings">
-    <div class="bottom-nav-league">
+    <button
+      type="button"
+      class="bottom-nav-league"
+      [matMenuTriggerFor]="leagueMenu"
+      (menuOpened)="loadLeagues()"
+      aria-label="Switch league"
+    >
       @if (appStore.selectedLeague(); as league) {
         <mat-icon class="bottom-nav-league-icon">check_circle</mat-icon>
         <span class="bottom-nav-league-name">{{ league.name }}</span>
       } @else {
         <span class="bottom-nav-league-empty">No league selected</span>
       }
-    </div>
+      <mat-icon class="bottom-nav-league-caret">unfold_more</mat-icon>
+    </button>
     <div class="bottom-nav-controls">
       <app-dark-mode-toggle />
     </div>
@@ -90,4 +97,39 @@
       </mat-radio-button>
     }
   </mat-radio-group>
+</mat-menu>
+
+<mat-menu #leagueMenu="matMenu" class="bottom-nav-more-menu" yPosition="above">
+  @if (leaguesLoading()) {
+    <div class="league-menu-status">Loading leagues…</div>
+  } @else if (leagues().length) {
+    @for (league of leagues(); track league.league_id) {
+      <button
+        mat-menu-item
+        type="button"
+        class="more-item"
+        [class.more-item--active]="league.league_id === appStore.selectedLeague()?.league_id"
+        [attr.aria-current]="
+          league.league_id === appStore.selectedLeague()?.league_id ? 'true' : null
+        "
+        (click)="selectLeague(league)"
+      >
+        <mat-icon>{{
+          league.league_id === appStore.selectedLeague()?.league_id
+            ? "radio_button_checked"
+            : "radio_button_unchecked"
+        }}</mat-icon>
+        <span>{{ league.name }}</span>
+      </button>
+    }
+  } @else {
+    <div class="league-menu-status">
+      {{ leaguesError() ?? "Load your leagues by username on Home." }}
+    </div>
+  }
+  <mat-divider />
+  <a mat-menu-item class="more-item" routerLink="/home">
+    <mat-icon>manage_search</mat-icon>
+    <span>Manage leagues</span>
+  </a>
 </mat-menu>

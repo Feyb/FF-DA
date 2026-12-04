@@ -28,6 +28,28 @@
   min-width: 0;
   flex: 1;
   overflow: hidden;
+  padding: 0.25rem 0.375rem;
+  margin-left: -0.375rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+  }
+}
+
+.bottom-nav-league-caret {
+  font-size: 1rem;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
 }
 
 .bottom-nav-league-icon {
@@ -198,4 +220,10 @@ html.dark {
   display: flex;
   flex-direction: column;
   padding: 0.25rem 0.5rem;
+}
+
+.league-menu-status {
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
 }

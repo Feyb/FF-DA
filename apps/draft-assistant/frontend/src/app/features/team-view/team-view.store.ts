@@ -17,6 +17,7 @@ import {
   NflDefenseStatsAsset,
   NflState,
   SleeperCatalogPlayer,
+  SleeperTradedPick,
   TeamViewPlayer,
   TeamViewRating,
   TeamViewRosterOption,
@@ -28,6 +29,7 @@ import {
   StartSitScoreSource,
 } from "../../core/services/lineup-suggestion.service";
 import { StartSitPlan } from "../../core/utils/start-sit.util";
+import { futurePicksForRoster } from "../../core/utils/pick-ownership.util";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { AppStore } from "../../core/state/app.store";
 import { toErrorMessage } from "../../core/utils/error.util";
@@ -105,6 +107,7 @@ export const TeamViewStore = signalStore(
       let selectedRosterCache: LeagueRoster | null = null;
       let weekRequestId = 0;
       let nflSeasonCache = "";
+      let tradedPicksCache: SleeperTradedPick[] = [];
 
       const sortByValueDesc = (players: TeamViewPlayer[]): TeamViewPlayer[] =>
         [...players].sort((a, b) => {
@@ -273,8 +276,22 @@ export const TeamViewStore = signalStore(
         );
 
         const numericSeason = Number(seasonCache);
+        const league = appStore.selectedLeague();
+        const leagueType = Number(league?.settings?.["type"]);
+        // Sleeper's rosters endpoint carries no picks; rebuild ownership from traded_picks
+        // for keeper/dynasty leagues (redraft leagues have no future picks).
+        const rosterPicks = selectedRoster.picks?.length
+          ? selectedRoster.picks
+          : league && (leagueType === 1 || leagueType === 2)
+            ? futurePicksForRoster(
+                league,
+                rostersCache.map((r) => r.roster_id),
+                tradedPicksCache,
+                selectedRoster.roster_id,
+              )
+            : [];
         const futurePicks = sortFuturePicks(
-          (selectedRoster.picks ?? []).filter((pick) => Number(pick.season) >= numericSeason),
+          rosterPicks.filter((pick) => Number(pick.season) >= numericSeason),
         );
 
         const allTeamPlayers = [...starters, ...bench, ...taxi, ...ir];
@@ -305,6 +322,7 @@ export const TeamViewStore = signalStore(
 
       const resetForNoLeague = (): void => {
         rostersCache = [];
+        tradedPicksCache = [];
         usersByIdCache = {};
         playersByIdCache = {};
         seasonCache = "";
@@ -483,19 +501,24 @@ export const TeamViewStore = signalStore(
           const isSuperflex = (appStore.selectedLeague()?.roster_positions ?? []).includes(
             "SUPER_FLEX",
           );
-          const [rosters, users, playersById, ktcPlayers, normalizedPlayers] = await Promise.all([
-            firstValueFrom(sleeperService.getLeagueRosters(leagueId)),
-            firstValueFrom(sleeperService.getLeagueUsers(leagueId)),
-            firstValueFrom(sleeperService.getAllPlayers()),
-            firstValueFrom(ratingService.fetchPlayers(isSuperflex)),
-            playerNormalizationService.buildPlayerRows({
-              format: { isSuperflex, isRookie: false },
-              season: Number(season),
-              sources: ["ktc", "flock", "fpAdp"],
-            }),
-          ]);
+          const [rosters, users, playersById, ktcPlayers, normalizedPlayers, tradedPicks] =
+            await Promise.all([
+              firstValueFrom(sleeperService.getLeagueRosters(leagueId)),
+              firstValueFrom(sleeperService.getLeagueUsers(leagueId)),
+              firstValueFrom(sleeperService.getAllPlayers()),
+              firstValueFrom(ratingService.fetchPlayers(isSuperflex)),
+              playerNormalizationService.buildPlayerRows({
+                format: { isSuperflex, isRookie: false },
+                season: Number(season),
+                sources: ["ktc", "flock", "fpAdp"],
+              }),
+              firstValueFrom(sleeperService.getLeagueTradedPicks(leagueId)).catch(
+                (): SleeperTradedPick[] => [],
+              ),
+            ]);
 
           rostersCache = rosters;
+          tradedPicksCache = tradedPicks;
           usersByIdCache = toMapById(users, "user_id");
           playersByIdCache = playersById;
           ktcLookupCache = ratingService.buildNameLookup(ktcPlayers);
