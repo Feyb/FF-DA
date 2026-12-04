@@ -20,15 +20,15 @@
     z-button
     zType="outline"
     zSize="sm"
-    class="draft-field"
+    class="draft-field justify-start font-normal"
     z-dropdown
     [zDropdownMenu]="draftMenu"
     [attr.aria-label]="activeSourceMode() === 'direct' ? 'Saved drafts' : 'Draft'"
   >
-    <span class="draft-field-label">{{
+    <span class="text-xs text-muted-foreground">{{
       activeSourceMode() === "direct" ? "Saved drafts" : "Draft"
     }}</span>
-    <span class="draft-field-value">{{ selectedDraftTitle() }}</span>
+    <span class="min-w-0 flex-1 truncate text-left">{{ selectedDraftTitle() }}</span>
     <ng-icon name="lucideChevronDown" data-icon="inline-end" />
   </button>
 
@@ -37,7 +37,8 @@
       <z-dropdown-menu-label>League Drafts</z-dropdown-menu-label>
       @for (option of leagueDraftOptions(); track draftOptionTrackBy(option)) {
         <z-dropdown-menu-item
-          [class.draft-option--selected]="option.draftId === store.selectedDraftId()"
+          class="data-selected:bg-primary/10"
+          [attr.data-selected]="option.draftId === store.selectedDraftId() ? '' : null"
           (click)="onDraftChange(option.draftId)"
         >
           <div class="draft-option-content">
@@ -62,7 +63,8 @@
       <z-dropdown-menu-label>Saved Direct URLs</z-dropdown-menu-label>
       @for (option of savedDirectUrlOptions(); track draftOptionTrackBy(option)) {
         <z-dropdown-menu-item
-          [class.draft-option--selected]="option.draftId === store.selectedDraftId()"
+          class="data-selected:bg-primary/10"
+          [attr.data-selected]="option.draftId === store.selectedDraftId() ? '' : null"
           (click)="onDraftChange(option.draftId)"
         >
           <div class="draft-option-content draft-option-content-direct">
@@ -110,8 +112,10 @@
     Rookies
   </button>
 
-  <label class="app-field dense-field dense-field--select">
-    <span class="app-field-label">Mode</span>
+  <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+    <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+      >Mode</span
+    >
     <select
       z-native-select
       [ngModel]="store.draftMode()"
@@ -123,8 +127,10 @@
     </select>
   </label>
 
-  <label class="app-field dense-field dense-field--select">
-    <span class="app-field-label">Sort</span>
+  <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+    <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+      >Sort</span
+    >
     <select
       z-native-select
       [ngModel]="store.sortSource()"
@@ -136,8 +142,10 @@
     </select>
   </label>
 
-  <label class="app-field dense-field dense-field--select">
-    <span class="app-field-label">Tiers</span>
+  <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+    <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+      >Tiers</span
+    >
     <select
       z-native-select
       [ngModel]="store.tierSource()"
@@ -149,8 +157,10 @@
     </select>
   </label>
 
-  <label class="app-field dense-field dense-field--select">
-    <span class="app-field-label">Rank by</span>
+  <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+    <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+      >Rank by</span
+    >
     <select
       z-native-select
       [ngModel]="store.valueSource()"

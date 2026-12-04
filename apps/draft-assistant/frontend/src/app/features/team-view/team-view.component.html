@@ -19,8 +19,8 @@
 
     @if (store.availableRosters().length > 0 && (!store.selectedRosterId() || store.rating())) {
       <div class="roster-picker">
-        <label class="app-field roster-select">
-          <span class="app-field-label">Roster</span>
+        <label class="inline-flex min-w-0 flex-col gap-1 roster-select">
+          <span class="text-xs leading-none font-medium text-muted-foreground">Roster</span>
           <select z-native-select (change)="onRosterSelect($event)">
             @if (!store.selectedRosterId()) {
               <option value="" disabled selected>Select a roster</option>

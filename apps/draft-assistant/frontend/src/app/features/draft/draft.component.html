@@ -141,9 +141,9 @@
       zSide="bottom"
       zHeight="80vh"
       [zClosable]="false"
-      class="ai-assistant-sheet"
+      (zAfterClose)="aiSheetRendered.set(false)"
     >
-      @if (aiSheetOpen()) {
+      @if (aiSheetRendered()) {
         <app-ai-assistant-sheet />
       }
     </z-sheet>
@@ -154,9 +154,12 @@
     [zClosable]="false"
     class="h-dvh max-h-dvh w-screen max-w-none gap-0 overflow-hidden rounded-none p-0 ring-0 sm:max-w-none"
     zWidth="100vw"
+    (zAfterClose)="draftReportRendered.set(false)"
   >
-    @defer (when draftReportOpen()) {
-      <app-draft-report />
+    @if (draftReportRendered()) {
+      @defer {
+        <app-draft-report />
+      }
     }
   </z-dialog>
 </section>

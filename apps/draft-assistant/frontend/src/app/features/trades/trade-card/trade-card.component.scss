@@ -70,7 +70,7 @@
 }
 
 .reasons {
-  @apply m-0 pl-5 text-sm text-slate-600 flex flex-col gap-0.5;
+  @apply m-0 list-disc pl-5 text-sm text-slate-600 flex flex-col gap-0.5;
 }
 
 :host-context(html.dark) .reasons {

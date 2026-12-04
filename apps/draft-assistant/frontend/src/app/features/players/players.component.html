@@ -64,9 +64,16 @@
       Free agents
     </button>
 
-    <label class="app-field dense-field dense-field--select">
-      <span class="app-field-label">Sort</span>
-      <select z-native-select [ngModel]="store.sortBy()" (ngModelChange)="store.setSortBy($event)">
+    <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+      <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+        >Sort</span
+      >
+      <select
+        z-native-select
+        class="w-auto min-w-30"
+        [ngModel]="store.sortBy()"
+        (ngModelChange)="store.setSortBy($event)"
+      >
         <option value="weightedComposite">WCS</option>
         <option value="ppg">PPG {{ statsSeason() }}</option>
         <option value="seasonPoints">Points {{ statsSeason() }}</option>
@@ -91,8 +98,10 @@
       <ng-icon [name]="store.sortDirection() === 'asc' ? 'lucideArrowUp' : 'lucideArrowDown'" />
     </button>
 
-    <label class="app-field dense-field dense-field--select">
-      <span class="app-field-label">Tiers</span>
+    <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+      <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+        >Tiers</span
+      >
       <select
         z-native-select
         [ngModel]="store.tierSource()"
@@ -104,8 +113,10 @@
       </select>
     </label>
 
-    <label class="app-field dense-field dense-field--select">
-      <span class="app-field-label">Rank by</span>
+    <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+      <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+        >Rank by</span
+      >
       <select
         z-native-select
         [ngModel]="store.valueSource()"

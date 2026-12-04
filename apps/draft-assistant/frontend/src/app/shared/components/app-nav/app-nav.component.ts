@@ -31,7 +31,6 @@ import { sortLeaguesForSwitcher } from "./league-switcher.util";
 @Component({
   selector: "app-nav",
   templateUrl: "./app-nav.component.html",
-  styleUrl: "./app-nav.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   imports: [

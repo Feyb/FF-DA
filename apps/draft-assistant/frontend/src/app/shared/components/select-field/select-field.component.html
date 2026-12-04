@@ -1,5 +1,5 @@
-<label class="app-field">
-  <span class="app-field-label">{{ label() }}</span>
+<label class="inline-flex min-w-0 flex-col gap-1">
+  <span class="text-xs leading-none font-medium text-muted-foreground">{{ label() }}</span>
   <select z-native-select [ngModel]="value()" (ngModelChange)="value.set($event)">
     @for (opt of options(); track opt.value) {
       <option [ngValue]="opt.value">{{ opt.label }}</option>

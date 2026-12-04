@@ -37,10 +37,13 @@
         </z-input-group-addon>
       </z-input-group>
 
-      <label class="app-field dense-field season-field">
-        <span class="app-field-label">Season</span>
+      <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+        <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+          >Season</span
+        >
         <select
           z-native-select
+          class="w-26"
           [ngModel]="store.selectedSeason()"
           (ngModelChange)="onSeasonChange($event)"
         >

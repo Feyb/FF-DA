@@ -2,16 +2,22 @@
   @if (isAiDesktop()) {
     @if (aiSettings.isConfigured()) {
       <details
-        class="dense-card ai-section"
+        class="dense-card ai-section group"
         [open]="aiStore.panelExpanded()"
         (toggle)="aiStore.setPanelExpanded($any($event.target).open)"
       >
-        <summary class="ai-section-title">
-          <ng-icon aria-hidden="true" name="lucideSparkles" />
+        <summary
+          class="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2.5 font-semibold [&::-webkit-details-marker]:hidden"
+        >
+          <ng-icon class="text-primary" aria-hidden="true" name="lucideSparkles" />
           AI Assistant
-          <ng-icon class="ai-section-chevron" aria-hidden="true" name="lucideChevronDown" />
+          <ng-icon
+            class="ms-auto text-muted-foreground transition-transform duration-150 group-open:rotate-180"
+            aria-hidden="true"
+            name="lucideChevronDown"
+          />
         </summary>
-        <div class="ai-section-body">
+        <div class="px-3 pb-3">
           <app-ai-assistant-panel />
         </div>
       </details>

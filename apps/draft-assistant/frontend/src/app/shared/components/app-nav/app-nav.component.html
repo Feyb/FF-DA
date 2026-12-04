@@ -4,8 +4,11 @@
     <ul z-sidebar-menu>
       <li z-sidebar-menu-item>
         <a z-sidebar-menu-button routerLink="/home" zSize="lg" class="p-1.5!">
-          <img src="assets/logo.png" alt="" class="nav-logo" />
-          <span class="nav-title">Draft Assistant</span>
+          <img src="assets/logo.png" alt="" class="size-7 shrink-0 object-contain" />
+          <span
+            class="font-[family-name:Plus_Jakarta_Sans,Inter,sans-serif] text-base font-bold tracking-tight"
+            >Draft Assistant</span
+          >
         </a>
       </li>
     </ul>
@@ -45,8 +48,8 @@
               <span>AI settings</span>
             </button>
           </li>
-          <li z-sidebar-menu-item class="nav-theme-row">
-            <span class="nav-theme-label">{{ appStore.darkMode() ? "Dark" : "Light" }} mode</span>
+          <li z-sidebar-menu-item class="flex min-h-8 items-center justify-between px-2">
+            <span class="text-sm">{{ appStore.darkMode() ? "Dark" : "Light" }} mode</span>
             <app-dark-mode-toggle />
           </li>
         </ul>
@@ -69,13 +72,20 @@
           class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
         >
           @if (appStore.selectedLeague(); as league) {
-            <span class="league-avatar" aria-hidden="true">{{ leagueInitials(league.name) }}</span>
+            <span
+              class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground"
+              aria-hidden="true"
+              >{{ leagueInitials(league.name) }}</span
+            >
             <span class="grid flex-1 text-left text-sm leading-tight">
               <span class="truncate font-medium">{{ league.name }}</span>
               <span class="truncate text-xs text-muted-foreground">Season {{ league.season }}</span>
             </span>
           } @else {
-            <span class="league-avatar league-avatar--empty" aria-hidden="true">
+            <span
+              class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-accent text-muted-foreground"
+              aria-hidden="true"
+            >
               <ng-icon name="lucideTrophy" />
             </span>
             <span class="grid flex-1 text-left text-sm leading-tight">
@@ -94,12 +104,13 @@
         >
           <z-dropdown-menu-label>Leagues</z-dropdown-menu-label>
           @if (leaguesLoading()) {
-            <div class="league-menu-status">Loading leagues…</div>
+            <div class="px-2 py-1.5 text-[0.8125rem] text-muted-foreground">Loading leagues…</div>
           } @else {
             @for (league of leagues(); track league.league_id) {
               <z-dropdown-menu-item
-                [class.league-item--active]="
-                  league.league_id === appStore.selectedLeague()?.league_id
+                class="data-current:text-primary"
+                [attr.data-current]="
+                  league.league_id === appStore.selectedLeague()?.league_id ? '' : null
                 "
                 [attr.aria-current]="
                   league.league_id === appStore.selectedLeague()?.league_id ? 'true' : null
@@ -116,7 +127,7 @@
                 <span class="truncate">{{ league.name }}</span>
               </z-dropdown-menu-item>
             } @empty {
-              <div class="league-menu-status">
+              <div class="px-2 py-1.5 text-[0.8125rem] text-muted-foreground">
                 {{ leaguesError() ?? "Load your leagues by username on Home." }}
               </div>
             }
@@ -136,7 +147,7 @@
   <li z-sidebar-menu-item>
     <a
       z-sidebar-menu-button
-      class="nav-item"
+      class="nav-item data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
       [routerLink]="link.path"
       routerLinkActive="nav-item--active"
       #rla="routerLinkActive"
@@ -148,7 +159,7 @@
     </a>
     @if (link.path === "/home" && alertsStore.unreadCount() > 0) {
       <z-sidebar-menu-badge
-        class="nav-badge"
+        class="rounded-full bg-[var(--danger)] px-1.5 text-[0.625rem] font-bold text-white"
         [attr.aria-label]="alertsStore.unreadCount() + ' unread alerts'"
         >{{ unreadLabel(alertsStore.unreadCount()) }}</z-sidebar-menu-badge
       >

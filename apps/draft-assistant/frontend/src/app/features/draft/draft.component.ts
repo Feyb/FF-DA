@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
 } from "@angular/core";
@@ -76,10 +77,26 @@ export class DraftComponent {
   protected readonly aiSettings = inject(AiSettingsStore);
   protected readonly aiStore = inject(AiAssistantStore);
   protected readonly isAiDesktop = injectIsAiDesktop();
-  /** Mobile AI Assistant bottom sheet (declared in the template so it shares DraftStore). */
-  protected readonly aiSheetOpen = signal(false);
+  /**
+   * Mobile AI Assistant bottom sheet (declared in the template so it shares DraftStore).
+   * Resets to closed whenever the layout switches to desktop or AI becomes unconfigured.
+   */
+  protected readonly aiSheetOpen = linkedSignal({
+    source: () => this.isAiDesktop() || !this.aiSettings.isConfigured(),
+    computation: () => false,
+  });
+  /**
+   * Keeps the sheet content alive until its close animation ends. Linked to the same source
+   * because the sheet is removed (no zAfterClose) when the layout switches to desktop.
+   */
+  protected readonly aiSheetRendered = linkedSignal({
+    source: () => this.isAiDesktop() || !this.aiSettings.isConfigured(),
+    computation: () => false,
+  });
   /** Full-screen Draft report dialog; its content is @defer-loaded (REQ-DG-10). */
   protected readonly draftReportOpen = signal(false);
+  /** Report content exists only while the dialog is shown (incl. its close animation). */
+  protected readonly draftReportRendered = signal(false);
 
   /** Draft report: enabled after one full round (REQ-DG-01). */
   protected readonly draftReportAvailable = computed(() =>
@@ -108,14 +125,10 @@ export class DraftComponent {
       lastSeq = seq;
       if (!untracked(this.isAiDesktop)) untracked(() => this.openAiSheet());
     });
-
-    // Close the sheet when switching to the desktop layout or when AI gets unconfigured.
-    effect(() => {
-      if (this.isAiDesktop() || !this.aiSettings.isConfigured()) this.aiSheetOpen.set(false);
-    });
   }
 
   protected openAiSheet(): void {
+    this.aiSheetRendered.set(true);
     this.aiSheetOpen.set(true);
   }
 
@@ -144,6 +157,7 @@ export class DraftComponent {
   }
 
   protected openDraftReport(): void {
+    this.draftReportRendered.set(true);
     this.draftReportOpen.set(true);
   }
 }

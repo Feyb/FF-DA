@@ -5,26 +5,7 @@
 }
 
 .draft-field {
-  width: 15rem;
-  justify-content: flex-start;
-  font-weight: 400;
-}
-
-.draft-field-label {
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
-}
-
-.draft-field-value {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: left;
-}
-
-.draft-option--selected {
-  background: color-mix(in oklch, var(--primary) 10%, transparent);
+  width: 13rem;
 }
 
 .icon-btn {

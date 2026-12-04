@@ -175,11 +175,6 @@ html.dark {
   --star-active: rgb(252 211 77);
 }
 
-// AI Assistant bottom sheet (mobile < 960 px).
-.ai-assistant-sheet {
-  max-height: 80vh;
-}
-
 // Lucide icons are outline-only; `icon-filled` fills them (e.g. active star).
 ng-icon.icon-filled svg {
   fill: currentColor;

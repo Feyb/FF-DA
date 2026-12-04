@@ -20,8 +20,10 @@
           (valueChange)="onDirectionChange($event)"
         />
       }
-      <label class="app-field dense-field partner-field">
-        <span class="app-field-label">Partner</span>
+      <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem] partner-field">
+        <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+          >Partner</span
+        >
         <select z-native-select (change)="onPartnerChange($event)">
           <option value="all" [selected]="store.partnerFilter() === null">All teams</option>
           @for (partner of store.partners(); track partner.rosterId) {

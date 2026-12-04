@@ -13,8 +13,8 @@
       <z-card class="setup-card">
         <h2 class="card-title">Setup</h2>
         <div class="setup-grid">
-          <label class="app-field">
-            <span class="app-field-label">Teams</span>
+          <label class="inline-flex min-w-0 flex-col gap-1">
+            <span class="text-xs leading-none font-medium text-muted-foreground">Teams</span>
             <select
               z-native-select
               [ngModel]="store.settings().teams"
@@ -26,8 +26,10 @@
             </select>
           </label>
 
-          <label class="app-field">
-            <span class="app-field-label">Your draft slot</span>
+          <label class="inline-flex min-w-0 flex-col gap-1">
+            <span class="text-xs leading-none font-medium text-muted-foreground"
+              >Your draft slot</span
+            >
             <select
               z-native-select
               [ngModel]="store.settings().userSlot ?? 'random'"
@@ -40,8 +42,8 @@
             </select>
           </label>
 
-          <label class="app-field">
-            <span class="app-field-label">Rounds</span>
+          <label class="inline-flex min-w-0 flex-col gap-1">
+            <span class="text-xs leading-none font-medium text-muted-foreground">Rounds</span>
             <input
               z-input
               type="number"
@@ -52,8 +54,8 @@
             />
           </label>
 
-          <label class="app-field">
-            <span class="app-field-label">Draft mode</span>
+          <label class="inline-flex min-w-0 flex-col gap-1">
+            <span class="text-xs leading-none font-medium text-muted-foreground">Draft mode</span>
             <select
               z-native-select
               [ngModel]="store.settings().mode"

@@ -12,8 +12,8 @@ export interface SegmentedOption<T> {
 }
 
 /**
- * Single-select segmented control (replaces mat-button-toggle-group).
- * Built on Zard button-group; exactly one option is always selected.
+ * Single-select segmented control built on Zard button-group.
+ * Exactly one option is always selected; clicking an option selects it.
  */
 @Component({
   selector: "app-segmented-control",
@@ -30,7 +30,7 @@ export interface SegmentedOption<T> {
           [zSize]="size()"
           [attr.aria-checked]="opt.value === value()"
           [attr.title]="opt.tooltip ?? null"
-          [class.font-semibold]="opt.value === value()"
+          class="aria-checked:border-border aria-checked:font-semibold"
           (click)="value.set(opt.value)"
         >
           @if (opt.icon) {
@@ -41,14 +41,7 @@ export interface SegmentedOption<T> {
       }
     </z-button-group>
   `,
-  styles: `
-    :host {
-      display: inline-flex;
-    }
-    [aria-checked="true"] {
-      border-color: var(--border);
-    }
-  `,
+  host: { class: "inline-flex" },
 })
 export class SegmentedControlComponent<T> {
   readonly options = input.required<ReadonlyArray<SegmentedOption<T>>>();

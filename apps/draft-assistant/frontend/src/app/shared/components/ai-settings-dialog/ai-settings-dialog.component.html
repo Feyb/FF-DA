@@ -8,9 +8,9 @@
     </span>
   </p>
 
-  <label class="app-field ai-settings-field">
-    <span class="app-field-label">Anthropic API key</span>
-    <span class="ai-settings-key-row">
+  <label class="inline-flex min-w-0 flex-col gap-1 ai-settings-field">
+    <span class="text-xs leading-none font-medium text-muted-foreground">Anthropic API key</span>
+    <span class="flex items-center gap-1">
       <input
         z-input
         [type]="showKey() ? 'text' : 'password'"
@@ -32,12 +32,14 @@
       </button>
     </span>
     @if (settings.apiKey() && !settings.isConfigured()) {
-      <span class="app-field-hint ai-settings-warn">Anthropic keys start with "sk-ant-".</span>
+      <span class="text-xs text-muted-foreground ai-settings-warn"
+        >Anthropic keys start with "sk-ant-".</span
+      >
     }
   </label>
 
-  <label class="app-field ai-settings-field">
-    <span class="app-field-label">Model</span>
+  <label class="inline-flex min-w-0 flex-col gap-1 ai-settings-field">
+    <span class="text-xs leading-none font-medium text-muted-foreground">Model</span>
     <select z-native-select (change)="onModelSelect($event)">
       @for (model of models; track model.value) {
         <option [value]="model.value" [selected]="model.value === settings.model()">
@@ -121,7 +123,7 @@
       Reset all-time
     </button>
   </section>
-  <div class="ai-settings-footer">
+  <div class="mt-2 flex justify-end">
     <button z-button z-dialog-close type="button">Done</button>
   </div>
 </div>
