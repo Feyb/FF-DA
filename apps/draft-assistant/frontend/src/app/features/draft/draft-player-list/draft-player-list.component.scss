@@ -1,80 +1,53 @@
-.players-card {
-  padding: 1rem;
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.75rem;
+.list-head {
   flex-wrap: wrap;
-  margin-bottom: 0.75rem;
+  row-gap: 0.375rem;
+
+  h2 {
+    margin: 0;
+  }
+
+  .dense-field--search {
+    margin-left: auto;
+  }
 }
 
-.section-header h2 {
+.empty-copy {
   margin: 0;
-  font-size: 1rem;
-  flex: 0 0 auto;
-}
-
-.section-hint {
-  font-size: 0.75rem;
-  color: var(--text-faint);
-  flex: 1 0 auto;
-  text-align: right;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
 }
 
 .players-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
   max-height: 42rem;
   overflow-y: auto;
-  padding-right: 0.25rem;
+  overscroll-behavior: contain;
 }
 
-.player-list-controls {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 0.5rem 0 0.25rem;
+.player-dense-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-container-low);
 }
 
-.search-field {
-  flex: 1;
-  min-width: 200px;
+// One-line dividers inside the dense list.
+.next-pick-divider-row,
+.tier-divider-row {
+  padding: 0.125rem 0.75rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .next-pick-divider-row {
-  margin-top: 0.75rem;
-  margin-bottom: 0.5rem;
-  padding: 0.5rem 0.75rem;
   border-top: 2px solid var(--info-border);
-  border-bottom: 1px solid color-mix(in srgb, var(--info-border) 35%, transparent);
   background: var(--info-bg-soft);
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--info-strong);
 }
 
-.next-pick-divider-label {
-  display: inline-block;
-}
-
 .tier-divider-row {
-  display: flex;
-  align-items: center;
-  margin-top: 0.5rem;
-  margin-bottom: 0.125rem;
-}
-
-.tier-divider-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--on-surface) 4%, transparent);
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
 }

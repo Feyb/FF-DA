@@ -1,20 +1,16 @@
-<mat-card class="players-card" appearance="outlined">
-  <div class="section-header">
+<section class="dense-card" aria-label="All players">
+  <header class="dense-card-head list-head">
     <h2>All Players</h2>
-    <span class="section-hint"
-      >{{ store.allPlayerRows().length }} players · {{ sortSourceRankLabel() }}</span
+    <span class="dense-card-hint"
+      >{{ store.allPlayerRows().length }} · {{ sortSourceRankLabel() }}</span
     >
-  </div>
-
-  <div class="player-list-controls">
-    <mat-form-field appearance="outline" class="search-field">
-      <mat-label>Search players</mat-label>
+    <mat-form-field appearance="outline" class="dense-field dense-field--search">
       <mat-icon matPrefix>search</mat-icon>
       <input
         matInput
         [ngModel]="store.searchQuery()"
         (ngModelChange)="store.setSearchQuery($event)"
-        placeholder="Player name…"
+        placeholder="Search players…"
         aria-label="Search players"
       />
       @if (store.searchQuery()) {
@@ -29,21 +25,32 @@
         </button>
       }
     </mat-form-field>
-
-    <mat-slide-toggle
-      [ngModel]="store.neededPositionsOnly()"
-      (ngModelChange)="toggleNeededPositionsOnly()"
+    <button
+      type="button"
+      class="chip-toggle chip-toggle--pill"
+      [class.chip-toggle--on]="store.neededPositionsOnly()"
+      [attr.aria-pressed]="store.neededPositionsOnly()"
+      (click)="toggleNeededPositionsOnly()"
     >
-      Needed positions only
-    </mat-slide-toggle>
-  </div>
+      Needs only
+    </button>
+  </header>
 
   @if (store.allPlayerRows().length === 0 && store.searchQuery()) {
     <p class="empty-copy">No players found for "{{ store.searchQuery() }}".</p>
   } @else if (store.allPlayerRows().length === 0) {
     <p class="empty-copy">No players match your current filters.</p>
   } @else {
-    <div class="players-list">
+    <div class="players-list player-dense-list">
+      <div class="player-dense-cols player-dense-head" aria-hidden="true">
+        <span>Player</span>
+        <span title="Weighted Composite Score">WCS</span>
+        <span>{{ sortSourceShortLabel() }}</span>
+        <span>Pos</span>
+        <span>Tier</span>
+        <span title="ADP delta">ADP</span>
+        <span></span>
+      </div>
       @for (player of visiblePlayerRows(); track player.playerId) {
         @let undraftedIdx = undraftedIndexMap().get(player.playerId) ?? -1;
 
@@ -64,6 +71,7 @@
         }
 
         <app-player-card
+          [dense]="true"
           [player]="player"
           [stats]="statsMap().get(player.playerId) ?? null"
           [tierColorClass]="tierColorClass(player)"
@@ -92,4 +100,4 @@
       }
     </div>
   }
-</mat-card>
+</section>

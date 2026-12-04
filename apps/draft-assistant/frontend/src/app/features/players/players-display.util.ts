@@ -26,6 +26,11 @@ export interface PlayerRow {
   flockAveragePositionalTier: number | null;
   sleeperRank: number;
   baseValue?: number | null;
+  // Optional extras carried through from DraftPlayerRow for the dense list.
+  ktcPositionalRank?: number | null;
+  flockAveragePositionalRank?: number | null;
+  injuryStatus?: string | null;
+  adpDelta?: number | null;
 }
 
 export function filterAndSortPlayerRows(

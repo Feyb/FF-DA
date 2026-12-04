@@ -1,30 +1,28 @@
-<div
-  class="player-card"
-  [class.player-card--drafted]="isDrafted()"
-  [class.player-card--clickable]="clickable()"
-  [ngClass]="tierColorClass()"
-  [attr.role]="clickable() ? 'button' : null"
-  [attr.tabindex]="clickable() ? 0 : null"
-  (click)="onCardClick()"
-  (keydown)="onCardKeydown($event)"
->
-  <!-- Vertical position accent bar -->
-  <span class="pos-accent" [ngClass]="positionClass()" aria-hidden="true"></span>
-
-  <div class="card-inner">
-    <!-- Header row -->
-    <div class="card-header">
+@if (dense()) {
+  <div
+    class="dense-row player-dense-cols"
+    [class.dense-row--drafted]="isDrafted()"
+    [class.dense-row--clickable]="clickable()"
+    [attr.role]="clickable() ? 'button' : null"
+    [attr.tabindex]="clickable() ? 0 : null"
+    [attr.title]="denseTitle() || null"
+    (click)="onCardClick()"
+    (keydown)="onCardKeydown($event)"
+  >
+    <span class="d-player">
+      <span class="pos-accent" [ngClass]="positionClass()" aria-hidden="true"></span>
       <img
-        class="player-avatar"
+        class="d-avatar"
         [src]="playerHeadshotUrl(player().playerId)"
-        [alt]="player().fullName"
+        alt=""
         loading="lazy"
         (error)="onImageError($event)"
       />
-
-      <div class="player-meta">
-        <span class="player-name" [class.player-name--drafted]="isDrafted()">
-          {{ player().fullName }}
+      <span class="d-name-block">
+        <span class="d-name-line">
+          <span class="d-name" [class.player-name--drafted]="isDrafted()">{{
+            player().fullName
+          }}</span>
           @if (isRookie() && !isDrafted()) {
             <span class="rookie-badge" title="Current-year rookie">R</span>
           }
@@ -37,126 +35,240 @@
             >
           }
           @if (!isDrafted() && trendingAdds() !== null && trendingAdds()! > 0) {
-            <span
-              class="trending-badge"
-              title="Trending up on FantasyCalc"
-              role="img"
-              aria-label="Trending up on FantasyCalc"
-              >↑</span
-            >
+            <span class="trending-badge" title="Trending up on FantasyCalc">↑</span>
           }
           @if (!isDrafted() && isGoingSoon()) {
-            <span class="going-soon-badge" title="Expected to be picked very soon"
-              >⚠ Going Soon</span
-            >
+            <span class="going-soon-badge" title="Expected to be picked very soon">Soon</span>
+          }
+          @if (!isDrafted() && availabilityRisk() === "at-risk") {
+            <span class="availability-badge at-risk">Risk</span>
           }
         </span>
-        <span class="player-sub">
-          <span class="pos-badge pos-badge--{{ player().position.toLowerCase() }}">
-            {{ player().position }}
-          </span>
-          @if (positionRank() !== null) {
-            <span class="pos-rank">{{ player().position }}{{ positionRank() }}</span>
-          }
-          <span class="sub-sep">·</span>
+        <span class="d-meta">
+          <span class="pos-badge pos-badge--{{ player().position.toLowerCase() }}">{{
+            player().position
+          }}</span>
           {{ player().team ?? "FA" }}
           @if (player().age !== null) {
-            <span class="sub-sep">·</span>
-            {{ player().age }}y
+            · {{ player().age }}y
+          }
+          @if (effGrade(); as eff) {
+            ·
+            <span class="d-eff" [ngClass]="effGradePillClass()" title="Efficiency grade">{{
+              eff
+            }}</span>
           }
         </span>
-      </div>
+      </span>
+    </span>
 
-      <div class="card-badges">
-        @if (wcsDisplay()) {
-          <span class="wcs-badge" [ngClass]="wcsColorClass()" title="Weighted Composite Score">
-            {{ wcsDisplay() }}
-          </span>
-        }
-      </div>
-
-      <div class="card-actions">
-        @if (!isDrafted() && availabilityRisk() === "at-risk") {
-          <span class="availability-badge at-risk">At Risk</span>
-        }
-        @if (showStar() && !isDrafted()) {
-          <button
-            type="button"
-            mat-icon-button
-            class="star-btn"
-            [class.star-btn--active]="starred()"
-            (click)="onStarClick($event)"
-            [attr.aria-label]="starred() ? 'Unstar player' : 'Star player'"
-          >
-            <mat-icon>{{ starred() ? "star" : "star_border" }}</mat-icon>
-          </button>
-        }
-      </div>
-    </div>
-
-    <!-- Labelled mini-pills row -->
-    @if (
-      rank() !== null ||
-      positionRank() !== null ||
-      tier() !== null ||
-      positionalTier() !== null ||
-      effGrade() !== null ||
-      adpDeltaLabel()
-    ) {
-      <div class="pills-row">
-        @if (rank() !== null) {
-          <span class="meta-pill">
-            <span class="pill-label">{{ rankLabel() || "Rank" }}</span>
-            <span class="pill-val">#{{ rank() }}</span>
-          </span>
-        }
-        @if (positionRank() !== null) {
-          <span class="meta-pill">
-            <span class="pill-label">Pos</span>
-            <span class="pill-val">{{ player().position }}{{ positionRank() }}</span>
-          </span>
-        }
-        @if (positionalTier() !== null) {
-          <span class="meta-pill">
-            <span class="pill-label">{{ player().position }} Tier</span>
-            <span class="pill-val">T{{ positionalTier() }}</span>
-          </span>
-        }
-        @if (tier() !== null) {
-          <span class="meta-pill">
-            <span class="pill-label">OvTier</span>
-            <span class="pill-val">T{{ tier() }}</span>
-          </span>
-        }
-        @if (effGrade() !== null) {
-          <span class="meta-pill eff-pill" [ngClass]="effGradePillClass()">
-            <span class="pill-label">Eff</span>
-            <span class="pill-val">{{ effGrade() }}</span>
-          </span>
-        }
-        @if (adpDeltaLabel()) {
-          <span class="adp-delta" [ngClass]="adpDeltaClass()" title="ADP Delta">
-            {{ adpDeltaLabel() }}
-          </span>
-        }
-      </div>
-    }
-
-    <!-- WCS explanation text -->
-    @if (!isDrafted() && explanation()) {
-      <p class="player-explanation">{{ explanation() }}</p>
-    }
-
-    <!-- Stats row (rendered when season stats are available) -->
-    @if (statChips().length > 0) {
-      <div class="stats-row" [class.stats-row--drafted]="isDrafted()">
-        @for (chip of statChips(); track chip.label) {
-          <span class="stat-chip">
-            <span class="stat-value">{{ chip.value }}</span>
-            <span class="stat-label">{{ chip.label }}</span>
-          </span>
-        }
-      </div>
-    }
+    <span class="d-num d-wcs">
+      @if (wcsDisplay()) {
+        <span class="wcs-badge" [ngClass]="wcsColorClass()" title="Weighted Composite Score">{{
+          wcsDisplay()
+        }}</span>
+      } @else {
+        —
+      }
+    </span>
+    <span class="d-num d-strong" [title]="rankLabel() || 'Rank'">{{
+      shownRank() !== null ? "#" + shownRank() : "—"
+    }}</span>
+    <span class="d-num">{{
+      shownPositionRank() !== null ? player().position + shownPositionRank() : "—"
+    }}</span>
+    <span class="d-num d-tier">
+      <span
+        [class]="tierChipClass()"
+        [title]="
+          'Overall tier ' +
+          (tier() ?? '—') +
+          ' · ' +
+          player().position +
+          ' tier ' +
+          (positionalTier() ?? '—')
+        "
+        >{{ tier() ?? positionalTier() ?? "—" }}</span
+      >
+    </span>
+    <span class="d-num d-adp" [ngClass]="adpDeltaClass()" title="ADP delta (+ = value)">{{
+      adpDeltaLabel() || "—"
+    }}</span>
+    <span class="d-actions">
+      @if (showStar() && !isDrafted()) {
+        <button
+          type="button"
+          class="d-star"
+          [class.d-star--active]="starred()"
+          (click)="onStarClick($event)"
+          [attr.aria-label]="starred() ? 'Unstar player' : 'Star player'"
+        >
+          {{ starred() ? "★" : "☆" }}
+        </button>
+      }
+    </span>
   </div>
-</div>
+} @else {
+  <div
+    class="player-card"
+    [class.player-card--drafted]="isDrafted()"
+    [class.player-card--clickable]="clickable()"
+    [ngClass]="tierColorClass()"
+    [attr.role]="clickable() ? 'button' : null"
+    [attr.tabindex]="clickable() ? 0 : null"
+    (click)="onCardClick()"
+    (keydown)="onCardKeydown($event)"
+  >
+    <!-- Vertical position accent bar -->
+    <span class="pos-accent" [ngClass]="positionClass()" aria-hidden="true"></span>
+
+    <div class="card-inner">
+      <!-- Header row -->
+      <div class="card-header">
+        <img
+          class="player-avatar"
+          [src]="playerHeadshotUrl(player().playerId)"
+          [alt]="player().fullName"
+          loading="lazy"
+          (error)="onImageError($event)"
+        />
+
+        <div class="player-meta">
+          <span class="player-name" [class.player-name--drafted]="isDrafted()">
+            {{ player().fullName }}
+            @if (isRookie() && !isDrafted()) {
+              <span class="rookie-badge" title="Current-year rookie">R</span>
+            }
+            @if (!isDrafted() && injuryBadgeLabel()) {
+              <span
+                class="injury-badge"
+                [ngClass]="injuryBadgeClass()"
+                [title]="injuryStatus() ?? ''"
+                >{{ injuryBadgeLabel() }}</span
+              >
+            }
+            @if (!isDrafted() && trendingAdds() !== null && trendingAdds()! > 0) {
+              <span
+                class="trending-badge"
+                title="Trending up on FantasyCalc"
+                role="img"
+                aria-label="Trending up on FantasyCalc"
+                >↑</span
+              >
+            }
+            @if (!isDrafted() && isGoingSoon()) {
+              <span class="going-soon-badge" title="Expected to be picked very soon"
+                >⚠ Going Soon</span
+              >
+            }
+          </span>
+          <span class="player-sub">
+            <span class="pos-badge pos-badge--{{ player().position.toLowerCase() }}">
+              {{ player().position }}
+            </span>
+            @if (shownPositionRank() !== null) {
+              <span class="pos-rank">{{ player().position }}{{ shownPositionRank() }}</span>
+            }
+            <span class="sub-sep">·</span>
+            {{ player().team ?? "FA" }}
+            @if (player().age !== null) {
+              <span class="sub-sep">·</span>
+              {{ player().age }}y
+            }
+          </span>
+        </div>
+
+        <div class="card-badges">
+          @if (wcsDisplay()) {
+            <span class="wcs-badge" [ngClass]="wcsColorClass()" title="Weighted Composite Score">
+              {{ wcsDisplay() }}
+            </span>
+          }
+        </div>
+
+        <div class="card-actions">
+          @if (!isDrafted() && availabilityRisk() === "at-risk") {
+            <span class="availability-badge at-risk">At Risk</span>
+          }
+          @if (showStar() && !isDrafted()) {
+            <button
+              type="button"
+              mat-icon-button
+              class="star-btn"
+              [class.star-btn--active]="starred()"
+              (click)="onStarClick($event)"
+              [attr.aria-label]="starred() ? 'Unstar player' : 'Star player'"
+            >
+              <mat-icon>{{ starred() ? "star" : "star_border" }}</mat-icon>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Labelled mini-pills row -->
+      @if (
+        shownRank() !== null ||
+        shownPositionRank() !== null ||
+        tier() !== null ||
+        positionalTier() !== null ||
+        effGrade() !== null ||
+        adpDeltaLabel()
+      ) {
+        <div class="pills-row">
+          @if (shownRank() !== null) {
+            <span class="meta-pill">
+              <span class="pill-label">{{ rankLabel() || "Rank" }}</span>
+              <span class="pill-val">#{{ shownRank() }}</span>
+            </span>
+          }
+          @if (shownPositionRank() !== null) {
+            <span class="meta-pill">
+              <span class="pill-label">Pos</span>
+              <span class="pill-val">{{ player().position }}{{ shownPositionRank() }}</span>
+            </span>
+          }
+          @if (positionalTier() !== null) {
+            <span class="meta-pill">
+              <span class="pill-label">{{ player().position }} Tier</span>
+              <span class="pill-val">T{{ positionalTier() }}</span>
+            </span>
+          }
+          @if (tier() !== null) {
+            <span class="meta-pill">
+              <span class="pill-label">OvTier</span>
+              <span class="pill-val">T{{ tier() }}</span>
+            </span>
+          }
+          @if (effGrade() !== null) {
+            <span class="meta-pill eff-pill" [ngClass]="effGradePillClass()">
+              <span class="pill-label">Eff</span>
+              <span class="pill-val">{{ effGrade() }}</span>
+            </span>
+          }
+          @if (adpDeltaLabel()) {
+            <span class="adp-delta" [ngClass]="adpDeltaClass()" title="ADP Delta">
+              {{ adpDeltaLabel() }}
+            </span>
+          }
+        </div>
+      }
+
+      <!-- WCS explanation text -->
+      @if (!isDrafted() && explanation()) {
+        <p class="player-explanation">{{ explanation() }}</p>
+      }
+
+      <!-- Stats row (rendered when season stats are available) -->
+      @if (statChips().length > 0) {
+        <div class="stats-row" [class.stats-row--drafted]="isDrafted()">
+          @for (chip of statChips(); track chip.label) {
+            <span class="stat-chip">
+              <span class="stat-value">{{ chip.value }}</span>
+              <span class="stat-label">{{ chip.label }}</span>
+            </span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

@@ -1,20 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
-import { MatButtonModule } from "@angular/material/button";
-import { MatListModule } from "@angular/material/list";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatSelectModule } from "@angular/material/select";
-import { MatTabsModule } from "@angular/material/tabs";
 import { MatIconModule } from "@angular/material/icon";
 import { HomeStore } from "./home.store";
 import { AppStore } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
 import { League } from "../../core/models";
-import { PageHeaderComponent } from "../../shared/components/page-header";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 
 const HOME_USERNAME_STORAGE_KEY = "draftAssistant.sleeperUsername";
@@ -30,14 +24,8 @@ const HOME_USERNAME_STORAGE_KEY = "draftAssistant.sleeperUsername";
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
-    MatButtonModule,
-    MatListModule,
-    MatChipsModule,
-    MatProgressSpinnerModule,
     MatSelectModule,
-    MatTabsModule,
     MatIconModule,
-    PageHeaderComponent,
     LoadingStateComponent,
   ],
 })
@@ -46,6 +34,9 @@ export class HomeComponent {
   protected readonly appStore = inject(AppStore);
   private readonly storage = inject(StorageService);
   private readonly router = inject(Router);
+
+  /** Search mode toggle (replaces the old tab group). */
+  protected readonly mode = signal<"username" | "leagueId">("username");
 
   protected readonly usernameControl = new FormControl("");
   protected readonly leagueIdControl = new FormControl("");
@@ -84,6 +75,39 @@ export class HomeComponent {
     this.store.selectLeague(league);
     const route = this.hasActiveDraft(league) ? "/draft" : "/team";
     void this.router.navigateByUrl(route);
+  }
+
+  protected leagueAvatarUrl(league: League): string | null {
+    return league.avatar ? `https://sleepercdn.com/avatars/thumbs/${league.avatar}` : null;
+  }
+
+  /** e.g. "Dynasty · SF" — Sleeper settings.type: 0 redraft, 1 keeper, 2 dynasty. */
+  protected leagueFormat(league: League): string {
+    const type = Number(league.settings?.["type"] ?? 0);
+    const kind = type === 2 ? "Dynasty" : type === 1 ? "Keeper" : "Redraft";
+    const sf = (league.roster_positions ?? []).includes("SUPER_FLEX") ? "SF" : "1QB";
+    return `${kind} · ${sf}`;
+  }
+
+  protected statusLabel(league: League): string {
+    switch (league.status) {
+      case "pre_draft":
+        return "Pre-draft";
+      case "drafting":
+        return "Drafting";
+      case "in_season":
+        return "In season";
+      case "complete":
+        return "Complete";
+      default:
+        return league.status;
+    }
+  }
+
+  protected statusTone(league: League): "draft" | "live" | "done" {
+    if (league.status === "pre_draft" || league.status === "drafting") return "draft";
+    if (league.status === "in_season") return "live";
+    return "done";
   }
 
   private hasActiveDraft(league: League): boolean {

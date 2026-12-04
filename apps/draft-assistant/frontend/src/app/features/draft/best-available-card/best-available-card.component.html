@@ -1,9 +1,8 @@
-<mat-card class="recommendations-card" appearance="outlined">
-  <div class="section-header">
+<section class="dense-card recommendations-card" aria-label="Best available">
+  <header class="dense-card-head">
     <h2>Best Available</h2>
-    <app-tier-legend />
-    <span class="section-hint">Top undrafted per position · by need</span>
-  </div>
+    <span class="dense-card-hint">Top undrafted per position · by need</span>
+  </header>
   @if (store.bestAvailableByPosition().length === 0) {
     <p class="empty-copy">No recommendation candidates right now.</p>
   } @else {
@@ -117,4 +116,4 @@
       }
     </div>
   }
-</mat-card>
+</section>

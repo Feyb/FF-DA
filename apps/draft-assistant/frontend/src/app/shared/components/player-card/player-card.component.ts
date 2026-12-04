@@ -62,6 +62,13 @@ export class PlayerCardComponent {
   readonly showStar = input<boolean>(false);
   readonly starred = input<boolean>(false);
 
+  /**
+   * Dense single-line row (Sleeper-style list). Columns line up with
+   * `.player-dense-cols` header rows (shared/styles/_dense-list.scss).
+   * Stats and explanation are moved into the row tooltip.
+   */
+  readonly dense = input<boolean>(false);
+
   /** When true, the whole card acts as a button and emits cardClick on click / Enter / Space. */
   readonly clickable = input<boolean>(false);
 
@@ -71,6 +78,17 @@ export class PlayerCardComponent {
 
   // ── Internal ──────────────────────────────────────────────────────────────────
   protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
+
+  /** Ranks ≤ 0 are "unranked" placeholders from some sources; show them as "—". */
+  protected readonly shownRank = computed(() => {
+    const r = this.rank();
+    return r !== null && r > 0 ? r : null;
+  });
+
+  protected readonly shownPositionRank = computed(() => {
+    const r = this.positionRank();
+    return r !== null && r > 0 ? r : null;
+  });
 
   protected readonly positionClass = computed(() => {
     const pos = this.player().position?.toLowerCase() ?? "";
@@ -173,6 +191,22 @@ export class PlayerCardComponent {
     if (gap === 0) return "vg-consensus";
     if (gap === 1) return "vg-minor";
     return "vg-high";
+  });
+
+  /** Tooltip for dense rows: WCS explanation + season stats. */
+  protected readonly denseTitle = computed((): string => {
+    const parts: string[] = [];
+    const explanation = this.explanation();
+    if (explanation) parts.push(explanation);
+    const chips = this.statChips();
+    if (chips.length > 0) parts.push(chips.map((c) => `${c.label} ${c.value}`).join(" · "));
+    return parts.join("\n");
+  });
+
+  protected readonly tierChipClass = computed((): string => {
+    const t = this.tier() ?? this.positionalTier();
+    if (t === null) return "tier-chip";
+    return `tier-chip tier-${Math.max(1, Math.min(t, 10))}`;
   });
 
   protected playerHeadshotUrl(playerId: string): string {

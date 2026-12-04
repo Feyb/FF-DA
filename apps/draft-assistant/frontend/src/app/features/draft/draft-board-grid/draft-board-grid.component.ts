@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+} from "@angular/core";
 import { NgClass, NgStyle } from "@angular/common";
 import {
   DraftPlayerRow,
@@ -38,6 +46,37 @@ export class DraftBoardGridComponent {
   readonly currentUserId = input<string | null>(null);
   readonly isLoading = input<boolean>(false);
   readonly tierSource = input<TierSource>("flock");
+  /**
+   * When true the board keeps the on-clock pick in view by scrolling its own
+   * container (parent caps the height via --board-max-height).
+   */
+  readonly followCurrentPick = input<boolean>(true);
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private lastScrolledPick: string | null = null;
+
+  constructor() {
+    // Keep the on-clock row near the top (one finished round visible above it).
+    afterRenderEffect(() => {
+      const rows = this.gridRows();
+      if (!this.followCurrentPick()) return;
+      const current = rows.flatMap((r) => r.cells).find((c) => c.isCurrentPick);
+      const key = current ? String(current.pickNo) : null;
+      if (!key || key === this.lastScrolledPick) return;
+      const outer = this.host.nativeElement.querySelector<HTMLElement>(".board-outer");
+      const cell = this.host.nativeElement.querySelector<HTMLElement>(".cell-current");
+      if (!outer || !cell || outer.scrollHeight <= outer.clientHeight) return;
+      const header = outer.querySelector<HTMLElement>(".board-headers");
+      const row = cell.parentElement as HTMLElement;
+      const rowHeight = row.offsetHeight + 2;
+      const target = row.offsetTop - (header?.offsetHeight ?? 0) - rowHeight;
+      outer.scrollTo({
+        top: Math.max(0, target),
+        behavior: this.lastScrolledPick ? "smooth" : "auto",
+      });
+      this.lastScrolledPick = key;
+    });
+  }
 
   protected readonly fallbackAvatar = PLAYER_FALLBACK_IMAGE;
 

@@ -7,7 +7,6 @@ import { SleeperDraft } from "../../core/models";
 import { AppStore } from "../../core/state/app.store";
 import { DraftSourceMode, DraftStore } from "./draft.store";
 import { DraftBoardGridComponent } from "./draft-board-grid/draft-board-grid.component";
-import { PageHeaderComponent } from "../../shared/components/page-header";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
 import { DraftControlsCardComponent } from "./draft-controls-card/draft-controls-card.component";
@@ -30,7 +29,6 @@ import { getSleeperDraftTypeLabel } from "../../core/adapters/sleeper/sleeper-dr
     MatIconModule,
     MatProgressSpinnerModule,
     DraftBoardGridComponent,
-    PageHeaderComponent,
     LoadingStateComponent,
     ErrorStateComponent,
     DraftControlsCardComponent,

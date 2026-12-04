@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { CommonModule, DecimalPipe } from "@angular/common";
-import { MatCardModule } from "@angular/material/card";
 import { MatIconModule } from "@angular/material/icon";
 import { BestAvailableEntry, DraftStore, rankForSortSource } from "../draft.store";
 import {
@@ -9,7 +8,6 @@ import {
   effGradeFromScore,
   sortSourceShortLabel,
 } from "../draft-display.util";
-import { TierLegendComponent } from "../../../shared/components/tier-legend";
 import { TierColorPipe } from "../../../shared/pipes";
 import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
 import { PickExplanationComponent } from "../pick-explanation/pick-explanation.component";
@@ -19,15 +17,7 @@ import { PickExplanationComponent } from "../pick-explanation/pick-explanation.c
   templateUrl: "./best-available-card.component.html",
   styleUrl: "./best-available-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    CommonModule,
-    DecimalPipe,
-    MatCardModule,
-    MatIconModule,
-    TierLegendComponent,
-    TierColorPipe,
-    PickExplanationComponent,
-  ],
+  imports: [CommonModule, DecimalPipe, MatIconModule, TierColorPipe, PickExplanationComponent],
 })
 export class BestAvailableCardComponent {
   protected readonly store = inject(DraftStore);

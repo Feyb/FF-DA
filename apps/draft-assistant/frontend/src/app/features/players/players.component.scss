@@ -1,113 +1,35 @@
-.players-page {
-  @apply max-w-6xl mx-auto px-4 py-8 flex flex-col gap-5;
-}
-
-.players-header {
-  @apply flex flex-col gap-1;
-}
-
-.players-title {
-  @apply text-3xl font-bold;
-}
-
-.players-subtitle {
-  @apply text-sm;
-  color: color-mix(in srgb, var(--on-surface) 68%, transparent);
-}
-
-.controls-card {
-  @apply p-4;
-}
-
-.tier-legend-card {
-  @apply p-4;
-}
-
-.tier-legend-container {
-  @apply flex items-center gap-4 flex-wrap;
-}
-
-.tier-legend-label {
-  @apply text-sm font-semibold;
-  color: color-mix(in srgb, var(--on-surface) 72%, transparent);
-}
-
-.controls-grid {
-  @apply grid gap-2 md:grid-cols-2 xl:grid-cols-6 items-baseline auto-cols-auto;
-}
-
-.position-filters {
-  @apply flex flex-wrap gap-2;
-}
-
-// ── Player card list ──────────────────────────────────────────────────────────
-
-.players-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.player-item {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-
-  // The card fills the row; the expand button sits at the far right.
-  app-player-card {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
-.expand-btn {
-  flex-shrink: 0;
-  align-self: center;
-  color: var(--text-faint);
-  margin-left: 0.125rem;
-
-  &:hover {
-    background: var(--surface-muted);
-  }
-}
-
-.player-details-panel {
-  border: 1px solid var(--outline-variant);
-  border-top: none;
-  border-radius: 0 0 0.5rem 0.5rem;
-  background: var(--surface-container-highest);
-  padding: 0.75rem;
-  margin-bottom: 0.25rem;
-}
-
-// empty-copy is defined globally in shared/styles/_states.scss
-
-.search-field {
-  @apply w-full;
-}
-
-.stale-banner {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background: var(--caution-bg);
-  border: 1px solid var(--caution-border-soft);
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--warning-fg-strong);
+.dir-btn {
+  --mat-icon-button-state-layer-size: 32px;
+  width: 32px;
+  height: 32px;
+  padding: 4px;
 
   mat-icon {
-    color: var(--warning);
-    flex-shrink: 0;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
   }
+}
 
-  code {
-    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
-    font-size: 0.8125rem;
-    background: var(--warning-bg-soft);
-    padding: 0.1rem 0.3rem;
-    border-radius: 0.25rem;
-    color: var(--caution-fg);
+.show-more {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0.5rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: transparent;
+  color: var(--primary);
+
+  &:hover {
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
   }
+}
+
+// Rows read best at a moderate width; very wide screens would push the numbers
+// too far from the names.
+.players-page {
+  max-width: 1120px;
 }

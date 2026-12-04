@@ -4,8 +4,11 @@
 }
 
 .board-outer {
+  box-sizing: border-box;
   width: 100%;
-  overflow-x: auto;
+  max-height: var(--board-max-height, none);
+  overflow: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -26,8 +29,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px 4px 6px;
+  gap: 2px;
+  padding: 4px 2px 3px;
   border-radius: 6px 6px 0 0;
   text-align: center;
   overflow: hidden;
@@ -40,8 +43,8 @@
 }
 
 .header-avatar {
-  width: 36px;
-  height: 36px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
@@ -54,48 +57,13 @@
 }
 
 .header-name {
-  font-size: 0.68rem;
+  font-size: 0.625rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   width: 100%;
   text-align: center;
-}
-
-// ── Position legend ──────────────────────────────────────────────────── //
-
-.pos-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 6px 2px;
-}
-
-.legend-item {
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.legend-current {
-  background: color-mix(in srgb, var(--info-border-strong) 14%, transparent);
-  border: 1.5px solid var(--info-border-strong);
-  color: var(--info-strong);
-}
-
-.legend-mine {
-  background: color-mix(in srgb, var(--primary) 7%, transparent);
-  border: 1.5px solid var(--primary);
-  color: var(--primary-on-active);
-}
-
-.legend-traded {
-  background: color-mix(in srgb, var(--warning-border) 16%, transparent);
-  border: 1.5px solid var(--warning-border);
-  color: var(--warning-fg);
 }
 
 // ── Grid rows ────────────────────────────────────────────────────────── //
@@ -110,8 +78,8 @@
 
 .board-cell {
   position: relative;
-  min-height: 58px;
-  padding: 4px 5px;
+  min-height: 42px;
+  padding: 3px 4px;
   background: var(--surface-container-high);
   border: 1px solid var(--outline-variant);
   border-radius: 4px;
@@ -167,8 +135,8 @@
 }
 
 .cell-thumb {
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
@@ -245,14 +213,14 @@
 }
 
 .skeleton-header {
-  height: 62px;
+  height: 40px;
   border-radius: 6px;
   background: var(--surface-container-highest);
   animation: skeleton-pulse 1.5s ease-in-out infinite;
 }
 
 .skeleton-cell {
-  height: 58px;
+  height: 42px;
   border-radius: 4px;
   background: var(--surface-container-high);
   animation: skeleton-pulse 1.5s ease-in-out infinite;
@@ -278,11 +246,11 @@
 
 // ── Responsive ──────────────────────────────────────────────────────── //
 
-// On mobile, allow horizontal scroll rather than crushing cells
+// On mobile, scroll horizontally with readable (~76px) cells instead of crushing them.
 @media (max-width: 768px) {
   .board-headers,
   .board-row,
   .board-skeleton {
-    min-width: 560px;
+    min-width: calc(var(--board-teams, 12) * 4.75rem);
   }
 }

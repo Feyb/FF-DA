@@ -1,150 +1,174 @@
-<mat-card class="controls-card" appearance="outlined">
-  <div class="source-switch-row">
-    <span class="source-switch-label">Source mode</span>
-    <mat-button-toggle-group
-      [value]="activeSourceMode()"
-      (change)="onSourceModeChange($event.value)"
-      aria-label="Draft source mode"
-    >
-      @for (source of sourceModes; track source) {
-        <mat-button-toggle [value]="source">
-          {{ source === "direct" ? "Direct URL" : "League Drafts" }}
-        </mat-button-toggle>
-      }
-    </mat-button-toggle-group>
+<div class="toolbar controls-toolbar" role="toolbar" aria-label="Draft controls">
+  <h1 class="page-compact-title">Draft</h1>
+
+  <div class="chip-group" role="group" aria-label="Draft source mode">
+    @for (source of sourceModes; track source) {
+      <button
+        type="button"
+        class="chip-toggle"
+        [class.chip-toggle--on]="activeSourceMode() === source"
+        [attr.aria-pressed]="activeSourceMode() === source"
+        (click)="onSourceModeChange(source)"
+      >
+        {{ source === "direct" ? "URL" : "League" }}
+      </button>
+    }
   </div>
 
-  <div class="controls-grid">
-    <mat-form-field appearance="outline">
-      <mat-label>{{
-        activeSourceMode() === "direct" ? "Saved direct drafts" : "League draft context"
-      }}</mat-label>
-      <mat-select [value]="store.selectedDraftId()" (selectionChange)="onDraftChange($event)">
-        @if (activeSourceMode() === "league") {
-          @if (leagueDraftOptions().length > 0) {
-            <mat-optgroup label="League Drafts">
-              @for (option of leagueDraftOptions(); track draftOptionTrackBy(option)) {
-                <mat-option [value]="option.draftId">
-                  <div class="draft-option-content">
-                    <div class="draft-option-header">
-                      <span class="draft-option-title">{{ option.title }}</span>
-                      <span
-                        class="draft-option-status"
-                        [class]="draftOptionStatusClass(option.draft)"
-                      >
-                        {{ draftStatusLabel(option.draft) }}
-                      </span>
-                    </div>
+  <mat-form-field appearance="outline" class="dense-field draft-field">
+    <mat-label>{{ activeSourceMode() === "direct" ? "Saved drafts" : "Draft" }}</mat-label>
+    <mat-select
+      [value]="store.selectedDraftId()"
+      (selectionChange)="onDraftChange($event)"
+      panelClass="draft-select-panel"
+    >
+      <mat-select-trigger>{{ selectedDraftTitle() }}</mat-select-trigger>
+      @if (activeSourceMode() === "league") {
+        @if (leagueDraftOptions().length > 0) {
+          <mat-optgroup label="League Drafts">
+            @for (option of leagueDraftOptions(); track draftOptionTrackBy(option)) {
+              <mat-option [value]="option.draftId">
+                <div class="draft-option-content">
+                  <div class="draft-option-header">
+                    <span class="draft-option-title">{{ option.title }}</span>
+                    <span
+                      class="draft-option-status"
+                      [class]="draftOptionStatusClass(option.draft)"
+                    >
+                      {{ draftStatusLabel(option.draft) }}
+                    </span>
+                  </div>
+                  <div class="draft-option-meta-row">
+                    @for (entry of option.meta; track entry) {
+                      <span class="draft-option-meta-pill">{{ entry }}</span>
+                    }
+                  </div>
+                  <div class="draft-option-subtitle">{{ option.subtitle }}</div>
+                </div>
+              </mat-option>
+            }
+          </mat-optgroup>
+        } @else {
+          <mat-option disabled>No league drafts available</mat-option>
+        }
+      } @else {
+        @if (savedDirectUrlOptions().length > 0) {
+          <mat-optgroup label="Saved Direct URLs">
+            @for (option of savedDirectUrlOptions(); track draftOptionTrackBy(option)) {
+              <mat-option [value]="option.draftId">
+                <div class="draft-option-content draft-option-content-direct">
+                  <div class="draft-option-header">
+                    <span class="draft-option-title">{{ option.title }}</span>
+                    <span class="draft-option-status draft-option-status-direct">Direct URL</span>
+                  </div>
+                  @if (option.meta.length > 0) {
                     <div class="draft-option-meta-row">
                       @for (entry of option.meta; track entry) {
                         <span class="draft-option-meta-pill">{{ entry }}</span>
                       }
                     </div>
-                    <div class="draft-option-subtitle">{{ option.subtitle }}</div>
-                  </div>
-                </mat-option>
-              }
-            </mat-optgroup>
-          } @else {
-            <mat-option disabled>No league drafts available</mat-option>
-          }
+                  }
+                  <div class="draft-option-subtitle">{{ option.subtitle }}</div>
+                </div>
+              </mat-option>
+            }
+          </mat-optgroup>
         } @else {
-          @if (savedDirectUrlOptions().length > 0) {
-            <mat-optgroup label="Saved Direct URLs">
-              @for (option of savedDirectUrlOptions(); track draftOptionTrackBy(option)) {
-                <mat-option [value]="option.draftId">
-                  <div class="draft-option-content draft-option-content-direct">
-                    <div class="draft-option-header">
-                      <span class="draft-option-title">{{ option.title }}</span>
-                      <span class="draft-option-status draft-option-status-direct">Direct URL</span>
-                    </div>
-                    @if (option.meta.length > 0) {
-                      <div class="draft-option-meta-row">
-                        @for (entry of option.meta; track entry) {
-                          <span class="draft-option-meta-pill">{{ entry }}</span>
-                        }
-                      </div>
-                    }
-                    <div class="draft-option-subtitle">{{ option.subtitle }}</div>
-                  </div>
-                </mat-option>
-              }
-            </mat-optgroup>
-          } @else {
-            <mat-option disabled>No saved direct URLs yet</mat-option>
-          }
+          <mat-option disabled>No saved direct URLs yet</mat-option>
         }
-      </mat-select>
-    </mat-form-field>
-
-    <div class="position-filters">
-      @for (position of positions; track position) {
-        <button
-          [matButton]="store.selectedPositions().includes(position) ? 'tonal' : 'text'"
-          (click)="togglePosition(position)"
-        >
-          {{ position }}
-        </button>
       }
-    </div>
+    </mat-select>
+  </mat-form-field>
 
-    <mat-slide-toggle
-      [ngModel]="store.rookiesOnly()"
-      (ngModelChange)="store.setRookiesOnly($event)"
-    >
-      Rookies only
-    </mat-slide-toggle>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Tier source</mat-label>
-      <mat-select [ngModel]="store.tierSource()" (ngModelChange)="store.setTierSource($event)">
-        @for (source of tierSources; track source.value) {
-          <mat-option [value]="source.value">{{ source.label }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Value source</mat-label>
-      <mat-select [ngModel]="store.valueSource()" (ngModelChange)="store.setValueSource($event)">
-        @for (source of valueSources; track source.value) {
-          <mat-option [value]="source.value">{{ source.label }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Sort by</mat-label>
-      <mat-select [ngModel]="store.sortSource()" (ngModelChange)="store.setSortSource($event)">
-        @for (source of sortSources; track source.value) {
-          <mat-option [value]="source.value">{{ source.label }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Draft mode</mat-label>
-      <mat-select [ngModel]="store.draftMode()" (ngModelChange)="store.setDraftMode($event)">
-        @for (mode of draftModes; track mode.value) {
-          <mat-option [value]="mode.value">{{ mode.label }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-
-    <div class="controls-actions">
-      <button matButton (click)="refreshDraft()">Refresh</button>
-      <button matButton color="warn" (click)="resetSession()" title="Clear draft session data">
-        Reset Session
+  <div class="chip-group" role="group" aria-label="Positions">
+    @for (position of positions; track position) {
+      <button
+        type="button"
+        class="chip-toggle chip-toggle--{{ position.toLowerCase() }}"
+        [class.chip-toggle--on]="store.selectedPositions().includes(position)"
+        [attr.aria-pressed]="store.selectedPositions().includes(position)"
+        (click)="togglePosition(position)"
+      >
+        {{ position }}
       </button>
-      @if (store.lastUpdatedAt()) {
-        <span class="updated-at">Updated {{ store.lastUpdatedAt()! | date: "mediumTime" }}</span>
-      }
-    </div>
+    }
   </div>
+
+  <button
+    type="button"
+    class="chip-toggle chip-toggle--pill"
+    [class.chip-toggle--on]="store.rookiesOnly()"
+    [attr.aria-pressed]="store.rookiesOnly()"
+    (click)="store.setRookiesOnly(!store.rookiesOnly())"
+  >
+    Rookies
+  </button>
+
+  <mat-form-field appearance="outline" class="dense-field dense-field--select">
+    <mat-label>Mode</mat-label>
+    <mat-select [ngModel]="store.draftMode()" (ngModelChange)="store.setDraftMode($event)">
+      @for (mode of draftModes; track mode.value) {
+        <mat-option [value]="mode.value">{{ mode.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="dense-field dense-field--select">
+    <mat-label>Sort</mat-label>
+    <mat-select [ngModel]="store.sortSource()" (ngModelChange)="store.setSortSource($event)">
+      @for (source of sortSources; track source.value) {
+        <mat-option [value]="source.value">{{ source.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="dense-field dense-field--select">
+    <mat-label>Tiers</mat-label>
+    <mat-select [ngModel]="store.tierSource()" (ngModelChange)="store.setTierSource($event)">
+      @for (source of tierSources; track source.value) {
+        <mat-option [value]="source.value">{{ source.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="dense-field dense-field--select">
+    <mat-label>Rank by</mat-label>
+    <mat-select [ngModel]="store.valueSource()" (ngModelChange)="store.setValueSource($event)">
+      @for (source of valueSources; track source.value) {
+        <mat-option [value]="source.value">{{ source.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <span class="toolbar-spacer"></span>
+
+  @if (store.lastUpdatedAt()) {
+    <span class="updated-at">{{ store.lastUpdatedAt()! | date: "HH:mm:ss" }}</span>
+  }
+  <button
+    type="button"
+    mat-icon-button
+    class="icon-btn"
+    (click)="refreshDraft()"
+    aria-label="Refresh draft"
+    title="Refresh draft"
+  >
+    <mat-icon>refresh</mat-icon>
+  </button>
+  <button
+    type="button"
+    mat-icon-button
+    class="icon-btn icon-btn--warn"
+    (click)="resetSession()"
+    aria-label="Reset session"
+    title="Reset session (clear draft session data)"
+  >
+    <mat-icon>restart_alt</mat-icon>
+  </button>
 
   @if (activeSourceMode() === "direct") {
     <div class="mock-draft-row">
-      <mat-form-field appearance="outline" class="mock-draft-field">
+      <mat-form-field appearance="outline" class="dense-field mock-draft-field">
         <mat-label>Mock draft URL or draft id</mat-label>
         <input
           matInput
@@ -163,4 +187,4 @@
   @if (mockDraftUrlError) {
     <p class="mock-draft-error">{{ mockDraftUrlError }}</p>
   }
-</mat-card>
+</div>

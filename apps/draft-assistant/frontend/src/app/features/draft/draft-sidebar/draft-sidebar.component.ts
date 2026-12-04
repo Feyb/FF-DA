@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { MatCardModule } from "@angular/material/card";
 import { MatChipsModule } from "@angular/material/chips";
 import { MatIconModule } from "@angular/material/icon";
 import {
@@ -21,13 +20,7 @@ import { DraftStrategyCurveComponent } from "../draft-strategy-curve/draft-strat
   templateUrl: "./draft-sidebar.component.html",
   styleUrl: "./draft-sidebar.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    CommonModule,
-    MatCardModule,
-    MatChipsModule,
-    MatIconModule,
-    DraftStrategyCurveComponent,
-  ],
+  imports: [CommonModule, MatChipsModule, MatIconModule, DraftStrategyCurveComponent],
 })
 export class DraftSidebarComponent {
   protected readonly store = inject(DraftStore);

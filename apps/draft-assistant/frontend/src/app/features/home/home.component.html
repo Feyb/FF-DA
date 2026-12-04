@@ -1,82 +1,130 @@
-<div class="home-container">
-  <app-page-header title="Draft Assistant" />
+<div class="page-compact home-page">
+  <div class="toolbar" role="toolbar" aria-label="Find leagues">
+    <h1 class="page-compact-title">Leagues</h1>
 
-  <mat-tab-group>
-    <mat-tab label="Find by Username">
-      <div class="search-panel">
-        <mat-form-field appearance="outline">
-          <mat-label>Sleeper Username</mat-label>
-          <input
-            matInput
-            [formControl]="usernameControl"
-            (keyup.enter)="searchByUsername()"
-            placeholder="e.g. johndoe"
-          />
-          <mat-icon matSuffix>person</mat-icon>
-        </mat-form-field>
+    <div class="chip-group" role="group" aria-label="Search mode">
+      <button
+        type="button"
+        class="chip-toggle"
+        [class.chip-toggle--on]="mode() === 'username'"
+        [attr.aria-pressed]="mode() === 'username'"
+        (click)="mode.set('username')"
+      >
+        Username
+      </button>
+      <button
+        type="button"
+        class="chip-toggle"
+        [class.chip-toggle--on]="mode() === 'leagueId'"
+        [attr.aria-pressed]="mode() === 'leagueId'"
+        (click)="mode.set('leagueId')"
+      >
+        League ID
+      </button>
+    </div>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Season</mat-label>
-          <mat-select [ngModel]="store.selectedSeason()" (ngModelChange)="onSeasonChange($event)">
-            @for (season of seasonOptions; track season) {
-              <mat-option [value]="season">{{ season }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+    @if (mode() === "username") {
+      <mat-form-field appearance="outline" class="dense-field dense-field--search">
+        <mat-icon matPrefix>person</mat-icon>
+        <input
+          matInput
+          [formControl]="usernameControl"
+          (keyup.enter)="searchByUsername()"
+          placeholder="Sleeper username"
+          aria-label="Sleeper username"
+        />
+      </mat-form-field>
 
-        <button matButton="tonal" (click)="searchByUsername()" [disabled]="store.loading()">
-          Load Leagues
-        </button>
-      </div>
-    </mat-tab>
+      <mat-form-field appearance="outline" class="dense-field season-field">
+        <mat-label>Season</mat-label>
+        <mat-select [ngModel]="store.selectedSeason()" (ngModelChange)="onSeasonChange($event)">
+          @for (season of seasonOptions; track season) {
+            <mat-option [value]="season">{{ season }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
 
-    <mat-tab label="Enter League ID">
-      <div class="search-panel">
-        <mat-form-field appearance="outline">
-          <mat-label>League ID</mat-label>
-          <input
-            matInput
-            [formControl]="leagueIdControl"
-            (keyup.enter)="searchByLeagueId()"
-            placeholder="e.g. 123456789"
-          />
-          <mat-icon matSuffix>tag</mat-icon>
-        </mat-form-field>
-        <button mat-flat-button (click)="searchByLeagueId()" [disabled]="store.loading()">
-          Load League
-        </button>
-      </div>
-    </mat-tab>
-  </mat-tab-group>
+      <button
+        type="button"
+        class="load-button"
+        (click)="searchByUsername()"
+        [disabled]="store.loading()"
+      >
+        Load
+      </button>
+    } @else {
+      <mat-form-field appearance="outline" class="dense-field dense-field--search">
+        <mat-icon matPrefix>tag</mat-icon>
+        <input
+          matInput
+          [formControl]="leagueIdControl"
+          (keyup.enter)="searchByLeagueId()"
+          placeholder="Sleeper league ID"
+          aria-label="Sleeper league ID"
+        />
+      </mat-form-field>
+      <button
+        type="button"
+        class="load-button"
+        (click)="searchByLeagueId()"
+        [disabled]="store.loading()"
+      >
+        Load
+      </button>
+    }
+  </div>
 
   @if (store.loading()) {
-    <app-loading-state message="Loading leagues…" [diameter]="40" />
+    <app-loading-state message="Loading leagues…" [diameter]="32" />
   }
 
   @if (store.error()) {
-    <p class="error-message">{{ store.error() }}</p>
+    <p class="error-message" role="alert">{{ store.error() }}</p>
   }
 
   @if (store.hasLeagues()) {
-    <section class="leagues-section">
-      <h2 class="leagues-title">Your Leagues</h2>
-      <mat-selection-list [multiple]="false">
+    <section class="dense-card" aria-label="Your leagues">
+      <header class="dense-card-head">
+        <h2>Your Leagues</h2>
+        <span class="dense-card-hint">{{ store.leagues().length }} · tap to open</span>
+      </header>
+      <ul class="league-list" role="list">
         @for (league of store.leagues(); track league.league_id) {
-          <mat-list-option
-            [value]="league"
-            [selected]="appStore.selectedLeague()?.league_id === league.league_id"
-            (click)="selectLeague(league)"
-          >
-            <div class="league-item">
-              <span class="league-name">{{ league.name }}</span>
-              <div class="league-meta">
-                <span class="league-season">{{ league.season }}</span>
-                <mat-chip [highlighted]="true">{{ league.status }}</mat-chip>
-              </div>
-            </div>
-          </mat-list-option>
+          @let selected = appStore.selectedLeague()?.league_id === league.league_id;
+          <li>
+            <button
+              type="button"
+              class="league-row"
+              [class.league-row--selected]="selected"
+              [attr.aria-current]="selected ? 'true' : null"
+              (click)="selectLeague(league)"
+            >
+              @if (leagueAvatarUrl(league); as url) {
+                <img class="league-avatar" [src]="url" alt="" loading="lazy" />
+              } @else {
+                <span class="league-avatar league-avatar--fallback">{{
+                  league.name.charAt(0)
+                }}</span>
+              }
+              <span class="league-body">
+                <span class="league-name">{{ league.name }}</span>
+                <span class="league-meta">
+                  {{ league.season }} · {{ league.total_rosters }} teams ·
+                  {{ leagueFormat(league) }}
+                </span>
+              </span>
+              <span [class]="'status status--' + statusTone(league)">{{
+                statusLabel(league)
+              }}</span>
+              @if (selected) {
+                <mat-icon class="league-check" aria-label="Selected">check_circle</mat-icon>
+              }
+            </button>
+          </li>
         }
-      </mat-selection-list>
+      </ul>
     </section>
+  } @else if (!store.loading() && !store.error()) {
+    <p class="hint">Enter your Sleeper username to list your leagues, or paste a league ID.</p>
   }
 </div>

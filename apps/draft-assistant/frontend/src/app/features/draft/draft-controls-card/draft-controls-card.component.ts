@@ -9,13 +9,10 @@ import {
 import { CommonModule, DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
-import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatCardModule } from "@angular/material/card";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
 import { MatSelectChange, MatSelectModule } from "@angular/material/select";
-import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 import {
   extractSleeperDraftId,
   getSleeperDraftNameLabel,
@@ -65,13 +62,10 @@ interface SavedDirectUrlView {
     DatePipe,
     FormsModule,
     MatButtonModule,
-    MatButtonToggleModule,
-    MatCardModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatSelectModule,
-    MatSlideToggleModule,
   ],
 })
 export class DraftControlsCardComponent implements OnInit {
@@ -90,28 +84,28 @@ export class DraftControlsCardComponent implements OnInit {
   ).map(([value, label]) => ({ value, label }));
   protected readonly positions: DraftPositionFilter[] = ["QB", "RB", "WR", "TE"];
   protected readonly tierSources: Array<{ value: TierSource; label: string }> = [
-    { value: "flock", label: "Flock (default)" },
-    { value: "average", label: "Average (KTC + Flock)" },
+    { value: "flock", label: "Flock" },
+    { value: "average", label: "Avg KTC+Flock" },
     { value: "ktc", label: "KTC" },
   ];
   protected readonly valueSources: Array<{
     value: DraftValueSource;
     label: string;
   }> = [
-    { value: "ktcValue", label: "KTC Value" },
-    { value: "averageRank", label: "Flock Average Rank" },
+    { value: "ktcValue", label: "KTC value" },
+    { value: "averageRank", label: "Flock rank" },
   ];
   protected readonly sortSources: Array<{
     value: DraftSortSource;
     label: string;
   }> = [
-    { value: "weightedComposite", label: "Weighted Composite (WCS)" },
+    { value: "weightedComposite", label: "WCS" },
     { value: "combinedTier", label: "Combined Tier" },
     { value: "ktcRank", label: "KTC Rank" },
     { value: "flockRank", label: "Flock Rank" },
     { value: "sleeperRank", label: "Sleeper Rank" },
-    { value: "combinedPositionalTier", label: "Combined Pos. Tier" },
-    { value: "adpDelta", label: "ADP Value (Delta)" },
+    { value: "combinedPositionalTier", label: "Comb. pos tier" },
+    { value: "adpDelta", label: "ADP value Δ" },
     { value: "valueGap", label: "Value Gap" },
   ];
 
@@ -130,6 +124,15 @@ export class DraftControlsCardComponent implements OnInit {
   protected readonly savedDirectUrlOptions = computed(() =>
     this.savedDirectUrls().map((item) => this.buildSavedDirectUrlOption(item)),
   );
+
+  /** Short label for the compact draft-select trigger. */
+  protected readonly selectedDraftTitle = computed(() => {
+    const id = this.store.selectedDraftId();
+    const option = [...this.leagueDraftOptions(), ...this.savedDirectUrlOptions()].find(
+      (o) => o.draftId === id,
+    );
+    return option?.title ?? "Select draft";
+  });
 
   ngOnInit(): void {
     this.loadSavedDirectUrls();

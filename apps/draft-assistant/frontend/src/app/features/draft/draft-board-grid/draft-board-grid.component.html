@@ -1,4 +1,4 @@
-<div class="board-outer p-2">
+<div class="board-outer p-2" [style.--board-teams]="teamCount()">
   @if (isLoading() || teamCount() === 0) {
     <!-- Skeleton loading state -->
     <div
@@ -33,17 +33,6 @@
           </span>
         </div>
       }
-    </div>
-
-    <!-- Position legend -->
-    <div class="pos-legend" role="list" aria-label="Position color legend">
-      <span class="legend-item pos-qb" role="listitem">QB</span>
-      <span class="legend-item pos-rb" role="listitem">RB</span>
-      <span class="legend-item pos-wr" role="listitem">WR</span>
-      <span class="legend-item pos-te" role="listitem">TE</span>
-      <span class="legend-item legend-current" role="listitem">On clock</span>
-      <span class="legend-item legend-mine" role="listitem">My picks</span>
-      <span class="legend-item legend-traded" role="listitem">Traded</span>
     </div>
 
     <!-- Grid rows -->

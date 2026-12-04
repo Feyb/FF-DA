@@ -1,10 +1,10 @@
 <aside class="draft-side">
   @if (store.positionalNeeds().length > 0) {
-    <mat-card class="needs-card" appearance="outlined">
-      <div class="section-header">
+    <section class="dense-card needs-card" aria-label="Roster Needs">
+      <header class="dense-card-head">
         <h2>Roster Needs</h2>
-        <span class="section-hint">Slots filled / configured</span>
-      </div>
+        <span class="dense-card-hint">Slots filled / configured</span>
+      </header>
       <div class="needs-list">
         @for (need of store.positionalNeeds(); track need.position) {
           <div class="need-row" [class.need-filled]="need.remaining === 0">
@@ -24,15 +24,15 @@
           </div>
         }
       </div>
-    </mat-card>
+    </section>
   }
 
   @if (store.myRosterRows().length > 0 || store.picks().length > 0) {
-    <mat-card class="my-roster-card" appearance="outlined">
-      <div class="section-header">
+    <section class="dense-card my-roster-card" aria-label="My Roster">
+      <header class="dense-card-head">
         <h2>My Roster</h2>
-        <span class="section-hint">{{ store.myRosterRows().length }} picks</span>
-      </div>
+        <span class="dense-card-hint">{{ store.myRosterRows().length }} picks</span>
+      </header>
       @if (store.myRosterRows().length === 0) {
         <p class="empty-copy">No picks yet.</p>
       } @else {
@@ -60,14 +60,14 @@
           }
         </div>
       }
-    </mat-card>
+    </section>
   }
 
-  <mat-card class="stars-card" appearance="outlined">
-    <div class="section-header">
+  <section class="dense-card stars-card" aria-label="Starred">
+    <header class="dense-card-head">
       <h2>Starred</h2>
-      <span class="section-hint">{{ store.starredRows().length }} available</span>
-    </div>
+      <span class="dense-card-hint">{{ store.starredRows().length }} available</span>
+    </header>
     @if (store.starredRows().length === 0) {
       <p class="empty-copy">No starred players available.</p>
     } @else {
@@ -79,73 +79,71 @@
         }
       </div>
     }
-  </mat-card>
+  </section>
 
-  <mat-card class="curve-card" appearance="outlined">
-    <div class="section-header">
+  <section class="dense-card curve-card" aria-label="Value Board">
+    <header class="dense-card-head">
       <h2>Value Board</h2>
-      <span class="section-hint">Top 12 available · WCS</span>
-    </div>
+      <span class="dense-card-hint">Top 12 available · WCS</span>
+    </header>
     <app-draft-strategy-curve />
-  </mat-card>
+  </section>
 
   @if (store.selectedDraft(); as selectedDraft) {
-    <mat-card class="summary-card" appearance="outlined">
-      <p class="summary-title">Current Draft Status</p>
-      <div class="summary-grid">
+    <section class="dense-card summary-card" aria-label="Draft status">
+      <header class="dense-card-head">
+        <h2>Draft Status</h2>
+        <span class="dense-card-hint">{{ draftNameLabel(selectedDraft) }}</span>
+      </header>
+      <dl class="detail-chips status-chips">
         <div>
-          <p class="summary-label">Name</p>
-          <p class="summary-value">{{ draftNameLabel(selectedDraft) }}</p>
+          <dt>Status</dt>
+          <dd>{{ draftStatusLabel(selectedDraft) }}</dd>
         </div>
         <div>
-          <p class="summary-label">Source</p>
-          <p class="summary-value">{{ sourceLabel() }}</p>
+          <dt>Source</dt>
+          <dd>{{ sourceLabel() }}</dd>
         </div>
         <div>
-          <p class="summary-label">Status</p>
-          <p class="summary-value">{{ draftStatusLabel(selectedDraft) }}</p>
+          <dt>Type</dt>
+          <dd>{{ draftTypeLabel(selectedDraft) }}</dd>
         </div>
         <div>
-          <p class="summary-label">Type</p>
-          <p class="summary-value">{{ draftTypeLabel(selectedDraft) }}</p>
+          <dt>Scoring</dt>
+          <dd>{{ draftScoringLabel(selectedDraft) }}</dd>
         </div>
         <div>
-          <p class="summary-label">Scoring</p>
-          <p class="summary-value">{{ draftScoringLabel(selectedDraft) }}</p>
+          <dt>Size</dt>
+          <dd>
+            {{ draftSetting(selectedDraft, "teams") }} tm ·
+            {{ draftSetting(selectedDraft, "rounds") }} rd
+          </dd>
         </div>
         <div>
-          <p class="summary-label">Rounds</p>
-          <p class="summary-value">{{ draftSetting(selectedDraft, "rounds") }}</p>
+          <dt>My slot</dt>
+          <dd>{{ userDraftSlotLabel(selectedDraft) }}</dd>
         </div>
         <div>
-          <p class="summary-label">Teams</p>
-          <p class="summary-value">{{ draftSetting(selectedDraft, "teams") }}</p>
+          <dt>Draft pos</dt>
+          <dd>{{ userDraftPositionLabel(selectedDraft) }}</dd>
         </div>
         <div>
-          <p class="summary-label">Draft position</p>
-          <p class="summary-value">{{ userDraftPositionLabel(selectedDraft) }}</p>
+          <dt>Picks made</dt>
+          <dd>{{ store.pickBoard().length }}</dd>
         </div>
         <div>
-          <p class="summary-label">My slot</p>
-          <p class="summary-value">{{ userDraftSlotLabel(selectedDraft) }}</p>
+          <dt>Next pick</dt>
+          <dd>#{{ store.nextPickNumber() }}</dd>
         </div>
         <div>
-          <p class="summary-label">Start time</p>
-          <p class="summary-value">{{ draftStartLabel(selectedDraft) }}</p>
+          <dt>Start</dt>
+          <dd>{{ draftStartLabel(selectedDraft) }}</dd>
         </div>
-        <div>
-          <p class="summary-label">Draft ID</p>
-          <p class="summary-value summary-value-mono">{{ selectedDraft.draft_id }}</p>
+        <div class="status-id">
+          <dt>ID</dt>
+          <dd>{{ selectedDraft.draft_id }}</dd>
         </div>
-        <div>
-          <p class="summary-label">Total picks made</p>
-          <p class="summary-value">{{ store.pickBoard().length }}</p>
-        </div>
-        <div>
-          <p class="summary-label">Next pick</p>
-          <p class="summary-value">#{{ store.nextPickNumber() }}</p>
-        </div>
-      </div>
-    </mat-card>
+      </dl>
+    </section>
   }
 </aside>

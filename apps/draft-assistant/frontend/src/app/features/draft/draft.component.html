@@ -1,6 +1,4 @@
-<section class="draft-page">
-  <app-page-header title="Draft" [subtitle]="'Source: ' + sourceLabel()" />
-
+<section class="draft-page page-compact">
   <app-draft-controls-card />
 
   @if (!appStore.selectedLeague() && activeSourceMode() === "league") {
@@ -61,15 +59,14 @@
 
       <app-draft-tier-alerts />
 
-      <mat-card class="board-grid-card" appearance="outlined">
-        <div class="section-header">
+      <section class="dense-card" aria-label="Draft board">
+        <header class="dense-card-head">
           <h2>Draft Board</h2>
-          <span class="section-hint">
-            {{ draftSetting(selectedDraft, "teams") }} teams ·
-            {{ draftSetting(selectedDraft, "rounds") }} rounds ·
-            {{ draftTypeLabel(selectedDraft) }}
+          <span class="dense-card-hint">
+            {{ sourceLabel() }} · {{ draftSetting(selectedDraft, "teams") }} teams ·
+            {{ draftSetting(selectedDraft, "rounds") }} rds · {{ draftTypeLabel(selectedDraft) }}
           </span>
-        </div>
+        </header>
         <app-draft-board-grid
           [draft]="selectedDraft"
           [picks]="store.picks()"
@@ -82,7 +79,7 @@
           [isLoading]="store.loading()"
           [tierSource]="store.tierSource()"
         />
-      </mat-card>
+      </section>
 
       <div class="draft-layout">
         <div class="draft-main">

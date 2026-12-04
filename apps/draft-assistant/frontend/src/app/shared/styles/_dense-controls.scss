@@ -1,0 +1,216 @@
+@use "@angular/material" as mat;
+
+// ── Compact page controls ─────────────────────────────────────────────────────
+// Shared building blocks for the compact (Sleeper-style) page layouts:
+// a one-line toolbar, dense Material fields, small toggle chips, and
+// key/value detail chips.
+// ──────────────────────────────────────────────────────────────────────────────
+
+.page-compact {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.page-compact-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--on-surface);
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+
+  small {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: color-mix(in srgb, var(--on-surface) 55%, transparent);
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
+}
+
+.toolbar-spacer {
+  flex: 1 1 0;
+}
+
+// 36px-high outline fields; label floats into the border.
+.dense-field {
+  @include mat.form-field-density(-5);
+  @include mat.select-density(-5);
+  font-size: 0.8125rem;
+  --mat-form-field-container-text-size: 0.8125rem;
+  --mat-select-trigger-text-size: 0.8125rem;
+  --mat-form-field-outlined-label-text-size: 0.8125rem;
+
+  .mat-mdc-form-field-subscript-wrapper {
+    display: none;
+  }
+}
+
+.dense-field--search {
+  flex: 1 1 10rem;
+  min-width: 9rem;
+}
+
+.dense-field--select {
+  width: 8.5rem;
+}
+
+.chip-group {
+  display: inline-flex;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+}
+
+.chip-toggle {
+  border: 0;
+  margin: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.375rem 0.625rem;
+  background: transparent;
+  color: color-mix(in srgb, var(--on-surface) 70%, transparent);
+  transition: background 0.12s ease;
+
+  .chip-group > & + & {
+    border-left: 1px solid var(--outline-variant);
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--on-surface) 6%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  &--on {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+    color: var(--on-surface);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  // Standalone (outside a chip-group) pill toggle.
+  &--pill {
+    border: 1px solid var(--outline-variant);
+    border-radius: 9999px;
+    padding: 0.3125rem 0.625rem;
+  }
+
+  &--qb.chip-toggle--on {
+    background: var(--pos-qb-bg);
+    color: var(--pos-qb-fg);
+  }
+  &--rb.chip-toggle--on {
+    background: var(--pos-rb-bg);
+    color: var(--pos-rb-fg);
+  }
+  &--wr.chip-toggle--on {
+    background: var(--pos-wr-bg);
+    color: var(--pos-wr-fg);
+  }
+  &--te.chip-toggle--on {
+    background: var(--pos-te-bg);
+    color: var(--pos-te-fg);
+  }
+}
+
+.dense-card {
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
+}
+
+.dense-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border-bottom: 1px solid var(--outline-variant);
+
+  h2,
+  h3 {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--on-surface);
+  }
+}
+
+.dense-card-hint {
+  font-size: 0.6875rem;
+  color: color-mix(in srgb, var(--on-surface) 55%, transparent);
+}
+
+.detail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.375rem 0.75rem 0.5rem;
+  background: color-mix(in srgb, var(--on-surface) 5%, var(--surface-container-low));
+  border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent);
+
+  > div {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    border-radius: 0.375rem;
+    padding: 0.125rem 0.375rem;
+    font-size: 0.6875rem;
+    background: var(--surface-container-high);
+  }
+
+  dt {
+    color: color-mix(in srgb, var(--on-surface) 58%, transparent);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--on-surface);
+  }
+}
+
+.slim-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  background: var(--caution-bg);
+  border: 1px solid var(--caution-border-soft);
+  color: var(--caution-fg);
+
+  mat-icon {
+    flex-shrink: 0;
+  }
+}

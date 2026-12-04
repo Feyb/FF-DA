@@ -1,0 +1,43 @@
+// ── Dense player list grid ────────────────────────────────────────────────────
+// Shared by PlayerCardComponent [dense] rows and the list header rows on the
+// Players and Draft pages, so columns line up across encapsulation boundaries.
+// Columns: player | WCS | rank | pos rank | tier | ADP Δ | star
+// ──────────────────────────────────────────────────────────────────────────────
+
+.player-dense-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.25rem 2.75rem 3rem 2rem 2.25rem 1.5rem;
+  column-gap: 0.5rem;
+  align-items: center;
+}
+
+.player-dense-head {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+  color: color-mix(in srgb, var(--on-surface) 55%, transparent);
+  border-bottom: 1px solid var(--outline-variant);
+
+  > span:not(:first-child) {
+    text-align: right;
+  }
+}
+
+// Containers that hold dense rows opt in with `.player-dense-list`; on narrow
+// widths Tier + ADP Δ columns drop out.
+.player-dense-list {
+  container-type: inline-size;
+}
+
+@container (max-width: 460px) {
+  .player-dense-cols {
+    grid-template-columns: minmax(0, 1fr) 2.25rem 2.5rem 2.75rem 1.5rem;
+  }
+
+  .player-dense-cols > :nth-child(5),
+  .player-dense-cols > :nth-child(6) {
+    display: none;
+  }
+}

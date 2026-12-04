@@ -1,16 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from "@angular/core";
 
 import { FormsModule } from "@angular/forms";
 import { MatInputModule } from "@angular/material/input";
 import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatSelectModule } from "@angular/material/select";
-import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 import { toSignal, toObservable } from "@angular/core/rxjs-interop";
 import { switchMap } from "rxjs";
-import { TierLegendComponent } from "../../shared/components/tier-legend";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
 import {
@@ -25,11 +22,7 @@ import { TierSource } from "../../core/models";
 import { SleeperPlayerStats } from "../../core/models";
 import { resolveTier } from "../../core/utils/tier-resolution.util";
 import { getTierColorClass } from "../../shared/pipes/tier-color.pipe";
-import { PageHeaderComponent } from "../../shared/components/page-header";
-import {
-  PlayerDetailGridItem,
-  PlayerDetailsGridComponent,
-} from "../../shared/components/player-details-grid";
+import { PlayerDetailGridItem } from "../../shared/components/player-details-grid";
 import { SleeperStatsService } from "../../core/adapters/sleeper/sleeper-stats.service";
 import { AppStore } from "../../core/state/app.store";
 import { PlayerCardComponent } from "../../shared/components/player-card";
@@ -69,17 +62,12 @@ interface PlayersStoreView {
   imports: [
     FormsModule,
     MatButtonModule,
-    MatCardModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatSelectModule,
-    MatSlideToggleModule,
-    TierLegendComponent,
-    PageHeaderComponent,
     LoadingStateComponent,
     ErrorStateComponent,
-    PlayerDetailsGridComponent,
     PlayerCardComponent,
   ],
 })
@@ -89,19 +77,45 @@ export class PlayersComponent {
   private readonly statsService = inject(SleeperStatsService);
 
   protected readonly tierSources: Array<{ value: TierSource; label: string }> = [
-    { value: "flock", label: "Flock (default)" },
-    { value: "average", label: "Average (KTC + Flock)" },
+    { value: "flock", label: "Flock" },
+    { value: "average", label: "Avg KTC+Flock" },
     { value: "ktc", label: "KTC" },
   ];
   protected readonly valueSources: Array<{
     value: ValueSource;
     label: string;
   }> = [
-    { value: "ktcValue", label: "KTC Value" },
-    { value: "averageRank", label: "Flock Average Rank" },
+    { value: "ktcValue", label: "KTC value" },
+    { value: "averageRank", label: "Flock rank" },
   ];
   protected expandedPlayerId: string | null = null;
   protected readonly positions = ["QB", "RB", "WR", "TE"] as const;
+
+  private static readonly PAGE_SIZE = 150;
+
+  /** Rendered row count; resets whenever filters/sort change the result set. */
+  private readonly rowLimit = linkedSignal(() => {
+    this.store.displayedRows();
+    return PlayersComponent.PAGE_SIZE;
+  });
+
+  protected readonly visibleRows = computed(() =>
+    this.store.displayedRows().slice(0, this.rowLimit()),
+  );
+
+  protected readonly nextBatchSize = computed(() =>
+    Math.min(PlayersComponent.PAGE_SIZE, this.store.displayedRows().length - this.rowLimit()),
+  );
+
+  protected showMore(): void {
+    this.rowLimit.update((n) => n + PlayersComponent.PAGE_SIZE);
+  }
+
+  protected positionalRank(player: PlayerRow): number | null {
+    return this.store.valueSource() === "ktcValue"
+      ? (player.ktcPositionalRank ?? null)
+      : (player.flockAveragePositionalRank ?? null);
+  }
 
   protected readonly hasLeague = computed(() => !!this.appStore.selectedLeague());
 

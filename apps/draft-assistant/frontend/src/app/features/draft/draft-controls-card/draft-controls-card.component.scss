@@ -1,53 +1,35 @@
-.controls-card {
-  padding: 1rem;
+// The toolbar itself uses the global .toolbar / .dense-field / .chip-toggle
+// classes from shared/styles/_dense-controls.scss.
+:host {
+  display: block;
 }
 
-.source-switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.75rem;
+.draft-field {
+  width: 13rem;
 }
 
-.source-switch-label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
+.icon-btn {
+  --mat-icon-button-state-layer-size: 32px;
+  width: 32px;
+  height: 32px;
+  padding: 4px;
 
-.controls-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
-  align-items: baseline;
-}
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
 
-@media (min-width: 1080px) {
-  .controls-grid {
-    grid-template-columns: 1.2fr 1.2fr 0.8fr 0.8fr 1fr;
+  &--warn {
+    color: var(--danger);
   }
 }
 
-.position-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.controls-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
 .mock-draft-row {
+  flex-basis: 100%;
   display: flex;
-  gap: 0.75rem;
-  align-items: baseline;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 .mock-draft-field {
@@ -61,7 +43,8 @@
 }
 
 .updated-at {
-  font-size: 0.8125rem;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
