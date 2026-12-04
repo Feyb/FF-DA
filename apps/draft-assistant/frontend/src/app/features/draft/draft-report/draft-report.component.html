@@ -1,0 +1,82 @@
+<section class="report" aria-labelledby="draft-report-title">
+  <header class="report-header">
+    <div>
+      <h1 id="draft-report-title">Draft report</h1>
+      <p class="report-subtitle">
+        {{ isComplete() ? "Final grades" : "Live grades — draft in progress" }} · score = 60% lineup
+        strength + 40% total value (league z-scores)
+        @if (!usesLeagueLineup()) {
+          · default lineup (QB, 2 RB, 2 WR, TE, FLEX)
+        }
+      </p>
+    </div>
+    <button mat-icon-button type="button" aria-label="Close draft report" (click)="close()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  @if (grades().length === 0) {
+    <p class="report-empty">No picks to grade yet.</p>
+  } @else {
+    <ol class="team-list">
+      @for (team of grades(); track team.teamKey; let i = $index) {
+        <li class="team-card" [class.team-card--user]="team.isUser">
+          <div class="team-head">
+            <span class="team-rank">{{ i + 1 }}</span>
+            <span class="team-grade" [class]="gradeClass(team.grade)">{{ team.grade }}</span>
+            <div class="team-title">
+              <span class="team-name">
+                {{ team.name }}
+                @if (team.isUser) {
+                  <span class="you-badge">You</span>
+                }
+              </span>
+              <span class="team-summary">{{ team.summary }}</span>
+            </div>
+            <span class="team-score" title="Overall score (weighted z)">{{
+              team.score | number: "1.2-2"
+            }}</span>
+          </div>
+
+          <dl class="team-stats">
+            <div>
+              <dt>Lineup</dt>
+              <dd>{{ team.lineupStrength | number: "1.0-0" }}</dd>
+            </div>
+            <div>
+              <dt>Total value</dt>
+              <dd>{{ team.totalValue | number: "1.0-0" }}</dd>
+            </div>
+            <div>
+              <dt>Starters</dt>
+              <dd class="balance">
+                @for (b of team.balance; track b.slot) {
+                  <span class="balance-chip" [class.balance-chip--short]="b.filled < b.needed">
+                    {{ b.slot }} {{ b.filled }}/{{ b.needed }}
+                  </span>
+                }
+              </dd>
+            </div>
+          </dl>
+
+          <div class="team-picks">
+            @if (team.bestValue; as best) {
+              <span class="pick-note pick-note--value">
+                <mat-icon>trending_up</mat-icon>
+                Best value: {{ best.fullName }} ({{ best.position }}) at {{ best.pickLabel }}, rank
+                {{ best.consensusRank }}
+              </span>
+            }
+            @if (team.biggestReach; as reach) {
+              <span class="pick-note pick-note--reach">
+                <mat-icon>trending_down</mat-icon>
+                Biggest reach: {{ reach.fullName }} ({{ reach.position }}) at {{ reach.pickLabel }},
+                rank {{ reach.consensusRank }}
+              </span>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</section>

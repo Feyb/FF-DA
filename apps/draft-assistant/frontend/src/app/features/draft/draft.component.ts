@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  Injector,
   ViewContainerRef,
   computed,
   effect,
@@ -29,6 +30,8 @@ import { AiSettingsStore } from "../../core/services/ai/ai-settings.store";
 import { AiAssistantStore } from "./ai-assistant/ai-assistant.store";
 import { AiAssistantSheetComponent } from "./ai-assistant/ai-assistant-sheet.component";
 import { injectIsAiDesktop } from "./ai-assistant/ai-layout.util";
+import { isDraftReportAvailable } from "./draft-report/draft-grade.util";
+import { draftTeamsCount } from "./draft-report/draft-report-input.util";
 
 @Component({
   selector: "app-draft",
@@ -61,6 +64,18 @@ export class DraftComponent {
   private readonly bottomSheet = inject(MatBottomSheet);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private sheetRef: MatBottomSheetRef<AiAssistantSheetComponent> | null = null;
+  private readonly injector = inject(Injector);
+
+  /** Draft report: enabled after one full round (REQ-DG-01). */
+  protected readonly draftReportAvailable = computed(() =>
+    isDraftReportAvailable(
+      this.store.picks().filter((p) => !!p.player_id).length,
+      draftTeamsCount(this.store.selectedDraft()),
+    ),
+  );
+  protected readonly draftComplete = computed(
+    () => (this.store.selectedDraft()?.status ?? "").toLowerCase() === "complete",
+  );
 
   protected readonly activeSourceMode = computed<DraftSourceMode>(
     () => this.store.draftSource() ?? "league",
@@ -119,5 +134,22 @@ export class DraftComponent {
 
   protected retryLoad(): void {
     this.store.retry();
+  }
+
+  /** Lazy-loads MatDialog + the report so neither lands in the Draft chunk (REQ-DG-10). */
+  protected async openDraftReport(): Promise<void> {
+    const [{ MatDialog }, { DraftReportComponent }] = await Promise.all([
+      import("@angular/material/dialog"),
+      import("./draft-report/draft-report.component"),
+    ]);
+    this.injector.get(MatDialog).open(DraftReportComponent, {
+      injector: this.injector,
+      width: "100vw",
+      maxWidth: "100vw",
+      height: "100dvh",
+      maxHeight: "100dvh",
+      autoFocus: "dialog",
+      ariaLabelledBy: "draft-report-title",
+    });
   }
 }

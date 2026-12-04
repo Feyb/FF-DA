@@ -93,3 +93,21 @@ Gain = relative change of the team score.
 Fairness adjustment that makes one great asset worth more than several good
 ones: `10000 × (Σ (v/10000)^1.5)^(1/1.5)` per side (2 × 5000 ≈ 7937). A trade is
 fair when the adjusted sides are within ±10 %.
+
+**Draft report**
+Full-screen, lazy-loaded MatDialog opened from the Draft page that grades every
+team in the selected Sleeper draft. Pure logic lives in
+`features/draft/draft-report/draft-grade.util.ts`.
+
+**Lineup strength**
+Sum of consensus BaseValue of a team's projected starters, filling the league's
+`roster_positions` (QB/RB/WR/TE, then REC_FLEX → WRRB_FLEX → FLEX → SUPER_FLEX);
+K/DEF/IDP slots are ignored and empty slots count 0.
+
+**Draft grade**
+Letter grade (A+ … F) from the league-standardised overall score
+`0.6 × z(lineup strength) + 0.4 × z(total drafted value)`.
+
+**Pick delta**
+`pick_no − consensus rank` of a drafted player within the draft's player pool
+(rookies only for rookie drafts). Positive = value pick, negative = reach.

@@ -66,6 +66,29 @@
             {{ sourceLabel() }} · {{ draftSetting(selectedDraft, "teams") }} teams ·
             {{ draftSetting(selectedDraft, "rounds") }} rds · {{ draftTypeLabel(selectedDraft) }}
           </span>
+          @if (draftComplete()) {
+            <button
+              mat-flat-button
+              class="draft-report-btn"
+              type="button"
+              [disabled]="!draftReportAvailable()"
+              (click)="openDraftReport()"
+            >
+              <mat-icon>grading</mat-icon>
+              Draft report
+            </button>
+          } @else {
+            <button
+              mat-stroked-button
+              class="draft-report-btn"
+              type="button"
+              [disabled]="!draftReportAvailable()"
+              (click)="openDraftReport()"
+            >
+              <mat-icon>grading</mat-icon>
+              Draft report
+            </button>
+          }
         </header>
         <app-draft-board-grid
           [draft]="selectedDraft"
