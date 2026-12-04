@@ -1,6 +1,6 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { Observable, catchError, map, of, shareReplay } from "rxjs";
+import { Observable, catchError, map, of, retry, shareReplay, tap } from "rxjs";
 import { KtcPlayer, TeamViewPlayer, TeamViewRating } from "../../models";
 import { normalizeName as normalizeNameUtil } from "../../utils/name-normalization.util";
 
@@ -45,6 +45,7 @@ export class KtcRatingService {
     const assetUrl = superflex ? KTC_ASSET_SUPERFLEX_URL : KTC_ASSET_1QB_URL;
     const url = `${KTC_RANKINGS_URL}?filters=QB|WR|RB|TE&format=${format}`;
     const obs$ = this.http.get<KtcPlayer[]>(assetUrl).pipe(
+      retry({ count: 2, delay: 1000 }),
       map((players) => players ?? []),
       catchError(() =>
         this.http.get(url, { responseType: "text" }).pipe(
@@ -52,6 +53,10 @@ export class KtcRatingService {
           catchError(() => of([])),
         ),
       ),
+      // Never pin a failed/empty load for the whole session — the next caller retries.
+      tap((players) => {
+        if (players.length === 0) this.cache.delete(cacheKey);
+      }),
       shareReplay(1),
     );
 
