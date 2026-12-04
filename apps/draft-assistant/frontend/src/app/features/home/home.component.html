@@ -74,6 +74,17 @@
     }
   </div>
 
+  @if (appStore.selectedLeague()) {
+    <app-player-alerts-card
+      [alerts]="alertsStore.alerts()"
+      [status]="alertsStore.status()"
+      [unreadCount]="alertsStore.unreadCount()"
+      [baselineAt]="alertsStore.baselineAt()"
+      [error]="alertsStore.error()"
+      (markAllRead)="alertsStore.markAllRead()"
+    />
+  }
+
   @if (store.loading()) {
     <app-loading-state message="Loading leagues…" [diameter]="32" />
   }

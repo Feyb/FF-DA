@@ -5,6 +5,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from "@angular/material/button";
 import { MatMenuModule } from "@angular/material/menu";
 import { MatRadioModule } from "@angular/material/radio";
+import { PlayerAlertsStore } from "../../../core/state/player-alerts.store";
 import { AppStore, DENSITY_SCALES } from "../../../core/state/app.store";
 import { DarkModeToggleComponent } from "../dark-mode-toggle";
 import { NavIconComponent } from "../nav-icon";
@@ -31,6 +32,7 @@ export class AppNavComponent {
   private readonly document = inject(DOCUMENT);
   protected readonly appStore = inject(AppStore);
   private readonly injector = inject(Injector);
+  protected readonly alertsStore = inject(PlayerAlertsStore);
 
   readonly densityOptions: readonly number[] = DENSITY_SCALES;
   readonly navLinks: NavLink[] = NAV_LINKS;

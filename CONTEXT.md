@@ -150,3 +150,22 @@ Injury designation Out / O / IR / PUP / Sus / NA / Doubtful / D / COV
 **Optimizable slot**
 A starter slot the optimizer fills: QB, RB, WR, TE, FLEX, SUPER_FLEX, REC_FLEX, WRRB_FLEX.
 K/DEF/IDP slots are shown but never re-assigned.
+
+## Player Alerts
+
+**PlayerAlert**
+One entry in the Player Alerts feed (`core/models/player-alert.model.ts`): type
+(`injury`, `team`, `depthChart`, `trendingAdd`, `trendingDrop`), scope
+(`rostered` or `available`), old → new value, detection time, read flag.
+Derived from Sleeper data only; persisted per league.
+
+**Roster Snapshot**
+The watched fields (injury status, team, depth chart order) of the user's
+rostered players at one point in time. Each check diffs the new snapshot
+against the stored one; the first snapshot for a league is the **baseline**
+and yields no alerts.
+
+**Position of Need**
+A QB/RB/WR/TE position where the user's roster is thin relative to the league's
+starting slots (see REQUIREMENTS AL-08). Trending adds of available players are
+only alerted for these positions.

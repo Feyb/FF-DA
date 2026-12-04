@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Injector, inject } from "@angular/c
 import { RouterLink, RouterLinkActive } from "@angular/router";
 import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
+import { PlayerAlertsStore } from "../../../core/state/player-alerts.store";
 import { AppStore } from "../../../core/state/app.store";
 import { DarkModeToggleComponent } from "../dark-mode-toggle";
 import { DensitySettingsComponent } from "../density-settings";
@@ -26,6 +27,7 @@ import { openAiSettingsDialog } from "../ai-settings-dialog";
 })
 export class BottomNavComponent {
   protected readonly appStore = inject(AppStore);
+  protected readonly alertsStore = inject(PlayerAlertsStore);
   readonly navLinks: NavLink[] = NAV_LINKS;
   private readonly injector = inject(Injector);
 

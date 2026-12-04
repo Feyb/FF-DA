@@ -17,6 +17,13 @@
         >
           <app-nav-icon class="nav-item-icon" [name]="link.icon" />
           <span class="nav-item-label">{{ link.label }}</span>
+          @if (link.path === "/home" && alertsStore.unreadCount() > 0) {
+            <span
+              class="nav-item-badge"
+              [attr.aria-label]="alertsStore.unreadCount() + ' unread alerts'"
+              >{{ alertsStore.unreadCount() > 99 ? "99+" : alertsStore.unreadCount() }}</span
+            >
+          }
         </a>
       </li>
     }
