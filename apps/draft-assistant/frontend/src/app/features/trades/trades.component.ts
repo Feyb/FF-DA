@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
-import { MatButtonToggleChange, MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatProgressBarModule } from "@angular/material/progress-bar";
-import { MatSelectChange, MatSelectModule } from "@angular/material/select";
+import { NgIcon } from "@ng-icons/core";
+import { ZardNativeSelectDirective } from "@/shared/components/native-select";
+import { ZardProgressComponent } from "@/shared/components/progress";
+import {
+  SegmentedControlComponent,
+  type SegmentedOption,
+} from "@/shared/components/segmented-control";
 import type { TradeDirection } from "../../core/models/trade.models";
 import { AppStore } from "../../core/state/app.store";
 import { ErrorStateComponent } from "../../shared/components/error-state";
@@ -19,11 +21,10 @@ import { TradesStore } from "./trades.store";
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [TradesStore],
   imports: [
-    MatButtonToggleModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatProgressBarModule,
-    MatSelectModule,
+    NgIcon,
+    SegmentedControlComponent,
+    ZardNativeSelectDirective,
+    ZardProgressComponent,
     ErrorStateComponent,
     LoadingStateComponent,
     PageHeaderComponent,
@@ -43,11 +44,17 @@ export class TradesComponent {
     this.store.isRedraft() ? ("redraftValue" as const) : ("dynastyValue" as const),
   );
 
-  protected onDirectionChange(event: MatButtonToggleChange): void {
-    this.store.setDirection(event.value as TradeDirection);
+  protected readonly directionOptions: ReadonlyArray<SegmentedOption<TradeDirection>> = [
+    { value: "contend", label: "Contend" },
+    { value: "rebuild", label: "Rebuild" },
+  ];
+
+  protected onDirectionChange(direction: TradeDirection): void {
+    this.store.setDirection(direction);
   }
 
-  protected onPartnerChange(event: MatSelectChange): void {
-    this.store.setPartnerFilter(event.value === "all" ? null : Number(event.value));
+  protected onPartnerChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement | null)?.value ?? "all";
+    this.store.setPartnerFilter(value === "all" ? null : Number(value));
   }
 }

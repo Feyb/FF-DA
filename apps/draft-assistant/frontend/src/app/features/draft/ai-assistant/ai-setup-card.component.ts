@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Injector, inject } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatIconModule } from "@angular/material/icon";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { NgIcon } from "@ng-icons/core";
 import { AiSettingsStore } from "../../../core/services/ai/ai-settings.store";
 import { openAiSettingsDialog } from "../../../shared/components/ai-settings-dialog";
 
@@ -8,23 +8,27 @@ import { openAiSettingsDialog } from "../../../shared/components/ai-settings-dia
 @Component({
   selector: "app-ai-setup-card",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [ZardButtonComponent, NgIcon],
   styleUrl: "./ai-setup-card.component.scss",
   template: `
     <div class="ai-setup" role="region" aria-label="Set up AI">
-      <mat-icon class="ai-setup-icon" aria-hidden="true">auto_awesome</mat-icon>
+      <ng-icon class="ai-setup-icon" aria-hidden="true" name="lucideSparkles" />
       <p class="ai-setup-copy">
         Get natural-language pick explanations and a draft chat with your own Anthropic API key.
       </p>
       <div class="ai-setup-actions">
-        <button mat-stroked-button type="button" (click)="openSettings()">Set up AI</button>
+        <button z-button zType="outline" zSize="sm" type="button" (click)="openSettings()">
+          Set up AI
+        </button>
         <button
-          mat-icon-button
+          z-button
+          zType="ghost"
+          zSize="icon-sm"
           type="button"
           aria-label="Dismiss AI setup"
           (click)="settings.dismissSetup()"
         >
-          <mat-icon>close</mat-icon>
+          <ng-icon name="lucideX" />
         </button>
       </div>
     </div>

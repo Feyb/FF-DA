@@ -18,7 +18,7 @@
 // ─────────────────────────────────────────────────────
 // Animations are activated by the *parent* nav item
 // being hovered or marked active. We rely on
-// `.bottom-nav-item` / `.nav-item` ancestor classes —
+// the `.nav-item` / `.nav-item--active` ancestor classes —
 // see the activator selectors at the bottom of the file.
 // ─────────────────────────────────────────────────────
 
@@ -175,8 +175,7 @@
 // ─────────────────────────────────────────────────────
 // Activators — play animations when the parent nav item
 // is hovered or active.
-// Supports both <app-nav> (.nav-item) and
-// <app-bottom-nav> (.bottom-nav-item).
+// Used by the <app-nav> sidebar (.nav-item).
 // ─────────────────────────────────────────────────────
 // ── Mock: draft-clock hand sweeps ───────────────────
 .nav-icon-mock .mock-hand {
@@ -255,8 +254,6 @@
   }
 }
 
-:host-context(.bottom-nav-item:hover),
-:host-context(.bottom-nav-item--active),
 :host-context(.nav-item:hover),
 :host-context(.nav-item--active) {
   @include animate-icons;

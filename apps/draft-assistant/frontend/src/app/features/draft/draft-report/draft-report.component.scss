@@ -2,8 +2,8 @@
   display: block;
   height: 100%;
   overflow-y: auto;
-  background: var(--surface, var(--mat-sys-surface));
-  color: var(--on-surface, var(--mat-sys-on-surface));
+  background: var(--surface);
+  color: var(--on-surface);
 }
 
 .report {
@@ -186,17 +186,15 @@
   gap: 0.375rem;
   font-size: 0.8125rem;
 
-  mat-icon {
-    font-size: 1rem;
-    width: 1rem;
-    height: 1rem;
+  ng-icon {
+    --ng-icon__size: 1rem;
   }
 }
 
-.pick-note--value mat-icon {
+.pick-note--value ng-icon {
   color: #15803d;
 }
 
-.pick-note--reach mat-icon {
+.pick-note--reach ng-icon {
   color: #b91c1c;
 }

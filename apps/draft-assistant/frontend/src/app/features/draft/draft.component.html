@@ -2,9 +2,9 @@
   <app-draft-controls-card />
 
   @if (!appStore.selectedLeague() && activeSourceMode() === "league") {
-    <mat-card class="info-card" appearance="outlined">
+    <z-card class="info-card">
       <div class="info-card-content">
-        <mat-icon>info</mat-icon>
+        <ng-icon name="lucideInfo" />
         <div>
           <p class="info-card-title">No league selected</p>
           <p class="info-card-copy">
@@ -12,7 +12,7 @@
           </p>
         </div>
       </div>
-    </mat-card>
+    </z-card>
   }
 
   @if (store.loading()) {
@@ -24,18 +24,18 @@
   }
 
   @if (store.staleData()) {
-    <mat-card class="warning-card" appearance="outlined">
+    <z-card class="warning-card">
       <div class="warning-content">
-        <mat-icon>warning</mat-icon>
+        <ng-icon name="lucideTriangleAlert" />
         <span>Draft updates are stale. Automatic retries are active.</span>
       </div>
-    </mat-card>
+    </z-card>
   }
 
   @if (store.drafts().length === 0 && !store.loading()) {
-    <mat-card class="info-card" appearance="outlined">
+    <z-card class="info-card">
       <div class="info-card-content">
-        <mat-icon>event_busy</mat-icon>
+        <ng-icon name="lucideCalendarX" />
         <div>
           <p class="info-card-title">No draft found for this source</p>
           <p class="info-card-copy">
@@ -47,12 +47,12 @@
           </p>
         </div>
       </div>
-    </mat-card>
+    </z-card>
   } @else {
     @if (store.selectedDraft(); as selectedDraft) {
       @if (picksUntilMyTurnLabel()) {
         <div class="picks-until-row">
-          <mat-icon class="picks-until-icon">sports_football</mat-icon>
+          <ng-icon class="picks-until-icon" name="lucideVolleyball" />
           <span class="picks-until-label">{{ picksUntilMyTurnLabel() }}</span>
         </div>
       }
@@ -68,24 +68,25 @@
           </span>
           @if (draftComplete()) {
             <button
-              mat-flat-button
+              z-button
               class="draft-report-btn"
               type="button"
               [disabled]="!draftReportAvailable()"
               (click)="openDraftReport()"
             >
-              <mat-icon>grading</mat-icon>
+              <ng-icon name="lucideClipboardCheck" />
               Draft report
             </button>
           } @else {
             <button
-              mat-stroked-button
+              z-button
+              zType="outline"
               class="draft-report-btn"
               type="button"
               [disabled]="!draftReportAvailable()"
               (click)="openDraftReport()"
             >
-              <mat-icon>grading</mat-icon>
+              <ng-icon name="lucideClipboardCheck" />
               Draft report
             </button>
           }
@@ -121,14 +122,44 @@
 
   @if (!isAiDesktop() && aiSettings.isConfigured() && store.selectedDraft()) {
     <button
-      mat-mini-fab
+      z-button
+      zShape="circle"
+      zSize="icon-lg"
       class="ai-fab"
       type="button"
       aria-label="Open AI Assistant"
       (click)="openAiSheet()"
     >
-      <mat-icon>auto_awesome</mat-icon>
+      <ng-icon name="lucideSparkles" />
     </button>
   }
   <app-compare-bar [snapshotFor]="compareSnapshotFor" />
+
+  @if (!isAiDesktop()) {
+    <z-sheet
+      [(zVisible)]="aiSheetOpen"
+      zSide="bottom"
+      zHeight="80vh"
+      [zClosable]="false"
+      (zAfterClose)="aiSheetRendered.set(false)"
+    >
+      @if (aiSheetRendered()) {
+        <app-ai-assistant-sheet />
+      }
+    </z-sheet>
+  }
+
+  <z-dialog
+    [(zVisible)]="draftReportOpen"
+    [zClosable]="false"
+    class="h-dvh max-h-dvh w-screen max-w-none gap-0 overflow-hidden rounded-none p-0 ring-0 sm:max-w-none"
+    zWidth="100vw"
+    (zAfterClose)="draftReportRendered.set(false)"
+  >
+    @if (draftReportRendered()) {
+      @defer {
+        <app-draft-report />
+      }
+    }
+  </z-dialog>
 </section>

@@ -11,10 +11,9 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatIconModule } from "@angular/material/icon";
-import { MatTooltipModule } from "@angular/material/tooltip";
+import { NgIcon } from "@ng-icons/core";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardTooltipImports } from "@/shared/components/tooltip";
 import { AI_SUGGESTIONS } from "../../../core/services/ai/ai-prompts";
 import { openAiSettingsDialog } from "../../../shared/components/ai-settings-dialog";
 import { DraftStore } from "../draft.store";
@@ -27,13 +26,7 @@ import { AiMessageTextComponent } from "./ai-message-text.component";
   templateUrl: "./ai-assistant-panel.component.html",
   styleUrl: "./ai-assistant-panel.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    MatButtonModule,
-    MatChipsModule,
-    MatIconModule,
-    MatTooltipModule,
-    AiMessageTextComponent,
-  ],
+  imports: [NgIcon, ZardButtonComponent, ZardTooltipImports, AiMessageTextComponent],
 })
 export class AiAssistantPanelComponent {
   protected readonly ai = inject(AiAssistantStore);

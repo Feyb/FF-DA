@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { DecimalPipe } from "@angular/common";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDialogRef } from "@angular/material/dialog";
-import { MatIconModule } from "@angular/material/icon";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { NgIcon } from "@ng-icons/core";
+import { injectOverlayClose } from "@/shared/overlay-close";
 import { isSleeperRookieDraft } from "../../../core/adapters/sleeper/sleeper-draft.util";
 import { AppStore } from "../../../core/state/app.store";
 import { DraftStore } from "../draft.store";
@@ -22,12 +22,12 @@ export const DEFAULT_REPORT_ROSTER_POSITIONS = ["QB", "RB", "RB", "WR", "WR", "T
   templateUrl: "./draft-report.component.html",
   styleUrl: "./draft-report.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatButtonModule, MatIconModule],
+  imports: [DecimalPipe, ZardButtonComponent, NgIcon],
 })
 export class DraftReportComponent {
   private readonly store = inject(DraftStore);
   private readonly appStore = inject(AppStore);
-  private readonly dialogRef = inject(MatDialogRef<DraftReportComponent>, { optional: true });
+  private readonly closeOverlay = injectOverlayClose();
 
   protected readonly draft = this.store.selectedDraft;
 
@@ -69,6 +69,6 @@ export class DraftReportComponent {
   }
 
   protected close(): void {
-    this.dialogRef?.close();
+    this.closeOverlay();
   }
 }

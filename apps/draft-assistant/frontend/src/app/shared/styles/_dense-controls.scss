@@ -1,8 +1,6 @@
-@use "@angular/material" as mat;
-
 // ── Compact page controls ─────────────────────────────────────────────────────
 // Shared building blocks for the compact (Sleeper-style) page layouts:
-// a one-line toolbar, dense Material fields, small toggle chips, and
+// a one-line toolbar, dense labelled fields, small toggle chips, and
 // key/value detail chips.
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -47,27 +45,9 @@
   flex: 1 1 0;
 }
 
-// 36px-high outline fields; label floats into the border.
-.dense-field {
-  @include mat.form-field-density(-5);
-  @include mat.select-density(-5);
-  font-size: 0.8125rem;
-  --mat-form-field-container-text-size: 0.8125rem;
-  --mat-select-trigger-text-size: 0.8125rem;
-  --mat-form-field-outlined-label-text-size: 0.8125rem;
-
-  .mat-mdc-form-field-subscript-wrapper {
-    display: none;
-  }
-}
-
 .dense-field--search {
   flex: 1 1 10rem;
   min-width: 9rem;
-}
-
-.dense-field--select {
-  width: 8.5rem;
 }
 
 .chip-group {
@@ -210,7 +190,7 @@
   border: 1px solid var(--caution-border-soft);
   color: var(--caution-fg);
 
-  mat-icon {
+  ng-icon {
     flex-shrink: 0;
   }
 }

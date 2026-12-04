@@ -1,81 +1,9 @@
-@use "@angular/material" as mat;
 @use "app/shared/styles/tier-colors";
 @use "app/shared/styles/position-colors";
 @use "app/shared/styles/typography";
 @use "app/shared/styles/states";
 @use "app/shared/styles/dense-list";
 @use "app/shared/styles/dense-controls";
-
-// ── TailwindCSS ────────────────────────────────────────────────────────────────
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-// ── Custom Angular Material Theme: Digital Curator ─────────────────────────────
-@mixin apply-theme($density-scale) {
-  $theme: mat.define-theme(
-    (
-      color: (
-        theme-type: light,
-        primary: mat.$violet-palette,
-        tertiary: mat.$blue-palette,
-      ),
-      typography: (
-        plain-family: "Inter",
-        brand-family: "Plus Jakarta Sans",
-      ),
-      density: (
-        scale: $density-scale,
-      ),
-    )
-  );
-  @include mat.all-component-themes($theme);
-}
-
-html {
-  @include apply-theme(0);
-}
-
-html.app-density--1 {
-  @include apply-theme(-1);
-}
-
-html.app-density--2 {
-  @include apply-theme(-2);
-}
-
-html.app-density--3 {
-  @include apply-theme(-3);
-}
-
-html.app-density--4 {
-  @include apply-theme(-4);
-}
-
-html.app-density--5 {
-  @include apply-theme(-5);
-}
-
-// ── Dark-mode: override only the color tokens (density stays from above) ──────
-html.dark {
-  $dark-theme: mat.define-theme(
-    (
-      color: (
-        theme-type: dark,
-        primary: mat.$violet-palette,
-        tertiary: mat.$blue-palette,
-      ),
-      typography: (
-        plain-family: "Inter",
-        brand-family: "Plus Jakarta Sans",
-      ),
-      density: (
-        scale: 0,
-      ),
-    )
-  );
-  @include mat.all-component-colors($dark-theme);
-}
 
 html,
 body {
@@ -105,16 +33,16 @@ strong {
 
 // ── Design System CSS Variables for Tonal Surfaces ────────────────────────────
 :root {
-  --primary: #4c22bd;
-  --primary-container: #6442d6;
+  --primary-container: color-mix(in oklch, var(--primary) 85%, white);
   --primary-on-active: var(--primary);
-  --surface: #fdf8fb;
-  --surface-container-low: #f7f2f5;
-  --surface-container-lowest: #ffffff;
-  --surface-container-high: #ebe7e9;
-  --surface-container-highest: #e6e1e4;
-  --on-surface: #1c1b1d;
-  --outline-variant: #4c22bd26; // 15% opacity
+  // App surface aliases → Zard (shadcn) tokens, so light/dark follow the Zard theme.
+  --surface: var(--background);
+  --surface-container-low: color-mix(in oklch, var(--muted) 60%, var(--background));
+  --surface-container-lowest: var(--card);
+  --surface-container-high: var(--muted);
+  --surface-container-highest: var(--accent);
+  --on-surface: var(--foreground);
+  --outline-variant: var(--border);
 
   // ── Neutral text scale (slate palette) ───────────────────────────────────
   --text-strong: rgb(15 23 42); // slate-900
@@ -188,14 +116,6 @@ strong {
 
 // ── Dark-mode CSS variable overrides ─────────────────────────────────────────
 html.dark {
-  --surface: #141218;
-  --surface-container-low: #1d1b20;
-  --surface-container-lowest: #0f0d13;
-  --surface-container-high: #2b2930;
-  --surface-container-highest: #36343b;
-  --on-surface: #e6e0e9;
-  --outline-variant: #b0acbc40; // 25% opacity
-
   --primary-on-active: #c4b5fd;
 
   --text-strong: rgb(226 232 240);
@@ -253,14 +173,9 @@ html.dark {
   --pos-te-fg: rgb(253 186 116);
 
   --star-active: rgb(252 211 77);
-
-  body {
-    background: var(--surface);
-    color: var(--on-surface);
-  }
 }
 
-// AI Assistant bottom sheet (mobile < 960 px).
-.ai-assistant-sheet {
-  max-height: 80vh;
+// Lucide icons are outline-only; `icon-filled` fills them (e.g. active star).
+ng-icon.icon-filled svg {
+  fill: currentColor;
 }

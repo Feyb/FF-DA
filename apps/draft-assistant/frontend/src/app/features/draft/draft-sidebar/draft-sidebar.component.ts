@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatExpansionModule } from "@angular/material/expansion";
-import { MatIconModule } from "@angular/material/icon";
+import { ZardBadgeComponent } from "@/shared/components/badge";
+import { NgIcon } from "@ng-icons/core";
 import {
   getSleeperDraftNameLabel,
   getSleeperDraftScoringLabel,
@@ -28,9 +27,8 @@ import { injectIsAiDesktop } from "../ai-assistant/ai-layout.util";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
-    MatChipsModule,
-    MatExpansionModule,
-    MatIconModule,
+    ZardBadgeComponent,
+    NgIcon,
     DraftStrategyCurveComponent,
     AiAssistantPanelComponent,
     AiSetupCardComponent,

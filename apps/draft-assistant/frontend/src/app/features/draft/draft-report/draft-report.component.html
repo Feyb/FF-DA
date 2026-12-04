@@ -10,8 +10,15 @@
         }
       </p>
     </div>
-    <button mat-icon-button type="button" aria-label="Close draft report" (click)="close()">
-      <mat-icon>close</mat-icon>
+    <button
+      z-button
+      zType="ghost"
+      zSize="icon"
+      type="button"
+      aria-label="Close draft report"
+      (click)="close()"
+    >
+      <ng-icon name="lucideX" />
     </button>
   </header>
 
@@ -62,14 +69,14 @@
           <div class="team-picks">
             @if (team.bestValue; as best) {
               <span class="pick-note pick-note--value">
-                <mat-icon>trending_up</mat-icon>
+                <ng-icon name="lucideTrendingUp" />
                 Best value: {{ best.fullName }} ({{ best.position }}) at {{ best.pickLabel }}, rank
                 {{ best.consensusRank }}
               </span>
             }
             @if (team.biggestReach; as reach) {
               <span class="pick-note pick-note--reach">
-                <mat-icon>trending_down</mat-icon>
+                <ng-icon name="lucideTrendingDown" />
                 Biggest reach: {{ reach.fullName }} ({{ reach.position }}) at {{ reach.pickLabel }},
                 rank {{ reach.consensusRank }}
               </span>

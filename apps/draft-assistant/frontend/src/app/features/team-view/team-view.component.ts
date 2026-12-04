@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
-
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatSelectChange, MatSelectModule } from "@angular/material/select";
+import { NgIcon } from "@ng-icons/core";
+import { ZardNativeSelectDirective } from "@/shared/components/native-select";
 import { TeamViewPlayer } from "../../core/models";
 import { AppStore } from "../../core/state/app.store";
 import { projectionScoringLabel, START_SIT_MAX_WEEK, TeamViewStore } from "./team-view.store";
@@ -33,9 +31,8 @@ const toPositionRows = (players: TeamViewPlayer[]): RosterTableRow[] =>
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [TeamViewStore],
   imports: [
-    MatFormFieldModule,
-    MatSelectModule,
-    MatIconModule,
+    NgIcon,
+    ZardNativeSelectDirective,
     LoadingStateComponent,
     ErrorStateComponent,
     PageHeaderComponent,
@@ -75,8 +72,8 @@ export class TeamViewComponent {
     projectionScoringLabel(this.appStore.selectedLeague()?.scoring_settings),
   );
 
-  protected onRosterSelect(event: MatSelectChange): void {
-    const rosterId = Number(event.value);
+  protected onRosterSelect(event: Event): void {
+    const rosterId = Number((event.target as HTMLSelectElement | null)?.value);
     if (!Number.isNaN(rosterId)) {
       this.store.selectRoster(rosterId);
     }

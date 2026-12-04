@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { DecimalPipe } from "@angular/common";
-import { MatButtonModule } from "@angular/material/button";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatIconModule } from "@angular/material/icon";
-import { MatSlideToggleModule } from "@angular/material/slide-toggle";
+import { NgIcon } from "@ng-icons/core";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardSwitchComponent } from "@/shared/components/switch";
 import { AppStore } from "../../core/state/app.store";
 import { ErrorStateComponent } from "../../shared/components/error-state";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
@@ -20,10 +19,9 @@ import { WAIVER_POSITIONS, WAIVER_WEIGHTS, WaiverPosition, WaiverSuggestion } fr
   providers: [WaiversStore],
   imports: [
     DecimalPipe,
-    MatButtonModule,
-    MatChipsModule,
-    MatIconModule,
-    MatSlideToggleModule,
+    NgIcon,
+    ZardButtonComponent,
+    ZardSwitchComponent,
     ErrorStateComponent,
     LoadingStateComponent,
     PageHeaderComponent,

@@ -2,7 +2,10 @@
   <div class="position-filters">
     @for (position of positions(); track position) {
       <button
-        [matButton]="isPositionSelected(position) ? 'tonal' : 'text'"
+        z-button
+        type="button"
+        [zType]="isPositionSelected(position) ? 'secondary' : 'ghost'"
+        [attr.aria-pressed]="isPositionSelected(position)"
         (click)="onPositionClick(position)"
       >
         {{ position }}
@@ -10,9 +13,9 @@
     }
   </div>
 
-  <mat-slide-toggle [ngModel]="rookiesOnly()" (ngModelChange)="onRookiesOnlyChange($event)">
+  <z-switch [ngModel]="rookiesOnly()" (ngModelChange)="onRookiesOnlyChange($event)">
     Rookies only
-  </mat-slide-toggle>
+  </z-switch>
 
   <app-select-field
     label="Tier source"

@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatTooltipModule } from "@angular/material/tooltip";
+import { ZardInputComponent } from "@/shared/components/input";
+import { ZardInputGroupImports } from "@/shared/components/input-group";
+import { NgIcon } from "@ng-icons/core";
 import { toSignal, toObservable } from "@angular/core/rxjs-interop";
 import { switchMap } from "rxjs";
 import { DraftPlayerRow, SleeperPlayerStats } from "../../../core/models";
@@ -29,15 +27,7 @@ import { toCompareSnapshot } from "../../compare/compare.util";
   templateUrl: "./draft-player-list.component.html",
   styleUrl: "./draft-player-list.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    FormsModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatTooltipModule,
-    PlayerCardComponent,
-  ],
+  imports: [FormsModule, ZardInputComponent, ZardInputGroupImports, NgIcon, PlayerCardComponent],
 })
 export class DraftPlayerListComponent {
   protected readonly store = inject(DraftStore);

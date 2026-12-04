@@ -1,29 +1,33 @@
 import type { NavIconName } from "./components/nav-icon";
 
+export type NavGroup = "main" | "tools";
+
 export interface NavLink {
   path: string;
   label: string;
   icon: NavIconName;
-  /**
-   * Shown directly in the mobile bottom nav. Everything else goes into its
-   * "More" menu (the bottom nav holds at most 5 items: 4 primary + More).
-   * The desktop sidebar always lists every link.
-   */
-  primary?: boolean;
+  /** Sidebar section: "main" (top, unlabelled) or "tools" (labelled "Tools"). */
+  group: NavGroup;
 }
 
 export const NAV_LINKS: NavLink[] = [
-  { path: "/home", label: "Home", icon: "home", primary: true },
-  { path: "/team", label: "Team", icon: "team", primary: true },
-  { path: "/trades", label: "Trades", icon: "trade" },
-  { path: "/players", label: "Players", icon: "players", primary: true },
-  { path: "/draft", label: "Draft", icon: "football", primary: true },
-  { path: "/mock-draft", label: "Mock", icon: "mock" },
-  { path: "/waivers", label: "Waivers", icon: "waivers" },
+  { path: "/home", label: "Home", icon: "home", group: "main" },
+  { path: "/team", label: "Team", icon: "team", group: "main" },
+  { path: "/players", label: "Players", icon: "players", group: "main" },
+  { path: "/draft", label: "Draft", icon: "football", group: "main" },
+  { path: "/trades", label: "Trades", icon: "trade", group: "tools" },
+  { path: "/mock-draft", label: "Mock", icon: "mock", group: "tools" },
+  { path: "/waivers", label: "Waivers", icon: "waivers", group: "tools" },
 ];
 
-/** Bottom-nav items shown directly (max 4, the 5th slot is "More"). */
-export const BOTTOM_NAV_PRIMARY_LINKS: NavLink[] = NAV_LINKS.filter((l) => l.primary);
+export const MAIN_NAV_LINKS: NavLink[] = NAV_LINKS.filter((l) => l.group === "main");
+export const TOOLS_NAV_LINKS: NavLink[] = NAV_LINKS.filter((l) => l.group === "tools");
 
-/** Bottom-nav "More" menu links. */
-export const BOTTOM_NAV_MORE_LINKS: NavLink[] = NAV_LINKS.filter((l) => !l.primary);
+/** Page title for a router URL (longest matching nav path), used by the site header. */
+export function navTitleForUrl(url: string): string {
+  const path = url.split(/[?#]/)[0];
+  const match = NAV_LINKS.filter((l) => path === l.path || path.startsWith(`${l.path}/`)).sort(
+    (a, b) => b.path.length - a.path.length,
+  )[0];
+  return match?.label ?? "Draft Assistant";
+}

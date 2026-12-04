@@ -4,27 +4,31 @@
     <span class="dense-card-hint"
       >{{ store.allPlayerRows().length }} · {{ sortSourceRankLabel() }}</span
     >
-    <mat-form-field appearance="outline" class="dense-field dense-field--search">
-      <mat-icon matPrefix>search</mat-icon>
+    <z-input-group class="dense-field--search">
       <input
-        matInput
+        z-input
         [ngModel]="store.searchQuery()"
         (ngModelChange)="store.setSearchQuery($event)"
         placeholder="Search players…"
         aria-label="Search players"
       />
+      <z-input-group-addon>
+        <ng-icon name="lucideSearch" />
+      </z-input-group-addon>
       @if (store.searchQuery()) {
-        <button
-          type="button"
-          matIconSuffix
-          mat-icon-button
-          (click)="store.setSearchQuery('')"
-          aria-label="Clear search"
-        >
-          <mat-icon>close</mat-icon>
-        </button>
+        <z-input-group-addon zAlign="inline-end">
+          <button
+            type="button"
+            z-input-group-button
+            zSize="icon-xs"
+            (click)="store.setSearchQuery('')"
+            aria-label="Clear search"
+          >
+            <ng-icon name="lucideX" />
+          </button>
+        </z-input-group-addon>
       }
-    </mat-form-field>
+    </z-input-group>
     <button
       type="button"
       class="chip-toggle chip-toggle--pill"

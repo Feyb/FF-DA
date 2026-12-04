@@ -18,27 +18,31 @@
       }
     </div>
 
-    <mat-form-field appearance="outline" class="dense-field dense-field--search">
-      <mat-icon matPrefix>search</mat-icon>
+    <z-input-group class="dense-field--search">
       <input
-        matInput
+        z-input
         [ngModel]="store.searchQuery()"
         (ngModelChange)="store.setSearchQuery($event)"
         placeholder="Search players…"
         aria-label="Search players"
       />
+      <z-input-group-addon>
+        <ng-icon name="lucideSearch" />
+      </z-input-group-addon>
       @if (store.searchQuery()) {
-        <button
-          type="button"
-          matIconSuffix
-          mat-icon-button
-          (click)="store.setSearchQuery('')"
-          aria-label="Clear search"
-        >
-          <mat-icon>close</mat-icon>
-        </button>
+        <z-input-group-addon zAlign="inline-end">
+          <button
+            type="button"
+            z-input-group-button
+            zSize="icon-xs"
+            (click)="store.setSearchQuery('')"
+            aria-label="Clear search"
+          >
+            <ng-icon name="lucideX" />
+          </button>
+        </z-input-group-addon>
       }
-    </mat-form-field>
+    </z-input-group>
 
     <button
       type="button"
@@ -60,53 +64,74 @@
       Free agents
     </button>
 
-    <mat-form-field appearance="outline" class="dense-field dense-field--select">
-      <mat-label>Sort</mat-label>
-      <mat-select [ngModel]="store.sortBy()" (ngModelChange)="store.setSortBy($event)">
-        <mat-option value="weightedComposite">WCS</mat-option>
-        <mat-option value="ppg">PPG {{ statsSeason() }}</mat-option>
-        <mat-option value="seasonPoints">Points {{ statsSeason() }}</mat-option>
-        <mat-option value="default">Rank</mat-option>
-        <mat-option value="ktcValue">Value</mat-option>
-        <mat-option value="name">Name</mat-option>
-        <mat-option value="position">Position</mat-option>
-        <mat-option value="team">Team</mat-option>
-        <mat-option value="age">Age</mat-option>
-      </mat-select>
-    </mat-form-field>
+    <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+      <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+        >Sort</span
+      >
+      <select
+        z-native-select
+        class="w-auto min-w-30"
+        [ngModel]="store.sortBy()"
+        (ngModelChange)="store.setSortBy($event)"
+      >
+        <option value="weightedComposite">WCS</option>
+        <option value="ppg">PPG {{ statsSeason() }}</option>
+        <option value="seasonPoints">Points {{ statsSeason() }}</option>
+        <option value="default">Rank</option>
+        <option value="ktcValue">Value</option>
+        <option value="name">Name</option>
+        <option value="position">Position</option>
+        <option value="team">Team</option>
+        <option value="age">Age</option>
+      </select>
+    </label>
     <button
       type="button"
-      mat-icon-button
+      z-button
+      zType="ghost"
+      zSize="icon"
       class="dir-btn"
       (click)="store.setSortDirection(store.sortDirection() === 'asc' ? 'desc' : 'asc')"
       [attr.aria-label]="store.sortDirection() === 'asc' ? 'Sort ascending' : 'Sort descending'"
       [title]="store.sortDirection() === 'asc' ? 'Ascending' : 'Descending'"
     >
-      <mat-icon>{{ store.sortDirection() === "asc" ? "arrow_upward" : "arrow_downward" }}</mat-icon>
+      <ng-icon [name]="store.sortDirection() === 'asc' ? 'lucideArrowUp' : 'lucideArrowDown'" />
     </button>
 
-    <mat-form-field appearance="outline" class="dense-field dense-field--select">
-      <mat-label>Tiers</mat-label>
-      <mat-select [ngModel]="store.tierSource()" (ngModelChange)="store.setTierSource($event)">
+    <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+      <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+        >Tiers</span
+      >
+      <select
+        z-native-select
+        [ngModel]="store.tierSource()"
+        (ngModelChange)="store.setTierSource($event)"
+      >
         @for (source of tierSources; track source.value) {
-          <mat-option [value]="source.value">{{ source.label }}</mat-option>
+          <option [ngValue]="source.value">{{ source.label }}</option>
         }
-      </mat-select>
-    </mat-form-field>
+      </select>
+    </label>
 
-    <mat-form-field appearance="outline" class="dense-field dense-field--select">
-      <mat-label>Rank by</mat-label>
-      <mat-select [ngModel]="store.valueSource()" (ngModelChange)="store.setValueSource($event)">
+    <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+      <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+        >Rank by</span
+      >
+      <select
+        z-native-select
+        [ngModel]="store.valueSource()"
+        (ngModelChange)="store.setValueSource($event)"
+      >
         @for (source of valueSources; track source.value) {
-          <mat-option [value]="source.value">{{ source.label }}</mat-option>
+          <option [ngValue]="source.value">{{ source.label }}</option>
         }
-      </mat-select>
-    </mat-form-field>
+      </select>
+    </label>
   </div>
 
   @if (store.ktcUnavailable()) {
     <div class="slim-banner" role="status">
-      <mat-icon inline>warning</mat-icon>
+      <ng-icon name="lucideTriangleAlert" />
       KTC data is unavailable right now. Showing Sleeper fallback ordering.
     </div>
   }
@@ -114,7 +139,7 @@
   @if (store.ktcStaleDays(); as staleDays) {
     @if (staleDays > 1) {
       <div class="slim-banner" role="status">
-        <mat-icon inline>schedule</mat-icon>
+        <ng-icon name="lucideClock" />
         KTC rankings are <strong>{{ staleDays }} days old</strong> (synced
         {{ store.ktcSyncedAt() }}).
       </div>

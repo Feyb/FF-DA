@@ -8,19 +8,19 @@
         Sleeper projections · {{ scoringLabel() }}
       }
     </span>
-    <mat-form-field appearance="outline" class="dense-field week-field" subscriptSizing="dynamic">
-      <mat-select
-        [value]="selectedWeek()"
-        (selectionChange)="onWeekSelect($event)"
-        aria-label="Week"
-      >
-        @for (week of weeks(); track week) {
-          <mat-option [value]="week">
-            Wk {{ week }}{{ week === currentWeek() ? " (now)" : "" }}
-          </mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+    <select
+      z-native-select
+      zSize="sm"
+      class="week-field"
+      aria-label="Week"
+      (change)="onWeekSelect($event)"
+    >
+      @for (week of weeks(); track week) {
+        <option [value]="week" [selected]="week === selectedWeek()">
+          Wk {{ week }}{{ week === currentWeek() ? " (now)" : "" }}
+        </option>
+      }
+    </select>
   </header>
 
   @if (loading()) {
@@ -41,7 +41,7 @@
       </div>
       @for (p of plan.flaggedStarters; track p.playerId) {
         <div class="flag-chip">
-          <dt><mat-icon inline>warning</mat-icon></dt>
+          <dt><ng-icon name="lucideTriangleAlert" /></dt>
           <dd>{{ p.fullName }} · {{ flagLabel(p) }}</dd>
         </div>
       }

@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { DecimalPipe } from "@angular/common";
-import { MatButtonModule } from "@angular/material/button";
-import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatCardModule } from "@angular/material/card";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
+import { FormsModule } from "@angular/forms";
+import { NgIcon } from "@ng-icons/core";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardCardComponent } from "@/shared/components/card";
+import { ZardInputComponent } from "@/shared/components/input";
+import { ZardNativeSelectDirective } from "@/shared/components/native-select";
+import {
+  SegmentedControlComponent,
+  type SegmentedOption,
+} from "@/shared/components/segmented-control";
 import { PageHeaderComponent } from "../../shared/components/page-header";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
@@ -31,13 +34,13 @@ import {
   providers: [MockDraftStore],
   imports: [
     DecimalPipe,
-    MatButtonModule,
-    MatButtonToggleModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatSelectModule,
+    FormsModule,
+    NgIcon,
+    SegmentedControlComponent,
+    ZardButtonComponent,
+    ZardCardComponent,
+    ZardInputComponent,
+    ZardNativeSelectDirective,
     PageHeaderComponent,
     LoadingStateComponent,
     ErrorStateComponent,
@@ -58,6 +61,17 @@ export class MockDraftComponent {
     ["startup", "rookie", "redraft"] as DraftMode[]
   ).map((value) => ({ value, label: DRAFT_MODE_LABELS[value] }));
   protected readonly positions: MockPositionFilter[] = ["ALL", "QB", "RB", "WR", "TE"];
+  protected readonly positionOptions: ReadonlyArray<SegmentedOption<MockPositionFilter>> =
+    this.positions.map((p) => ({ value: p, label: p }));
+  protected readonly formatOptions: ReadonlyArray<SegmentedOption<MockFormat>> = [
+    { value: "1qb", label: "1QB" },
+    { value: "sf", label: "Superflex" },
+  ];
+  protected readonly speedOptions: ReadonlyArray<SegmentedOption<MockSpeed>> = [
+    { value: "instant", label: "Instant" },
+    { value: "fast", label: "Fast" },
+    { value: "normal", label: "Normal" },
+  ];
 
   protected readonly slotOptions = computed(() =>
     Array.from({ length: this.store.settings().teams }, (_, i) => i + 1),

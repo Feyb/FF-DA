@@ -1,12 +1,15 @@
-<div class="app-shell">
-  <aside class="app-sidebar">
-    <app-nav />
-  </aside>
-  <div class="app-main">
-    <main class="app-content">
+<z-sidebar-provider class="[--header-height:3rem] [--sidebar-width:15rem]">
+  <app-nav />
+
+  <main
+    z-sidebar-inset
+    class="h-dvh min-h-0 overflow-hidden md:m-2 md:ms-0 md:h-[calc(100dvh-1rem)] md:rounded-xl md:shadow-sm md:group-has-data-[collapsible=offcanvas]/sidebar-wrapper:ms-2"
+  >
+    <app-site-header />
+    <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
       <router-outlet />
-    </main>
-    <app-bottom-nav class="app-bottom-nav" />
-  </div>
-</div>
+    </div>
+  </main>
+</z-sidebar-provider>
 <app-player-stats-drawer />
+<z-sonner position="bottom-center" [theme]="appStore.darkMode() ? 'dark' : 'light'" />

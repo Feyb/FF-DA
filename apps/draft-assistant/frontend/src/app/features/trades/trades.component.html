@@ -6,40 +6,41 @@
 
   @if (!appStore.selectedLeague()) {
     <section class="info-panel" role="status">
-      <mat-icon>info</mat-icon>
+      <ng-icon name="lucideInfo" />
       <p>Select a league in Home first, then return to Trades.</p>
     </section>
   } @else {
     <div class="controls">
       <span class="league-name">{{ store.leagueName() }}</span>
       @if (!store.isRedraft()) {
-        <mat-button-toggle-group
-          aria-label="Team direction"
+        <app-segmented-control
+          ariaLabel="Team direction"
+          [options]="directionOptions"
           [value]="store.direction()"
-          (change)="onDirectionChange($event)"
-          hideSingleSelectionIndicator
-        >
-          <mat-button-toggle value="contend">Contend</mat-button-toggle>
-          <mat-button-toggle value="rebuild">Rebuild</mat-button-toggle>
-        </mat-button-toggle-group>
+          (valueChange)="onDirectionChange($event)"
+        />
       }
-      <mat-form-field appearance="outline" class="partner-field" subscriptSizing="dynamic">
-        <mat-label>Partner</mat-label>
-        <mat-select
-          [value]="store.partnerFilter() ?? 'all'"
-          (selectionChange)="onPartnerChange($event)"
+      <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem] partner-field">
+        <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+          >Partner</span
         >
-          <mat-option value="all">All teams</mat-option>
+        <select z-native-select (change)="onPartnerChange($event)">
+          <option value="all" [selected]="store.partnerFilter() === null">All teams</option>
           @for (partner of store.partners(); track partner.rosterId) {
-            <mat-option [value]="partner.rosterId">{{ partner.name }}</mat-option>
+            <option
+              [value]="partner.rosterId"
+              [selected]="store.partnerFilter() === partner.rosterId"
+            >
+              {{ partner.name }}
+            </option>
           }
-        </mat-select>
-      </mat-form-field>
+        </select>
+      </label>
     </div>
 
     @if (store.deadlinePassed()) {
       <section class="info-panel info-panel--warn" role="status">
-        <mat-icon>event_busy</mat-icon>
+        <ng-icon name="lucideCalendarX" />
         <p>The league's trade deadline has passed — suggestions are for planning only.</p>
       </section>
     }
@@ -50,13 +51,13 @@
       <app-error-state [message]="store.error()" (retry)="store.retry()" />
     } @else if (!store.hasUserRoster()) {
       <section class="info-panel" role="status">
-        <mat-icon>person_off</mat-icon>
+        <ng-icon name="lucideUserX" />
         <p>No roster in this league belongs to the selected Sleeper user.</p>
       </section>
     } @else if (store.running()) {
       <div class="progress" role="status">
         <p>Scanning teams… {{ store.progress().done }} / {{ store.progress().total }}</p>
-        <mat-progress-bar mode="determinate" [value]="progressPct()" />
+        <z-progress [value]="progressPct()" />
       </div>
     } @else if (store.visibleTrades().length === 0) {
       <p class="empty-copy">No fair trades improve both teams right now.</p>

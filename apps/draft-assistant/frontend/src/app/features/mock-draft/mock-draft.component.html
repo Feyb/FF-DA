@@ -10,76 +10,82 @@
 
   @switch (store.phase()) {
     @case ("setup") {
-      <mat-card appearance="outlined" class="setup-card">
+      <z-card class="setup-card">
         <h2 class="card-title">Setup</h2>
         <div class="setup-grid">
-          <mat-form-field appearance="outline">
-            <mat-label>Teams</mat-label>
-            <mat-select [value]="store.settings().teams" (selectionChange)="setTeams($event.value)">
-              @for (n of teamOptions; track n) {
-                <mat-option [value]="n">{{ n }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Your draft slot</mat-label>
-            <mat-select
-              [value]="store.settings().userSlot ?? 'random'"
-              (selectionChange)="setSlot($event.value)"
+          <label class="inline-flex min-w-0 flex-col gap-1">
+            <span class="text-xs leading-none font-medium text-muted-foreground">Teams</span>
+            <select
+              z-native-select
+              [ngModel]="store.settings().teams"
+              (ngModelChange)="setTeams($event)"
             >
-              <mat-option value="random">Random</mat-option>
-              @for (n of slotOptions(); track n) {
-                <mat-option [value]="n">{{ n }}</mat-option>
+              @for (n of teamOptions; track n) {
+                <option [ngValue]="n">{{ n }}</option>
               }
-            </mat-select>
-          </mat-form-field>
+            </select>
+          </label>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Rounds</mat-label>
+          <label class="inline-flex min-w-0 flex-col gap-1">
+            <span class="text-xs leading-none font-medium text-muted-foreground"
+              >Your draft slot</span
+            >
+            <select
+              z-native-select
+              [ngModel]="store.settings().userSlot ?? 'random'"
+              (ngModelChange)="setSlot($event)"
+            >
+              <option ngValue="random">Random</option>
+              @for (n of slotOptions(); track n) {
+                <option [ngValue]="n">{{ n }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="inline-flex min-w-0 flex-col gap-1">
+            <span class="text-xs leading-none font-medium text-muted-foreground">Rounds</span>
             <input
-              matInput
+              z-input
               type="number"
               [min]="minRounds"
               [max]="maxRounds"
               [value]="store.settings().rounds"
               (change)="setRounds($any($event.target).value)"
             />
-          </mat-form-field>
+          </label>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Draft mode</mat-label>
-            <mat-select [value]="store.settings().mode" (selectionChange)="setMode($event.value)">
+          <label class="inline-flex min-w-0 flex-col gap-1">
+            <span class="text-xs leading-none font-medium text-muted-foreground">Draft mode</span>
+            <select
+              z-native-select
+              [ngModel]="store.settings().mode"
+              (ngModelChange)="setMode($event)"
+            >
               @for (m of modes; track m.value) {
-                <mat-option [value]="m.value">{{ m.label }}</mat-option>
+                <option [ngValue]="m.value">{{ m.label }}</option>
               }
-            </mat-select>
-          </mat-form-field>
+            </select>
+          </label>
         </div>
 
         <div class="toggle-row">
           <span class="toggle-label">Format</span>
-          <mat-button-toggle-group
+          <app-segmented-control
+            ariaLabel="League format"
+            [options]="formatOptions"
             [value]="store.settings().format"
-            (change)="setFormat($event.value)"
-            aria-label="League format"
-          >
-            <mat-button-toggle value="1qb">1QB</mat-button-toggle>
-            <mat-button-toggle value="sf">Superflex</mat-button-toggle>
-          </mat-button-toggle-group>
+            (valueChange)="setFormat($event)"
+          />
         </div>
 
         <div class="toggle-row">
           <span class="toggle-label">CPU speed</span>
-          <mat-button-toggle-group
+          <app-segmented-control
+            ariaLabel="CPU pick speed"
+            [options]="speedOptions"
             [value]="store.settings().speed"
-            (change)="setSpeed($event.value)"
-            aria-label="CPU pick speed"
-          >
-            <mat-button-toggle value="instant">Instant</mat-button-toggle>
-            <mat-button-toggle value="fast">Fast</mat-button-toggle>
-            <mat-button-toggle value="normal">Normal</mat-button-toggle>
-          </mat-button-toggle-group>
+            (valueChange)="setSpeed($event)"
+          />
         </div>
 
         <p class="hint">
@@ -87,11 +93,11 @@
           {{ store.totalPicks() }} picks
         </p>
 
-        <button mat-flat-button class="start-btn" (click)="start()">
-          <mat-icon>play_arrow</mat-icon>
+        <button z-button class="start-btn" (click)="start()">
+          <ng-icon name="lucidePlay" />
           Start mock draft
         </button>
-      </mat-card>
+      </z-card>
     }
 
     @case ("loading") {
@@ -100,25 +106,22 @@
 
     @case ("drafting") {
       <div class="status-bar" [class.status-mine]="store.isUserTurn()" aria-live="polite">
-        <mat-icon>{{ store.isUserTurn() ? "sports_football" : "hourglass_top" }}</mat-icon>
+        <ng-icon [name]="store.isUserTurn() ? 'lucideVolleyball' : 'lucideHourglass'" />
         <span class="status-label">{{ statusLabel() }}</span>
         <span class="status-actions">
-          <mat-button-toggle-group
-            [value]="store.settings().speed"
-            (change)="setSpeed($event.value)"
-            aria-label="CPU pick speed"
+          <app-segmented-control
             class="speed-toggle"
-          >
-            <mat-button-toggle value="instant">Instant</mat-button-toggle>
-            <mat-button-toggle value="fast">Fast</mat-button-toggle>
-            <mat-button-toggle value="normal">Normal</mat-button-toggle>
-          </mat-button-toggle-group>
-          <button mat-stroked-button (click)="store.undo()" [disabled]="!hasUserPick()">
-            <mat-icon>undo</mat-icon>
+            ariaLabel="CPU pick speed"
+            [options]="speedOptions"
+            [value]="store.settings().speed"
+            (valueChange)="setSpeed($event)"
+          />
+          <button z-button zType="outline" (click)="store.undo()" [disabled]="!hasUserPick()">
+            <ng-icon name="lucideUndo2" />
             Undo
           </button>
-          <button mat-stroked-button (click)="store.restart()">
-            <mat-icon>restart_alt</mat-icon>
+          <button z-button zType="outline" (click)="store.restart()">
+            <ng-icon name="lucideRotateCcw" />
             Restart
           </button>
         </span>
@@ -127,7 +130,7 @@
       <div class="draft-layout">
         <div class="draft-main">
           @if (store.isUserTurn()) {
-            <mat-card appearance="outlined" class="recs-card">
+            <z-card class="recs-card">
               <h2 class="card-title">Best available</h2>
               <ol class="recs">
                 @for (rec of store.recommendations(); track rec.row.playerId) {
@@ -141,9 +144,7 @@
                       <span class="rec-wcs" title="Weighted Composite Score">{{
                         rec.wcs | number: "1.0-0"
                       }}</span>
-                      <button mat-flat-button (click)="store.draftPlayer(rec.row.playerId)">
-                        Draft
-                      </button>
+                      <button z-button (click)="store.draftPlayer(rec.row.playerId)">Draft</button>
                     </div>
                     <app-pick-explanation
                       [explanation]="rec.explanation"
@@ -152,24 +153,25 @@
                   </li>
                 }
               </ol>
-            </mat-card>
+            </z-card>
           }
 
-          <mat-card appearance="outlined" class="list-card">
+          <z-card class="list-card">
             <div class="list-controls">
-              <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-                <mat-label>Search players</mat-label>
-                <input matInput [value]="store.searchQuery()" (input)="onSearch($event)" />
-              </mat-form-field>
-              <mat-button-toggle-group
+              <input
+                z-input
+                class="search-field"
+                placeholder="Search players"
+                aria-label="Search players"
+                [value]="store.searchQuery()"
+                (input)="onSearch($event)"
+              />
+              <app-segmented-control
+                ariaLabel="Position filter"
+                [options]="positionOptions"
                 [value]="store.positionFilter()"
-                (change)="store.setPositionFilter($event.value)"
-                aria-label="Position filter"
-              >
-                @for (p of positions; track p) {
-                  <mat-button-toggle [value]="p">{{ p }}</mat-button-toggle>
-                }
-              </mat-button-toggle-group>
+                (valueChange)="store.setPositionFilter($event)"
+              />
             </div>
             <ul class="player-list">
               @for (item of store.playerList(); track item.row.playerId) {
@@ -184,7 +186,8 @@
                     item.wcs !== null ? (item.wcs | number: "1.0-0") : "—"
                   }}</span>
                   <button
-                    mat-stroked-button
+                    z-button
+                    zType="outline"
                     [disabled]="!store.isUserTurn()"
                     (click)="store.draftPlayer(item.row.playerId)"
                   >
@@ -195,11 +198,11 @@
                 <li class="empty">No players match.</li>
               }
             </ul>
-          </mat-card>
+          </z-card>
         </div>
 
         <aside class="draft-side">
-          <mat-card appearance="outlined">
+          <z-card>
             <h2 class="card-title">Your roster</h2>
             @for (group of store.userRosterByPosition(); track group.position) {
               <div class="roster-group">
@@ -215,8 +218,8 @@
                 </span>
               </div>
             }
-          </mat-card>
-          <mat-card appearance="outlined">
+          </z-card>
+          <z-card>
             <h2 class="card-title">Recent picks</h2>
             <ul class="recent">
               @for (p of recentPicks(); track p.pickNo) {
@@ -229,22 +232,22 @@
                 <li class="muted">No picks yet.</li>
               }
             </ul>
-          </mat-card>
+          </z-card>
         </aside>
       </div>
 
-      <mat-card appearance="outlined" class="board-card">
+      <z-card class="board-card">
         <app-mock-board-grid
           [grid]="store.boardGrid()"
           [teams]="store.teamRosters()"
           [rowById]="store.rowById()"
         />
-      </mat-card>
+      </z-card>
     }
 
     @case ("complete") {
       <div class="status-bar">
-        <mat-icon>emoji_events</mat-icon>
+        <ng-icon name="lucideTrophy" />
         <span class="status-label">
           Draft complete
           @if (userGrade(); as g) {
@@ -252,19 +255,19 @@
           }
         </span>
         <span class="status-actions">
-          <button mat-stroked-button (click)="store.undo()" [disabled]="!hasUserPick()">
-            <mat-icon>undo</mat-icon>
+          <button z-button zType="outline" (click)="store.undo()" [disabled]="!hasUserPick()">
+            <ng-icon name="lucideUndo2" />
             Undo last pick
           </button>
-          <button mat-flat-button (click)="store.restart()">
-            <mat-icon>restart_alt</mat-icon>
+          <button z-button (click)="store.restart()">
+            <ng-icon name="lucideRotateCcw" />
             New mock
           </button>
         </span>
       </div>
 
       <div class="results-layout">
-        <mat-card appearance="outlined">
+        <z-card>
           <h2 class="card-title">Your roster</h2>
           @for (group of store.userRosterByPosition(); track group.position) {
             <div class="roster-group">
@@ -280,9 +283,9 @@
               </span>
             </div>
           }
-        </mat-card>
+        </z-card>
 
-        <mat-card appearance="outlined">
+        <z-card>
           <h2 class="card-title">Team grades</h2>
           <table class="grades">
             <thead>
@@ -307,17 +310,17 @@
             </tbody>
           </table>
           <p class="hint">Value = sum of consensus BaseValue (0–100) of each team's picks.</p>
-        </mat-card>
+        </z-card>
       </div>
 
-      <mat-card appearance="outlined" class="board-card">
+      <z-card class="board-card">
         <h2 class="card-title">All rosters</h2>
         <app-mock-board-grid
           [grid]="store.boardGrid()"
           [teams]="store.teamRosters()"
           [rowById]="store.rowById()"
         />
-      </mat-card>
+      </z-card>
     }
   }
 </section>

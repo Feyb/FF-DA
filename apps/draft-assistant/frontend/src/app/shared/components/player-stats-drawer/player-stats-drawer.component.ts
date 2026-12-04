@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationStart, Router } from "@angular/router";
-import { MatIconModule } from "@angular/material/icon";
+import { NgIcon } from "@ng-icons/core";
 import { catchError, filter, of } from "rxjs";
 
 import { SleeperService } from "../../../core/adapters/sleeper/sleeper.service";
@@ -16,7 +16,7 @@ import { PlayerStatsDrawerService } from "./player-stats-drawer.service";
   styleUrl: "./player-stats-drawer.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "[class.open]": "drawer.playerId() !== null" },
-  imports: [MatIconModule, PlayerStatsPanelComponent],
+  imports: [NgIcon, PlayerStatsPanelComponent],
 })
 export class PlayerStatsDrawerComponent {
   protected readonly drawer = inject(PlayerStatsDrawerService);

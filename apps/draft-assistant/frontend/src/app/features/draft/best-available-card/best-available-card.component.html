@@ -82,7 +82,8 @@
                 />
                 @if (aiSettings.isConfigured()) {
                   <button
-                    mat-button
+                    z-button
+                    zType="ghost"
                     type="button"
                     class="ba-why-button"
                     [disabled]="aiStore.isStreaming()"
@@ -90,7 +91,7 @@
                     (keydown.enter)="$event.stopPropagation()"
                     (keydown.space)="$event.stopPropagation()"
                   >
-                    <mat-icon>auto_awesome</mat-icon>
+                    <ng-icon name="lucideSparkles" />
                     Why this pick?
                   </button>
                 }

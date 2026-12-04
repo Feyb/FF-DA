@@ -1,3 +1,4 @@
+@reference "../../../../styles.css";
 :host {
   display: block;
 }
@@ -16,10 +17,8 @@
 .alerts-title {
   @apply flex items-center gap-1.5 text-sm font-bold m-0;
 
-  mat-icon {
-    font-size: 1.125rem;
-    width: 1.125rem;
-    height: 1.125rem;
+  ng-icon {
+    --ng-icon__size: 1.125rem;
   }
 }
 

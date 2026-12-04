@@ -8,11 +8,12 @@ import {
 import { provideRouter } from "@angular/router";
 import { provideAnimationsAsync } from "@angular/platform-browser/animations/async";
 import { provideHttpClient } from "@angular/common/http";
-import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from "@angular/material/form-field";
+import { provideZard } from "@/shared/core/provider/providezard";
 import { provideServiceWorker } from "@angular/service-worker";
 
 import { routes } from "./app.routes";
 import { SwUpdateService } from "./core/services/sw-update.service";
+import { provideAppIcons } from "./shared/app-icons";
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -20,11 +21,12 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideAnimationsAsync(),
     provideHttpClient(),
-    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { subscriptSizing: "dynamic" } },
     provideServiceWorker("ngsw-worker.js", {
       enabled: !isDevMode(),
       registrationStrategy: "registerWhenStable:30000",
     }),
     provideAppInitializer(() => inject(SwUpdateService).init()),
+    provideZard(),
+    provideAppIcons(),
   ],
 };

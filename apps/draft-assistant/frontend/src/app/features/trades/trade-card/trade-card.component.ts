@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 import { DecimalPipe } from "@angular/common";
-import { MatIconModule } from "@angular/material/icon";
+import { NgIcon } from "@ng-icons/core";
 import type { TradeSuggestion, TradeValueKey } from "../../../core/models/trade.models";
 
 /** One trade suggestion: partner, give/get columns, fairness chip, gains, reasons. */
@@ -9,7 +9,7 @@ import type { TradeSuggestion, TradeValueKey } from "../../../core/models/trade.
   templateUrl: "./trade-card.component.html",
   styleUrl: "./trade-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatIconModule],
+  imports: [DecimalPipe, NgIcon],
 })
 export class TradeCardComponent {
   readonly trade = input.required<TradeSuggestion>();

@@ -9,15 +9,12 @@
 }
 
 .icon-btn {
-  --mat-icon-button-state-layer-size: 32px;
   width: 32px;
   height: 32px;
   padding: 4px;
 
-  mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
+  ng-icon {
+    --ng-icon__size: 18px;
   }
 
   &--warn {

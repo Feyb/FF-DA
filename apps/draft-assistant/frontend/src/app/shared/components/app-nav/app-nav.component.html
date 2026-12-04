@@ -1,92 +1,168 @@
-<nav class="flex flex-col h-full">
-  <!-- Header -->
-  <div class="nav-header">
-    <img src="assets/logo.png" alt="Draft Assistant" class="nav-logo" />
-    <span class="nav-title">Draft Assistant</span>
-  </div>
-
-  <!-- Nav items -->
-  <ul class="nav-items" role="list">
-    @for (link of navLinks; track link.path) {
-      <li>
-        <a
-          class="nav-item"
-          [routerLink]="link.path"
-          routerLinkActive="nav-item--active"
-          [attr.aria-label]="link.label"
-        >
-          <app-nav-icon class="nav-item-icon" [name]="link.icon" />
-          <span class="nav-item-label">{{ link.label }}</span>
-          @if (link.path === "/home" && alertsStore.unreadCount() > 0) {
-            <span
-              class="nav-item-badge"
-              [attr.aria-label]="alertsStore.unreadCount() + ' unread alerts'"
-              >{{ alertsStore.unreadCount() > 99 ? "99+" : alertsStore.unreadCount() }}</span
-            >
-          }
+<z-sidebar zCollapsible="offcanvas" zVariant="inset">
+  <!-- Brand -->
+  <div z-sidebar-header>
+    <ul z-sidebar-menu>
+      <li z-sidebar-menu-item>
+        <a z-sidebar-menu-button routerLink="/home" zSize="lg" class="p-1.5!">
+          <img src="assets/logo.png" alt="" class="size-7 shrink-0 object-contain" />
+          <span
+            class="font-[family-name:Plus_Jakarta_Sans,Inter,sans-serif] text-base font-bold tracking-tight"
+            >Draft Assistant</span
+          >
         </a>
       </li>
-    }
-  </ul>
-
-  <div class="flex-auto"></div>
-
-  <!-- League context -->
-  <div class="nav-league">
-    <span class="nav-section-label">League</span>
-    @if (appStore.selectedLeague(); as league) {
-      <div class="nav-league-info">
-        <mat-icon class="nav-league-check">check_circle</mat-icon>
-        <div class="nav-league-text">
-          <span class="nav-league-name">{{ league.name }}</span>
-          <span class="nav-league-season">{{ league.season }}</span>
-        </div>
-      </div>
-    } @else {
-      <span class="nav-league-empty">No league selected</span>
-    }
+    </ul>
   </div>
 
-  <!-- Settings footer -->
-  <div class="nav-footer">
-    <span class="nav-section-label">Settings</span>
-    <div class="nav-footer-controls">
-      <app-dark-mode-toggle />
-
-      <button
-        mat-icon-button
-        [matMenuTriggerFor]="densityMenu"
-        class="nav-density-trigger"
-        aria-label="Adjust density"
-        [title]="'Density: ' + densityLabel(appStore.densityScale())"
-      >
-        <mat-icon>density_medium</mat-icon>
-      </button>
-
-      <mat-menu #densityMenu="matMenu">
-        <mat-radio-group
-          [value]="appStore.densityScale()"
-          (change)="onDensityChange($event.value)"
-          aria-label="Density options"
-        >
-          @for (density of densityOptions; track density) {
-            <mat-radio-button [value]="density" color="primary">
-              {{ densityLabel(density) }}
-            </mat-radio-button>
+  <z-sidebar-content>
+    <!-- Main -->
+    <div z-sidebar-group>
+      <div z-sidebar-group-content>
+        <ul z-sidebar-menu>
+          @for (link of mainLinks; track link.path) {
+            <ng-container *ngTemplateOutlet="navItem; context: { $implicit: link }"></ng-container>
           }
-        </mat-radio-group>
-      </mat-menu>
-
-      <button
-        mat-icon-button
-        type="button"
-        class="nav-ai-settings-trigger"
-        aria-label="AI settings"
-        title="AI settings"
-        (click)="openAiSettings()"
-      >
-        <mat-icon>auto_awesome</mat-icon>
-      </button>
+        </ul>
+      </div>
     </div>
+
+    <!-- Tools -->
+    <div z-sidebar-group>
+      <div z-sidebar-group-label>Tools</div>
+      <div z-sidebar-group-content>
+        <ul z-sidebar-menu>
+          @for (link of toolsLinks; track link.path) {
+            <ng-container *ngTemplateOutlet="navItem; context: { $implicit: link }"></ng-container>
+          }
+        </ul>
+      </div>
+    </div>
+
+    <!-- Settings (pinned to the bottom) -->
+    <div z-sidebar-group class="mt-auto">
+      <div z-sidebar-group-content>
+        <ul z-sidebar-menu>
+          <li z-sidebar-menu-item>
+            <button z-sidebar-menu-button type="button" (click)="openAiSettings()">
+              <ng-icon name="lucideSparkles" />
+              <span>AI settings</span>
+            </button>
+          </li>
+          <li z-sidebar-menu-item class="flex min-h-8 items-center justify-between px-2">
+            <span class="text-sm">{{ appStore.darkMode() ? "Dark" : "Light" }} mode</span>
+            <app-dark-mode-toggle />
+          </li>
+        </ul>
+      </div>
+    </div>
+  </z-sidebar-content>
+
+  <!-- League switcher (dashboard-01 "nav-user" pattern) -->
+  <div z-sidebar-footer>
+    <ul z-sidebar-menu>
+      <li z-sidebar-menu-item>
+        <button
+          z-sidebar-menu-button
+          zSize="lg"
+          type="button"
+          z-dropdown
+          [zDropdownMenu]="leagueMenu"
+          (click)="loadLeagues()"
+          aria-label="Switch league"
+          class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+        >
+          @if (appStore.selectedLeague(); as league) {
+            <span
+              class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground"
+              aria-hidden="true"
+              >{{ leagueInitials(league.name) }}</span
+            >
+            <span class="grid flex-1 text-left text-sm leading-tight">
+              <span class="truncate font-medium">{{ league.name }}</span>
+              <span class="truncate text-xs text-muted-foreground">Season {{ league.season }}</span>
+            </span>
+          } @else {
+            <span
+              class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-accent text-muted-foreground"
+              aria-hidden="true"
+            >
+              <ng-icon name="lucideTrophy" />
+            </span>
+            <span class="grid flex-1 text-left text-sm leading-tight">
+              <span class="truncate font-medium">No league selected</span>
+              <span class="truncate text-xs text-muted-foreground">Pick one on Home</span>
+            </span>
+          }
+          <ng-icon name="lucideChevronsUpDown" class="ml-auto size-4" />
+        </button>
+
+        <z-dropdown-menu-content
+          #leagueMenu="zDropdownMenuContent"
+          class="w-(--z-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+          [zSide]="sidebar.isMobile() ? 'bottom' : 'right'"
+          zAlign="end"
+        >
+          <z-dropdown-menu-label>Leagues</z-dropdown-menu-label>
+          @if (leaguesLoading()) {
+            <div class="px-2 py-1.5 text-[0.8125rem] text-muted-foreground">Loading leagues…</div>
+          } @else {
+            @for (league of leagues(); track league.league_id) {
+              <z-dropdown-menu-item
+                class="data-current:text-primary"
+                [attr.data-current]="
+                  league.league_id === appStore.selectedLeague()?.league_id ? '' : null
+                "
+                [attr.aria-current]="
+                  league.league_id === appStore.selectedLeague()?.league_id ? 'true' : null
+                "
+                (click)="selectLeague(league)"
+              >
+                <ng-icon
+                  [name]="
+                    league.league_id === appStore.selectedLeague()?.league_id
+                      ? 'lucideCircleCheck'
+                      : 'lucideCircle'
+                  "
+                />
+                <span class="truncate">{{ league.name }}</span>
+              </z-dropdown-menu-item>
+            } @empty {
+              <div class="px-2 py-1.5 text-[0.8125rem] text-muted-foreground">
+                {{ leaguesError() ?? "Load your leagues by username on Home." }}
+              </div>
+            }
+          }
+          <z-dropdown-menu-separator />
+          <a z-dropdown-menu-item routerLink="/home">
+            <ng-icon name="lucideFileSearch" />
+            Manage leagues
+          </a>
+        </z-dropdown-menu-content>
+      </li>
+    </ul>
   </div>
-</nav>
+</z-sidebar>
+
+<ng-template #navItem let-link>
+  <li z-sidebar-menu-item>
+    <a
+      z-sidebar-menu-button
+      class="nav-item data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
+      [routerLink]="link.path"
+      routerLinkActive="nav-item--active"
+      #rla="routerLinkActive"
+      [zActive]="rla.isActive"
+      [attr.aria-current]="rla.isActive ? 'page' : null"
+    >
+      <app-nav-icon [name]="link.icon" />
+      <span>{{ link.label }}</span>
+    </a>
+    @if (link.path === "/home" && alertsStore.unreadCount() > 0) {
+      <z-sidebar-menu-badge
+        class="rounded-full bg-[var(--danger)] px-1.5 text-[0.625rem] font-bold text-white"
+        [attr.aria-label]="alertsStore.unreadCount() + ' unread alerts'"
+        >{{ unreadLabel(alertsStore.unreadCount()) }}</z-sidebar-menu-badge
+      >
+    }
+  </li>
+</ng-template>

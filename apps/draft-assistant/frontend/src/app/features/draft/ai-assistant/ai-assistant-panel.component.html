@@ -2,13 +2,15 @@
   <div class="ai-panel-header">
     @if (showTitle()) {
       <h2 class="ai-panel-title">
-        <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+        <ng-icon aria-hidden="true" name="lucideSparkles" />
         AI Assistant
       </h2>
     }
     <span class="ai-panel-spacer"></span>
     <button
-      mat-button
+      z-button
+      zType="ghost"
+      zSize="sm"
       type="button"
       (click)="ai.clear()"
       [disabled]="ai.messages().length === 0"
@@ -17,13 +19,15 @@
       Clear
     </button>
     <button
-      mat-icon-button
+      z-button
+      zType="ghost"
+      zSize="icon"
       type="button"
       aria-label="AI settings"
-      matTooltip="AI settings"
+      zTooltip="AI settings"
       (click)="openSettings()"
     >
-      <mat-icon>settings</mat-icon>
+      <ng-icon name="lucideSettings" />
     </button>
   </div>
 
@@ -46,10 +50,12 @@
           }
           @if (message.status === "error") {
             <div class="ai-error-row" role="alert">
-              <mat-icon class="ai-error-icon" aria-hidden="true">error_outline</mat-icon>
+              <ng-icon class="ai-error-icon" aria-hidden="true" name="lucideCircleAlert" />
               <span class="ai-error-text">{{ message.error?.message }}</span>
               <button
-                mat-button
+                z-button
+                zType="ghost"
+                zSize="sm"
                 type="button"
                 (click)="ai.retry(message.id)"
                 [disabled]="ai.isStreaming()"
@@ -70,7 +76,9 @@
       <div class="ai-suggestions">
         @for (suggestion of suggestions; track suggestion) {
           <button
-            mat-stroked-button
+            z-button
+            zType="outline"
+            zSize="sm"
             type="button"
             class="ai-suggestion"
             (click)="ask(suggestion)"
@@ -94,19 +102,21 @@
       (keydown)="onKeydown($event)"
     ></textarea>
     @if (ai.isStreaming()) {
-      <button mat-stroked-button type="button" (click)="ai.abort()" class="ai-stop">
-        <mat-icon>stop</mat-icon>
+      <button z-button zType="outline" type="button" (click)="ai.abort()" class="ai-stop">
+        <ng-icon name="lucideSquare" />
         Stop
       </button>
     } @else {
       <button
-        mat-icon-button
+        z-button
+        zType="ghost"
+        zSize="icon"
         type="button"
         aria-label="Send"
         (click)="submit()"
         [disabled]="draft().trim().length === 0"
       >
-        <mat-icon>send</mat-icon>
+        <ng-icon name="lucideSend" />
       </button>
     }
   </div>

@@ -18,8 +18,8 @@
 .drawer-panel {
   height: 100%;
   overflow-y: auto;
-  background: var(--mat-sys-surface, var(--surface));
-  border-left: 1px solid var(--mat-sys-outline-variant, var(--outline-variant));
+  background: var(--surface);
+  border-left: 1px solid var(--outline-variant);
   box-shadow: -4px 0 16px rgb(0 0 0 / 0.12);
   display: flex;
   flex-direction: column;
@@ -33,7 +33,7 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 1rem;
-  border-bottom: 1px solid var(--mat-sys-outline-variant, var(--outline-variant));
+  border-bottom: 1px solid var(--outline-variant);
   position: sticky;
   top: 0;
   background: inherit;
@@ -46,7 +46,7 @@
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
-  background: var(--mat-sys-surface-variant, var(--surface-container-high));
+  background: var(--surface-container-high);
 }
 
 .drawer-player-meta {
@@ -72,7 +72,7 @@
   gap: 0.3rem;
   margin-top: 0.2rem;
   font-size: 0.75rem;
-  color: var(--mat-sys-on-surface-variant, var(--text-faint));
+  color: var(--text-faint);
 }
 
 .pos-badge {
@@ -135,7 +135,7 @@
 
 .drawer-section {
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--mat-sys-outline-variant, var(--outline-variant));
+  border-bottom: 1px solid var(--outline-variant);
 }
 
 .drawer-section:last-child {
@@ -147,7 +147,7 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--mat-sys-on-surface-variant, var(--text-faint));
+  color: var(--text-faint);
   margin: 0 0 0.5rem;
 }
 
@@ -165,7 +165,7 @@
 }
 
 .stat-label {
-  color: var(--mat-sys-on-surface-variant, var(--text-faint));
+  color: var(--text-faint);
   white-space: nowrap;
   width: 30%;
 }
@@ -178,7 +178,7 @@
 }
 
 .wcs-highlight {
-  color: var(--mat-sys-primary, var(--primary-on-active));
+  color: var(--primary-on-active);
 }
 
 .adp-std {
@@ -217,13 +217,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  color: var(--mat-sys-on-surface-variant, var(--text-disabled));
+  color: var(--text-disabled);
   padding: 2rem;
 
-  mat-icon {
-    font-size: 2.5rem;
-    width: 2.5rem;
-    height: 2.5rem;
+  ng-icon {
+    --ng-icon__size: 2.5rem;
   }
 
   p {
@@ -234,7 +232,7 @@
 
 .drawer-empty {
   font-size: 0.8rem;
-  color: var(--mat-sys-on-surface-variant, var(--text-faint));
+  color: var(--text-faint);
   margin: 0.25rem 0 0;
 }
 

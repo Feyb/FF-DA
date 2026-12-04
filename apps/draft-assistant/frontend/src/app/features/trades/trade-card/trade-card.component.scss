@@ -1,3 +1,4 @@
+@reference "../../../../styles.css";
 .trade-card {
   @apply rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col gap-3;
 }
@@ -57,7 +58,7 @@
 .gain {
   @apply flex items-center gap-1 text-rose-700;
 
-  mat-icon {
+  ng-icon {
     @apply text-base;
     width: 1rem;
     height: 1rem;
@@ -69,7 +70,7 @@
 }
 
 .reasons {
-  @apply m-0 pl-5 text-sm text-slate-600 flex flex-col gap-0.5;
+  @apply m-0 list-disc pl-5 text-sm text-slate-600 flex flex-col gap-0.5;
 }
 
 :host-context(html.dark) .reasons {

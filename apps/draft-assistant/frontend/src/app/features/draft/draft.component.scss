@@ -84,25 +84,18 @@ app-draft-board-grid {
 }
 
 @media (max-width: 767px) {
-  // Clear the bottom navigation bar.
   .ai-fab {
-    bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
 // Compact "Draft report" action inside the Draft Board dense-card header.
 .draft-report-btn {
-  --mat-button-filled-container-height: 28px;
-  --mat-button-outlined-container-height: 28px;
-  --mat-button-filled-horizontal-padding: 0.625rem;
-  --mat-button-outlined-horizontal-padding: 0.625rem;
   flex-shrink: 0;
   margin-left: auto;
   font-size: 0.75rem;
 
-  mat-icon {
-    font-size: 1rem;
-    width: 1rem;
-    height: 1rem;
+  ng-icon {
+    --ng-icon__size: 1rem;
   }
 }

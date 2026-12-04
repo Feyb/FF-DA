@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { MatBottomSheetRef } from "@angular/material/bottom-sheet";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDialogRef } from "@angular/material/dialog";
-import { MatIconModule } from "@angular/material/icon";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { NgIcon } from "@ng-icons/core";
+import { injectOverlayClose } from "@/shared/overlay-close";
 import { catchError, map, of } from "rxjs";
 import { SleeperService } from "../../../core/adapters/sleeper/sleeper.service";
 import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
@@ -24,12 +23,11 @@ interface CompareRowView extends CompareRow {
   templateUrl: "./compare-view.component.html",
   styleUrl: "./compare-view.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [ZardButtonComponent, NgIcon],
 })
 export class CompareViewComponent {
   protected readonly store = inject(CompareStore);
-  private readonly dialogRef = inject(MatDialogRef, { optional: true });
-  private readonly sheetRef = inject(MatBottomSheetRef, { optional: true });
+  private readonly closeOverlay = injectOverlayClose();
   private readonly sleeper = inject(SleeperService);
 
   protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
@@ -70,7 +68,6 @@ export class CompareViewComponent {
   }
 
   protected close(): void {
-    this.dialogRef?.close();
-    this.sheetRef?.dismiss();
+    this.closeOverlay();
   }
 }

@@ -113,7 +113,7 @@
           [attr.aria-label]="compared() ? 'Remove from comparison' : 'Add to comparison'"
           [title]="compared() ? 'Remove from comparison' : 'Add to comparison'"
         >
-          <mat-icon>{{ compared() ? "check_box" : "compare_arrows" }}</mat-icon>
+          <ng-icon [name]="compared() ? 'lucideSquareCheck' : 'lucideArrowLeftRight'" />
         </button>
       }
       @if (showStar() && !isDrafted()) {
@@ -214,7 +214,9 @@
           @if (showCompare()) {
             <button
               type="button"
-              mat-icon-button
+              z-button
+              zType="ghost"
+              zSize="icon"
               class="compare-btn"
               [class.compare-btn--active]="compared()"
               (click)="onCompareClick($event)"
@@ -222,19 +224,21 @@
               [attr.aria-pressed]="compared()"
               [attr.aria-label]="compared() ? 'Remove from comparison' : 'Add to comparison'"
             >
-              <mat-icon>{{ compared() ? "check_box" : "compare_arrows" }}</mat-icon>
+              <ng-icon [name]="compared() ? 'lucideSquareCheck' : 'lucideArrowLeftRight'" />
             </button>
           }
           @if (showStar() && !isDrafted()) {
             <button
               type="button"
-              mat-icon-button
+              z-button
+              zType="ghost"
+              zSize="icon"
               class="star-btn"
               [class.star-btn--active]="starred()"
               (click)="onStarClick($event)"
               [attr.aria-label]="starred() ? 'Unstar player' : 'Star player'"
             >
-              <mat-icon>{{ starred() ? "star" : "star_border" }}</mat-icon>
+              <ng-icon name="lucideStar" [class.icon-filled]="starred()" />
             </button>
           }
         </div>

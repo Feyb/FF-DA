@@ -1,4 +1,4 @@
 <div class="loading-row" role="status" aria-live="polite">
-  <mat-spinner [diameter]="diameter()" />
+  <z-spinner class="size-(--spinner-size) text-primary" [style.--spinner-size.px]="diameter()" />
   <span>{{ message() }}</span>
 </div>

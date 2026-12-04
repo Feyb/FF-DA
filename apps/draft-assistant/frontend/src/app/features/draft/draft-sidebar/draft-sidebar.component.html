@@ -1,20 +1,26 @@
 <aside class="draft-side">
   @if (isAiDesktop()) {
     @if (aiSettings.isConfigured()) {
-      <mat-expansion-panel
-        class="ai-section"
-        [expanded]="aiStore.panelExpanded()"
-        (opened)="aiStore.setPanelExpanded(true)"
-        (closed)="aiStore.setPanelExpanded(false)"
+      <details
+        class="dense-card ai-section group"
+        [open]="aiStore.panelExpanded()"
+        (toggle)="aiStore.setPanelExpanded($any($event.target).open)"
       >
-        <mat-expansion-panel-header>
-          <mat-panel-title class="ai-section-title">
-            <mat-icon aria-hidden="true">auto_awesome</mat-icon>
-            AI Assistant
-          </mat-panel-title>
-        </mat-expansion-panel-header>
-        <app-ai-assistant-panel />
-      </mat-expansion-panel>
+        <summary
+          class="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2.5 font-semibold [&::-webkit-details-marker]:hidden"
+        >
+          <ng-icon class="text-primary" aria-hidden="true" name="lucideSparkles" />
+          AI Assistant
+          <ng-icon
+            class="ms-auto text-muted-foreground transition-transform duration-150 group-open:rotate-180"
+            aria-hidden="true"
+            name="lucideChevronDown"
+          />
+        </summary>
+        <div class="px-3 pb-3">
+          <app-ai-assistant-panel />
+        </div>
+      </details>
     } @else if (!aiSettings.setupDismissed()) {
       <section class="dense-card ai-section-setup" aria-label="AI Assistant">
         <header class="dense-card-head">
@@ -42,7 +48,7 @@
             </div>
             <span class="need-label" [class.need-complete]="need.remaining === 0">
               @if (need.remaining === 0) {
-                <mat-icon class="need-check">check_circle</mat-icon>
+                <ng-icon class="need-check" name="lucideCircleCheck" />
               } @else {
                 {{ needLabel(need) }}
               }
@@ -99,9 +105,7 @@
     } @else {
       <div class="chip-list">
         @for (row of store.starredRows(); track row.playerId) {
-          <mat-chip>
-            {{ row.fullName }}
-          </mat-chip>
+          <z-badge zType="secondary">{{ row.fullName }}</z-badge>
         }
       </div>
     }

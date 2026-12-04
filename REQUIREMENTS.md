@@ -31,7 +31,7 @@ keep working without a key.
   (removes the key, keeps the model), the storage notice with a link to
   `https://console.anthropic.com/settings/keys`, and the usage section (REQ-AI-22).
 - **REQ-AI-07** — The settings dialog is reachable from the AI panel header (gear), the "Set up AI"
-  card and the `app-nav` sidebar / bottom-nav menu next to the density settings ("AI settings").
+  card and the app sidebar ("AI settings").
 
 ### Draft context & prompts
 
@@ -158,7 +158,7 @@ opponents; nothing is written to Sleeper.
 | ID        | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | REQ-DG-01 | The Draft page shows a "Draft report" button next to the Draft Board header. It is disabled until the selected Sleeper draft has at least one full round of picks (`picks ≥ settings.teams`), and rendered as a filled (prominent) button once the draft status is `complete` (outlined otherwise).                                                                                                                                            |
-| REQ-DG-02 | The report is a full-screen MatDialog (100vw × 100dvh). The dialog component and `@angular/material/dialog` are loaded via dynamic `import()`; the dialog is opened with the Draft page injector so it reads the same component-provided `DraftStore` and updates live while the draft runs. Teams come from `slot_to_roster_id` / pick `roster_id` (fallback: `draft_slot`), names from `rosterDisplayNames`.                                 |
+| REQ-DG-02 | The report is a full-screen Zard dialog (100vw × 100dvh) declared in the Draft page template, so it reads the same component-provided `DraftStore` and updates live while the draft runs. The report component is loaded lazily via `@defer (when draftReportOpen())`. Teams come from `slot_to_roster_id` / pick `roster_id` (fallback: `draft_slot`), names from `rosterDisplayNames`.                                                       |
 | REQ-DG-03 | Total value per team = sum of the consensus BaseValue (0–100, `DraftStore.baseValueByPlayer`, same mode-weighted consensus that feeds WCS) of all drafted QB/RB/WR/TE players. WCS itself is not used because it is user-specific (need multiplier, next-pick survival).                                                                                                                                                                       |
 | REQ-DG-04 | Lineup strength = sum of BaseValue of projected starters, greedily filling `league.roster_positions`: fixed QB/RB/WR/TE slots first, then REC_FLEX → WRRB_FLEX → FLEX → SUPER_FLEX with the best remaining eligible player. K/DEF/IDP/BN/IR/TAXI are ignored; empty slots count 0. When no league matching the draft's `league_id` is selected (Direct URL), a default lineup QB, RB, RB, WR, WR, TE, FLEX is used and labelled in the header. |
 | REQ-DG-05 | Positional balance shows starters filled vs needed per slot type; short slots are highlighted.                                                                                                                                                                                                                                                                                                                                                 |
@@ -177,7 +177,7 @@ opponents; nothing is written to Sleeper.
   (`draftAssistant.compareSelection`) via `StorageService`. Before the Compare view opens,
   selected snapshots are refreshed with the current page's data (non-null values win).
 - **REQ-PC-03** At most 4 players can be selected. Selecting a 5th drops the oldest
-  selection and shows a snackbar naming the removed player.
+  selection and shows a toast (Zard Sonner) naming the removed player.
 - **REQ-PC-04** A floating "Compare (n)" bar (with "Clear") appears at the bottom of the
   Players and Draft pages when ≥ 2 players are selected. "Clear" empties the selection.
 - **REQ-PC-05** The Compare view is lazy-loaded and opens as a bottom sheet on mobile

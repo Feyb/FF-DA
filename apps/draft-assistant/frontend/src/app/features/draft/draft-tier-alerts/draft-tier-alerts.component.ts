@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, OnDestroy } from "@angular/core";
-import { MatIconModule } from "@angular/material/icon";
+import { NgIcon } from "@ng-icons/core";
 import { DraftStore, TierDropAlert } from "../draft.store";
 
 @Component({
@@ -7,7 +7,7 @@ import { DraftStore, TierDropAlert } from "../draft.store";
   templateUrl: "./draft-tier-alerts.component.html",
   styleUrl: "./draft-tier-alerts.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule],
+  imports: [NgIcon],
 })
 export class DraftTierAlertsComponent implements OnDestroy {
   protected readonly store = inject(DraftStore);
