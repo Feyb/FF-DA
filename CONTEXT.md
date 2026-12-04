@@ -26,3 +26,17 @@ file ships; rookie vs redraft affects which FantasyCalc/FFC variant applies.
 The single module that owns the pipeline external sources →
 `DraftPlayerRow[]`. Callers pass a `LeagueFormat`, a season, and the
 `RankingSource`s they care about; they never see adapter Maps.
+
+**Compare selection**
+The 2–4 players the user picked for side-by-side comparison. Owned by the root
+`CompareStore` (`features/compare`), ordered oldest-first, persisted via
+`StorageService`. Adding a 5th player drops the oldest.
+
+**ComparePlayerSnapshot**
+Frozen copy of a player's compare-relevant fields taken from a `DraftPlayerRow`-shaped
+row (plus Draft-only `effScore`) when it enters the Compare selection. Refreshed from the
+current page before the Compare view opens.
+
+**Compare view**
+The lazy-loaded side-by-side table (bottom sheet on mobile, dialog on desktop) built by
+`buildCompareRows()`; highlights the best value per row.

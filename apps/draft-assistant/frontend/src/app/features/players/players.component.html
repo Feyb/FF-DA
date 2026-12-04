@@ -146,6 +146,9 @@
               [tierColorClass]="tierColorClass(player)"
               [rank]="playerCardRank(player)"
               [rankLabel]="playerCardRankLabel()"
+              [showCompare]="true"
+              [compared]="compareStore.selectedIds().has(player.playerId)"
+              (compareToggle)="toggleCompare(player)"
             />
 
             <button
@@ -174,4 +177,6 @@
       </div>
     }
   }
+
+  <app-compare-bar [snapshotFor]="compareSnapshotFor" />
 </section>

@@ -286,6 +286,14 @@
   }
 }
 
+.compare-btn {
+  color: var(--text-faint);
+
+  &--active {
+    color: var(--primary-on-active);
+  }
+}
+
 .going-soon-badge {
   display: inline-flex;
   align-items: center;

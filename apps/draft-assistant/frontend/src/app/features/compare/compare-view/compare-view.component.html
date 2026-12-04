@@ -1,0 +1,70 @@
+<div class="compare-view">
+  <header class="compare-header">
+    <h2 class="compare-title">Compare players</h2>
+    <button type="button" matButton="text" (click)="clear()">Clear</button>
+    <button type="button" mat-icon-button (click)="close()" aria-label="Close comparison">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  @if (store.count() < minPlayers) {
+    <p class="compare-empty">Select at least {{ minPlayers }} players to compare.</p>
+  } @else {
+    <div class="compare-scroll">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th scope="col" class="row-label corner"><span class="sr-only">Metric</span></th>
+            @for (p of store.players(); track p.playerId) {
+              <th scope="col" class="player-col">
+                <div class="player-head">
+                  <img
+                    class="avatar"
+                    [src]="headshotUrl(p.playerId)"
+                    [alt]="p.fullName"
+                    loading="lazy"
+                    (error)="onImageError($event)"
+                  />
+                  <span class="player-name">{{ p.fullName }}</span>
+                  <button
+                    type="button"
+                    mat-icon-button
+                    class="remove-btn"
+                    (click)="store.remove(p.playerId)"
+                    [attr.aria-label]="'Remove ' + p.fullName + ' from comparison'"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.key) {
+            @if (row.groupHeading) {
+              <tr class="group-row">
+                <th scope="rowgroup" class="row-label group-label">{{ row.groupHeading }}</th>
+                <td [attr.colspan]="row.cells.length"></td>
+              </tr>
+            }
+            <tr>
+              <th scope="row" class="row-label">{{ row.label }}</th>
+              @for (cell of row.cells; track $index) {
+                <td [class.best]="cell.best">
+                  {{ cell.display }}
+                  @if (cell.best) {
+                    <span class="sr-only">(best)</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="compare-hint">
+      Best value per row highlighted. Values are from when each player was selected.
+    </p>
+  }
+</div>

@@ -79,6 +79,20 @@
         @if (!isDrafted() && availabilityRisk() === "at-risk") {
           <span class="availability-badge at-risk">At Risk</span>
         }
+        @if (showCompare()) {
+          <button
+            type="button"
+            mat-icon-button
+            class="compare-btn"
+            [class.compare-btn--active]="compared()"
+            (click)="onCompareClick($event)"
+            (keydown)="$event.stopPropagation()"
+            [attr.aria-pressed]="compared()"
+            [attr.aria-label]="compared() ? 'Remove from comparison' : 'Add to comparison'"
+          >
+            <mat-icon>{{ compared() ? "check_box" : "compare_arrows" }}</mat-icon>
+          </button>
+        }
         @if (showStar() && !isDrafted()) {
           <button
             type="button"
