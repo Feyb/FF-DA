@@ -481,15 +481,18 @@ export const DraftStore = signalStore(
           if (bv === null || bv === undefined) continue;
           out.set(
             row.playerId,
-            combineWcs({
-              baseValue: bv,
-              cliffRaw: cliffMap.get(row.playerId)?.cliff ?? 0,
-              pAvail: pAvailMap.get(row.playerId),
-              runHeat: runMap.get(row.playerId) ?? 0,
-              vnp: vnpMap.get(row.playerId) ?? 0,
-              needMult: needMap.get(row.playerId) ?? 1.0,
-              contextMod: ctxMap.get(row.playerId) ?? 1.0,
-            }),
+            combineWcs(
+              {
+                baseValue: bv,
+                cliffRaw: cliffMap.get(row.playerId)?.cliff ?? 0,
+                pAvail: pAvailMap.get(row.playerId),
+                runHeat: runMap.get(row.playerId) ?? 0,
+                vnp: vnpMap.get(row.playerId) ?? 0,
+                needMult: needMap.get(row.playerId) ?? 1.0,
+                contextMod: ctxMap.get(row.playerId) ?? 1.0,
+              },
+              store.draftMode(),
+            ),
           );
         }
         return out;

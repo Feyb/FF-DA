@@ -104,8 +104,8 @@ const FIXTURE_PICKS: SleeperDraftPick[] = [1, 2, 3, 4, 5].map(
 );
 
 /**
- * Captured from the pre-refactor store (explanation built inline in
- * wcsExplanationByPlayer) with the fixture above. Must stay identical.
+ * Captured from the store with the fixture above (originally pre-refactor;
+ * re-captured after the cross-positional BaseValue + WCS limits change).
  */
 const GOLDEN_EXPLANATIONS: [string, string][] = [
   ["1001", "🌱 Young (22): rising side of the RB curve"],
@@ -136,10 +136,24 @@ const GOLDEN_EXPLANATIONS: [string, string][] = [
     "1016",
     "🔥 Falling: ADP 22, here at pick 6 • 📉 QB run: 5 of last 6 picks • 🌱 Young (23): rising side of the QB curve",
   ],
-  ["1017", "🌱 Young (24): rising side of the RB curve"],
-  ["1018", "🌱 Young (25): rising side of the WR curve"],
-  ["1020", "🔥 Falling: ADP 26, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
-  ["1021", "📉 Age risk (28): RB value drops sharply from here"],
+  [
+    "1017",
+    "🌱 Young (24): rising side of the RB curve • 💪 Win-now asset: prime age (24) and top-tier value",
+  ],
+  [
+    "1018",
+    "🌱 Young (25): rising side of the WR curve • 💪 Win-now asset: prime age (25) and top-tier value",
+  ],
+  ["1019", "💪 Win-now asset: prime age (26) and top-tier value"],
+  [
+    "1020",
+    "🔥 Falling: ADP 26, here at pick 6 • 📉 QB run: 5 of last 6 picks • 💪 Win-now asset: prime age (27) and top-tier value",
+  ],
+  [
+    "1021",
+    "📉 Age risk (28): RB value drops sharply from here • 💪 Win-now asset: prime age (28) and top-tier value",
+  ],
+  ["1022", "💪 Win-now asset: prime age (29) and top-tier value"],
   ["1024", "🔥 Falling: ADP 30, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
   ["1025", "📉 Age risk (32): RB value drops sharply from here"],
   ["1026", "📉 Age risk (33): WR value drops sharply from here"],
@@ -150,12 +164,21 @@ const GOLDEN_EXPLANATIONS: [string, string][] = [
   ],
   ["1029", "🌱 Young (22): rising side of the RB curve"],
   ["1030", "🌱 Young (23): rising side of the WR curve"],
-  ["1031", "🌱 Young (24): rising side of the TE curve"],
+  [
+    "1031",
+    "🌱 Young (24): rising side of the TE curve • 💪 Win-now asset: prime age (24) and top-tier value",
+  ],
   [
     "1032",
     "🔥 Falling: ADP 38, here at pick 6 • 📉 QB run: 5 of last 6 picks • 🌱 Young (25): rising side of the QB curve",
   ],
-  ["1036", "🔥 Falling: ADP 42, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
+  ["1033", "💪 Win-now asset: prime age (26) and top-tier value"],
+  ["1034", "💪 Win-now asset: prime age (27) and top-tier value"],
+  ["1035", "💪 Win-now asset: prime age (28) and top-tier value"],
+  [
+    "1036",
+    "🔥 Falling: ADP 42, here at pick 6 • 📉 QB run: 5 of last 6 picks • 💪 Win-now asset: prime age (29) and top-tier value",
+  ],
   ["1037", "📉 Age risk (30): RB value drops sharply from here"],
   ["1038", "📉 Age risk (31): WR value drops sharply from here"],
   ["1039", "📉 Age risk (32): TE value drops sharply from here"],

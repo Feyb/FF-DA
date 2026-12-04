@@ -10,7 +10,7 @@ import type { ConsensusInput } from "../../../core/services/consensus-aggregator
 import type { CfbdMetrics } from "../../../core/adapters/cfbd/cfbd.service";
 import { normalizeCfbdName } from "../../../core/adapters/cfbd/cfbd.service";
 import type { DraftMode } from "../config/mode-weights";
-import { NEED_WEIGHTS } from "../config/mode-weights";
+import { NEED_WEIGHTS, WCS_LIMITS } from "../config/mode-weights";
 import type { ContextModInputs } from "./context-mod.util";
 import type { RookieScoreInputs } from "./rookie-score.util";
 import type { SchemeFitInputs } from "./scheme-fit.util";
@@ -133,7 +133,8 @@ export function buildTierCliffInfo(
 
 /**
  * Stage 4 NeedMultiplier:
- * clamp(1 + α·unfilledGap − β·stackedPenalty + γ·stackSynergy − δ·byeCluster, 0.5, 1.6)
+ * clamp(1 + α·unfilledGap − β·stackedPenalty + γ·stackSynergy − δ·byeCluster, needMin, needMax)
+ * (clamp range per mode from WCS_LIMITS).
  */
 export function computeNeedMultipliers(
   rows: readonly DraftPlayerRow[],
@@ -144,6 +145,7 @@ export function computeNeedMultipliers(
   byeWeekCounts: Map<number, number>,
 ): Map<string, number> {
   const { alpha, beta, gamma, delta } = NEED_WEIGHTS[mode];
+  const { needMin, needMax } = WCS_LIMITS[mode];
   const out = new Map<string, number>();
   for (const row of rows) {
     const pos = row.position;
@@ -164,7 +166,7 @@ export function computeNeedMultipliers(
       delta > 0 && row.byeWeek != null && (byeWeekCounts.get(row.byeWeek) ?? 0) >= 3 ? 1 : 0;
     const raw =
       1 + alpha * unfilledGap - beta * stackedPenalty + gamma * stackSynergy - delta * byeCluster;
-    out.set(row.playerId, Math.max(0.5, Math.min(1.6, raw)));
+    out.set(row.playerId, Math.max(needMin, Math.min(needMax, raw)));
   }
   return out;
 }
@@ -180,13 +182,22 @@ export interface WcsSignals {
   contextMod: number;
 }
 
-/** Stage 9: WCS = BaseValue × ContextMod × NeedMult × (1 + cliff + valueDelta + runHeat + vnp). */
-export function combineWcs(s: WcsSignals): number {
-  const cliffNorm = s.baseValue > 0 ? Math.min(1, s.cliffRaw / s.baseValue) : 0;
+/**
+ * Stage 9: WCS = BaseValue × ContextMod × NeedMult × Bracket, where
+ *   Bracket = clamp(1 + cliff + valueDelta + runHeat + vnp, bracketMin, bracketMax)
+ *   cliff ∈ [0, cliffMax], vnp ∈ [−vnpMax, +vnpMax]   (limits per mode, WCS_LIMITS).
+ * Scarcity/timing signals only break near-ties; they cannot override consensus value.
+ */
+export function combineWcs(s: WcsSignals, mode: DraftMode = "startup"): number {
+  const lim = WCS_LIMITS[mode];
+  const cliffNorm = s.baseValue > 0 ? Math.min(lim.cliffMax, s.cliffRaw / s.baseValue) : 0;
   const valueDeltaNorm = s.pAvail === undefined ? 0 : Math.max(0, 1 - s.pAvail) * 0.2;
-  return (
-    s.baseValue * s.contextMod * s.needMult * (1 + cliffNorm + valueDeltaNorm + s.runHeat + s.vnp)
+  const vnp = Math.max(-lim.vnpMax, Math.min(lim.vnpMax, s.vnp));
+  const bracket = Math.max(
+    lim.bracketMin,
+    Math.min(lim.bracketMax, 1 + Math.max(0, cliffNorm) + valueDeltaNorm + s.runHeat + vnp),
   );
+  return s.baseValue * s.contextMod * s.needMult * bracket;
 }
 
 /** SchemeFit inputs (aDot/snapShare/depth chart not yet wired). */

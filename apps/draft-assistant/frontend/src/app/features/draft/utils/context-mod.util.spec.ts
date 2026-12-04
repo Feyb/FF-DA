@@ -1,5 +1,6 @@
 /// <reference types="jasmine" />
 
+import { WCS_LIMITS } from "../config/mode-weights";
 import { contextModFor, buildContextModMap, ContextModInputs } from "./context-mod.util";
 
 function base(overrides: Partial<ContextModInputs> = {}): ContextModInputs {
@@ -27,23 +28,36 @@ describe("context-mod.util", () => {
 
     it("gives a first-round rookie WR a multiplier above 1 in startup mode", () => {
       const rookie = contextModFor(
-        base({ position: "WR", age: 22, nflRound: 1, yearsExp: 0, effScore: null }),
+        base({
+          position: "WR",
+          age: 22,
+          nflRound: 1,
+          yearsExp: 0,
+          effScore: null,
+        }),
         "startup",
       );
       // ageMult(WR, 22, startup) = 0.98; capMult(WR, R1, exp=0) = 1.25 → product > 1
       expect(rookie).toBeGreaterThan(1.0);
     });
 
-    it("boosts an elite-efficiency player (effScore=+2) by up to 30%", () => {
+    it("boosts an elite-efficiency player (effScore=+2) by at most effMax (startup 8%)", () => {
       const effMod = contextModFor(base({ effScore: 2.0 }), "startup");
       const baseMod = contextModFor(base({ effScore: null }), "startup");
-      expect(effMod / baseMod).toBeCloseTo(1.3, 2);
+      expect(effMod / baseMod).toBeCloseTo(1 + WCS_LIMITS.startup.effMax, 5);
     });
 
-    it("reduces an inefficient player (effScore=-2) by up to 30%", () => {
+    it("reduces an inefficient player (effScore=-2) by at most effMax (startup 8%)", () => {
       const effMod = contextModFor(base({ effScore: -2.0 }), "startup");
       const baseMod = contextModFor(base({ effScore: null }), "startup");
-      expect(effMod / baseMod).toBeCloseTo(0.7, 2);
+      expect(effMod / baseMod).toBeCloseTo(1 - WCS_LIMITS.startup.effMax, 5);
+    });
+
+    it("lets efficiency matter more in redraft than in startup", () => {
+      const redraft =
+        contextModFor(base({ effScore: 2.0 }), "redraft") /
+        contextModFor(base({ effScore: null }), "redraft");
+      expect(redraft).toBeCloseTo(1 + WCS_LIMITS.redraft.effMax, 5);
     });
 
     it("applies scheme-fit when provided", () => {
@@ -105,7 +119,7 @@ describe("context-mod.util", () => {
     });
 
     it("falls back to effScore when rookieScore is null for a rookie", () => {
-      // effMult = 1 + 0.15 * 1.0 = 1.15; should be applied when rookieScore is absent
+      // effMult = 1 + (effMax/2) * 1.0 = 1.04 in startup; applied when rookieScore is absent
       const withEff = contextModFor(
         base({ yearsExp: 0, effScore: 1.0, rookieScore: null }),
         "startup",
@@ -115,7 +129,7 @@ describe("context-mod.util", () => {
         "startup",
       );
       expect(withEff).toBeGreaterThan(noEff);
-      expect(withEff / noEff).toBeCloseTo(1.15, 2);
+      expect(withEff / noEff).toBeCloseTo(1 + WCS_LIMITS.startup.effMax / 2, 5);
     });
   });
 

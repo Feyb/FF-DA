@@ -292,15 +292,18 @@ export const MockDraftStore = signalStore(
           const tierInfo = cliffMap.get(row.playerId);
           const needMult = needMap.get(row.playerId) ?? 1.0;
           const vnp = vnpMap.get(row.playerId) ?? 0;
-          const wcs = combineWcs({
-            baseValue: base.baseValue,
-            cliffRaw: tierInfo?.cliff ?? 0,
-            pAvail: pAvailMap.get(row.playerId),
-            runHeat: runMap.get(row.playerId) ?? 0,
-            vnp,
-            needMult,
-            contextMod: ctxMap.get(row.playerId) ?? 1.0,
-          });
+          const wcs = combineWcs(
+            {
+              baseValue: base.baseValue,
+              cliffRaw: tierInfo?.cliff ?? 0,
+              pAvail: pAvailMap.get(row.playerId),
+              runHeat: runMap.get(row.playerId) ?? 0,
+              vnp,
+              needMult,
+              contextMod: ctxMap.get(row.playerId) ?? 1.0,
+            },
+            mode,
+          );
           const explanation = generateExplanation({
             baseValue: base.baseValue,
             baseValueDivergence: base.divergence,

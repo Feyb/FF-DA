@@ -4,7 +4,8 @@
  *
  * Formula (spec §3):
  *   ContextMod = AgeMult(age, pos, mode) × CapitalMult(round, yearsExp) × EffMult × SchemeMult
- *   EffMult    = 1 + 0.15 · clamp(score, -2, +2)   → [0.70, 1.30]
+ *   EffMult    = 1 + (effMax/2) · clamp(score, -2, +2) → [1 − effMax, 1 + effMax]
+ *                (effMax per mode from WCS_LIMITS: startup 0.08, rookie/redraft 0.15)
  *     where score = rookieScore when yearsExp ≤ 2 && rookieScore != null, else effScore
  *   SchemeFit  = 1 + 0.10 · fit                     → [0.90, 1.10]
  *
@@ -13,6 +14,7 @@
  */
 
 import type { DraftMode } from "../config/mode-weights";
+import { WCS_LIMITS } from "../config/mode-weights";
 import { getAgeMult } from "../age-curves";
 import { getCapitalMult } from "../capital-mult";
 import { getEffMultiplier } from "./efficiency-score.util";
@@ -50,7 +52,7 @@ export function contextModFor(inputs: ContextModInputs, mode: DraftMode): number
   // For players in their first two NFL seasons, prefer rookieScore over effScore.
   const isRookie = inputs.yearsExp !== null && inputs.yearsExp <= 2;
   const scoreForEff = isRookie && inputs.rookieScore != null ? inputs.rookieScore : inputs.effScore;
-  const effMult = getEffMultiplier(scoreForEff);
+  const effMult = getEffMultiplier(scoreForEff, WCS_LIMITS[mode].effMax);
 
   const schemeMult =
     inputs.schemeFit !== null && inputs.schemeFit !== undefined

@@ -60,6 +60,61 @@ export const NEED_WEIGHTS: Record<
 };
 
 /**
+ * Per-mode guard rails for the WCS. BaseValue (consensus) is the anchor; every
+ * other signal may only nudge it. Without these limits a mid-tier TE could
+ * overtake an elite RB through stacked scarcity/need bonuses.
+ *
+ *   needMin/needMax: NeedMultiplier clamp
+ *   cliffMax:        max tier-cliff bonus inside the bracket
+ *   vnpMax:          |VNP| clamp inside the bracket
+ *   bracketMin/Max:  clamp of (1 + cliff + valueDelta + runHeat + vnp)
+ *   effMax:          max ± effect of EffMult (efficiency / rookie score)
+ *
+ * Startup is tightest (consensus value dominates). Redraft is loosest
+ * (roster construction matters more in a single season).
+ */
+export const WCS_LIMITS: Record<
+  DraftMode,
+  {
+    needMin: number;
+    needMax: number;
+    cliffMax: number;
+    vnpMax: number;
+    bracketMin: number;
+    bracketMax: number;
+    effMax: number;
+  }
+> = {
+  startup: {
+    needMin: 0.85,
+    needMax: 1.15,
+    cliffMax: 0.15,
+    vnpMax: 0.15,
+    bracketMin: 0.85,
+    bracketMax: 1.25,
+    effMax: 0.08,
+  },
+  rookie: {
+    needMin: 0.9,
+    needMax: 1.1,
+    cliffMax: 0.15,
+    vnpMax: 0.15,
+    bracketMin: 0.85,
+    bracketMax: 1.25,
+    effMax: 0.15,
+  },
+  redraft: {
+    needMin: 0.8,
+    needMax: 1.3,
+    cliffMax: 0.2,
+    vnpMax: 0.2,
+    bracketMin: 0.85,
+    bracketMax: 1.3,
+    effMax: 0.15,
+  },
+};
+
+/**
  * ContextMod exponents applied to AgeMult per mode:
  *   startup → full curve (^1.0)
  *   rookie  → attenuated (^0.5), most prospects are 21-23

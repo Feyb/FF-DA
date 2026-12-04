@@ -1,7 +1,12 @@
 /// <reference types="jasmine" />
 
 import { TestBed } from "@angular/core/testing";
-import { ConsensusAggregatorService, ConsensusInput } from "./consensus-aggregator.service";
+import {
+  ConsensusAggregatorService,
+  ConsensusInput,
+  RANK_DECAY_BY_SOURCE,
+  rankToValue,
+} from "./consensus-aggregator.service";
 
 describe("ConsensusAggregatorService", () => {
   let service: ConsensusAggregatorService;
@@ -19,7 +24,7 @@ describe("ConsensusAggregatorService", () => {
     expect(out.get("ghost")?.contributingSources).toBe(0);
   });
 
-  it("ranks the consensus #1 player at baseValue 100 and consensus last at 0", () => {
+  it("ranks the consensus #1 player at baseValue 100 and keeps value ratios", () => {
     const inputs: ConsensusInput[] = [
       {
         playerId: "a",
@@ -48,8 +53,8 @@ describe("ConsensusAggregatorService", () => {
     ];
     const out = service.aggregate(inputs, { weights: { ktc: 0.5, fp: 0.5 } });
     expect(out.get("a")?.baseValue).toBeCloseTo(100, 5);
-    expect(out.get("c")?.baseValue).toBeCloseTo(0, 5);
-    expect(out.get("b")?.baseValue).toBeCloseTo(50, 5);
+    expect(out.get("b")?.baseValue).toBeCloseTo(100 * rankToValue(2), 5);
+    expect(out.get("c")?.baseValue).toBeCloseTo(100 * rankToValue(3), 5);
   });
 
   it("treats value-scale sources (higher = better) and rank-scale sources symmetrically", () => {
@@ -81,24 +86,47 @@ describe("ConsensusAggregatorService", () => {
     ];
     const out = service.aggregate(inputs, { weights: { ktc: 0.5, fp: 0.5 } });
     expect(out.get("a")?.baseValue).toBeCloseTo(100, 5);
-    expect(out.get("c")?.baseValue).toBeCloseTo(0, 5);
+    expect(out.get("b")?.baseValue).toBeLessThan(out.get("a")?.baseValue ?? 0);
+    expect(out.get("c")?.baseValue).toBeLessThan(out.get("b")?.baseValue ?? 0);
   });
 
-  it("normalizes within position so a top-3 RB can match a top-3 WR", () => {
+  it("uses one cross-positional scale: overall rank decides, not positional rank", () => {
+    // Elite RB at overall #2 vs. the TE1 at #15 and a mid TE at #110.
     const inputs: ConsensusInput[] = [
-      { playerId: "wr1", position: "WR", sources: [{ source: "fp", rank: 1 }] },
-      { playerId: "wr2", position: "WR", sources: [{ source: "fp", rank: 2 }] },
-      { playerId: "wr3", position: "WR", sources: [{ source: "fp", rank: 3 }] },
-      { playerId: "rb1", position: "RB", sources: [{ source: "fp", rank: 1 }] },
-      { playerId: "rb2", position: "RB", sources: [{ source: "fp", rank: 2 }] },
-      { playerId: "rb3", position: "RB", sources: [{ source: "fp", rank: 3 }] },
+      {
+        playerId: "rb1",
+        position: "RB",
+        sources: [{ source: "ktc", rank: 2 }],
+      },
+      {
+        playerId: "rb2",
+        position: "RB",
+        sources: [{ source: "ktc", rank: 30 }],
+      },
+      {
+        playerId: "te1",
+        position: "TE",
+        sources: [{ source: "ktc", rank: 15 }],
+      },
+      {
+        playerId: "te9",
+        position: "TE",
+        sources: [{ source: "ktc", rank: 110 }],
+      },
     ];
-    const out = service.aggregate(inputs, { weights: { fp: 1 } });
-    expect(out.get("wr1")?.baseValue).toBeCloseTo(out.get("rb1")?.baseValue ?? -1, 5);
-    expect(out.get("wr3")?.baseValue).toBeCloseTo(out.get("rb3")?.baseValue ?? -1, 5);
+    const out = service.aggregate(inputs, { weights: { ktc: 1 } });
+    const rb1 = out.get("rb1")?.baseValue ?? 0;
+    expect(rb1).toBeCloseTo(100, 5);
+    expect(out.get("te1")?.baseValue).toBeLessThan(rb1);
+    // A mid TE is worth well under half of an elite RB.
+    expect(out.get("te9")?.baseValue).toBeLessThan(rb1 * 0.4);
   });
 
-  it("trims the single min and single max source z when at least 4 sources observed", () => {
+  it("decays rookie-only ranks faster than overall ranks", () => {
+    expect(rankToValue(12, RANK_DECAY_BY_SOURCE["flockRookie"])).toBeLessThan(rankToValue(12));
+  });
+
+  it("trims the single min and single max source value when at least 4 sources observed", () => {
     // 4 sources rank player A consistently top, but one outlier source ranks them last.
     // With trimming, the outlier is dropped and A's baseValue should still be high.
     const inputs: ConsensusInput[] = [

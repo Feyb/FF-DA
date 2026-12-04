@@ -63,6 +63,12 @@ rookie → Flock rookie rank, redraft → FFC `adpMean`, startup → FantasyPros
 dynasty ADP, each with fallbacks. The market rank is the player's 1-based
 position in the mock pool and replaces `adpMean` for that draft.
 
+**BaseValue**
+Consensus 0–100 player value from `ConsensusAggregatorService`, on one
+cross-positional scale (overall rank → `exp(-(rank − 1)/100)`, FantasyCalc value /
+max; best player in the pool = 100). The anchor of the WCS; other signals are
+capped by `WCS_LIMITS` so they can only nudge it.
+
 **WCS pipeline utils**
 The pure WCS building blocks in `features/draft/utils/wcs-pipeline.util.ts`
 (`buildConsensusInputs`, `buildTierCliffInfo`, `computeNeedMultipliers`,
@@ -80,8 +86,8 @@ Every source is rescaled so its #1 asset = 10000; `dynastyValue` blends
 FantasyCalc 35 %, KTC 35 %, Flock 15 %, FantasyPros 15 % (renormalised over the
 sources present), `redraftValue` is FantasyCalc's redraft value. Draft picks get
 FantasyCalc pick values (Early/Mid/Late for next season from the original owner's
-standing). Not the same as `baseValue` (ConsensusAggregatorService z-scores within
-position and has no picks).
+standing). Not the same as `baseValue` (ConsensusAggregatorService: 0–100
+draft-pool scale, mode-weighted, no picks).
 
 **Team score**
 What "improving" a team means for a trade. Contend: lineup score on
@@ -130,7 +136,7 @@ The lazy-loaded side-by-side table (bottom sheet on mobile, dialog on desktop) b
 Output of the Start/Sit optimizer (`StartSitPlan` in `core/utils/start-sit.util.ts`) for one
 week: the current lineup (slot-aligned `roster.starters`), the optimal lineup, both projected
 totals and flagged starters. The swap list shown to the user is the **Lineup suggestion** list,
-not the plan's own `swaps`. See REQ-SS-* in `REQUIREMENTS.md`.
+not the plan's own `swaps`. See REQ-SS-\* in `REQUIREMENTS.md`.
 
 **Lineup suggestion**
 "Start X over Y" from `LineupSuggestionService.buildSuggestions()`: same position only, a

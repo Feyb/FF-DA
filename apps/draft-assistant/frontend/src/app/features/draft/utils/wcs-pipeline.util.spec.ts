@@ -11,6 +11,9 @@ import {
   combineWcs,
   computeNeedMultipliers,
 } from "./wcs-pipeline.util";
+import { WCS_LIMITS, type DraftMode } from "../config/mode-weights";
+import { contextModFor } from "./context-mod.util";
+import { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";
 
 describe("wcs-pipeline.util", () => {
   it("calcPicksUntilMyTurn handles snake turns", () => {
@@ -74,8 +77,10 @@ describe("wcs-pipeline.util", () => {
       new Map(),
       new Map(),
     );
-    expect(out.get("qb")).toBeCloseTo(1.25);
+    // Raw 1.25 is clamped to the startup needMax.
+    expect(out.get("qb")).toBeCloseTo(WCS_LIMITS.startup.needMax);
     expect(out.get("rb")).toBeLessThan(1);
+    expect(out.get("rb")).toBeGreaterThanOrEqual(WCS_LIMITS.startup.needMin);
     expect(out.get("k")).toBe(1);
   });
 
@@ -89,7 +94,19 @@ describe("wcs-pipeline.util", () => {
       needMult: 1.2,
       contextMod: 0.9,
     });
-    expect(wcs).toBeCloseTo(50 * 0.9 * 1.2 * (1 + 0.2 + 0.1 + 0.1 + 0.2));
+    // cliff 10/50 = 0.2 → capped 0.15; vnp 0.2 → capped 0.15; valueDelta 0.1; runHeat 0.1.
+    // Bracket 1.5 → capped at bracketMax 1.25.
+    expect(wcs).toBeCloseTo(50 * 0.9 * 1.2 * 1.25);
+    const small = combineWcs({
+      baseValue: 50,
+      cliffRaw: 2,
+      pAvail: undefined,
+      runHeat: 0,
+      vnp: 0.05,
+      needMult: 1,
+      contextMod: 1,
+    });
+    expect(small).toBeCloseTo(50 * (1 + 0.04 + 0.05));
     expect(
       combineWcs({
         baseValue: 0,
@@ -126,7 +143,98 @@ describe("wcs-pipeline.util", () => {
       new Map([["a", { round: 1 }]]),
     );
     expect(ctx[0]).toEqual(
-      jasmine.objectContaining({ age: 23, effScore: 0.5, schemeFit: 0.1, nflRound: 1 }),
+      jasmine.objectContaining({
+        age: 23,
+        effScore: 0.5,
+        schemeFit: 0.1,
+        nflRound: 1,
+      }),
     );
+  });
+  describe("guardrail: elite RB vs. mid-tier TE", () => {
+    // Gibbs-like RB1 (overall #2, age 24.8) vs. a TE9-type (overall #110, age 26.5).
+    const consensus = new ConsensusAggregatorService().aggregate(
+      [
+        {
+          playerId: "rb1",
+          position: "RB",
+          sources: [
+            { source: "ktc", rank: 2 },
+            { source: "flock", rank: 3 },
+            { source: "fpAdp", rank: 2 },
+            { source: "fantasycalc", value: 9500 },
+          ],
+        },
+        {
+          playerId: "te",
+          position: "TE",
+          sources: [
+            { source: "ktc", rank: 110 },
+            { source: "flock", rank: 105 },
+            { source: "fpAdp", rank: 120 },
+            { source: "fantasycalc", value: 3200 },
+          ],
+        },
+        // Pool anchor so FantasyCalc's max is a real #1 asset.
+        {
+          playerId: "anchor",
+          position: "WR",
+          sources: [
+            { source: "ktc", rank: 1 },
+            { source: "flock", rank: 1 },
+            { source: "fpAdp", rank: 1 },
+            { source: "fantasycalc", value: 10000 },
+          ],
+        },
+      ],
+      { weights: { ktc: 0.3, flock: 0.2, fpAdp: 0.2, fantasycalc: 0.25 } },
+    );
+
+    for (const mode of ["startup", "rookie", "redraft"] as DraftMode[]) {
+      it(`RB1 still outscores the TE in ${mode} mode with every board signal favouring the TE`, () => {
+        const lim = WCS_LIMITS[mode];
+        const ctx = (position: string, age: number): number =>
+          contextModFor(
+            {
+              playerId: "x",
+              position,
+              age,
+              nflRound: null,
+              yearsExp: 5,
+              effScore: null,
+            },
+            mode,
+          );
+        const rbBase = consensus.get("rb1")!.baseValue!;
+        const teBase = consensus.get("te")!.baseValue!;
+        // RB: stacked roster (needMin), position run going the other way, negative VNP.
+        const rb = combineWcs(
+          {
+            baseValue: rbBase,
+            cliffRaw: 0,
+            pAvail: 1,
+            runHeat: -0.1,
+            vnp: -1,
+            needMult: lim.needMin,
+            contextMod: ctx("RB", 24.8),
+          },
+          mode,
+        );
+        // TE: empty TE slot (needMax), huge cliff, TE run, big VNP, will be gone.
+        const te = combineWcs(
+          {
+            baseValue: teBase,
+            cliffRaw: teBase,
+            pAvail: 0,
+            runHeat: 0.2,
+            vnp: 5,
+            needMult: lim.needMax,
+            contextMod: ctx("TE", 26.5),
+          },
+          mode,
+        );
+        expect(rb).toBeGreaterThan(te);
+      });
+    }
   });
 });

@@ -106,7 +106,11 @@ export function computeEffScores(inputs: EffScoreInputs[]): Map<string, number |
     zScoreMap(
       qualified
         .filter((p) => p[field] !== undefined && Number.isFinite(Number(p[field])))
-        .map((p) => ({ playerId: p.playerId, position: p.position, value: Number(p[field]) })),
+        .map((p) => ({
+          playerId: p.playerId,
+          position: p.position,
+          value: Number(p[field]),
+        })),
     );
 
   const zWopr = buildZMap("wopr");
@@ -172,9 +176,9 @@ export function computeEffScores(inputs: EffScoreInputs[]): Map<string, number |
 }
 
 /** Convert raw EffScore to a WCS multiplier clamped to [0.70, 1.30]. */
-export function getEffMultiplier(effScore: number | null): number {
+export function getEffMultiplier(effScore: number | null, maxEffect = 0.3): number {
   if (effScore === null) return 1.0;
-  return 1 + 0.15 * Math.max(-2, Math.min(2, effScore));
+  return 1 + (maxEffect / 2) * Math.max(-2, Math.min(2, effScore));
 }
 
 /**
