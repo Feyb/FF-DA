@@ -69,6 +69,27 @@
             {{ draftSetting(selectedDraft, "rounds") }} rounds ·
             {{ draftTypeLabel(selectedDraft) }}
           </span>
+          @if (draftComplete()) {
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="!draftReportAvailable()"
+              (click)="openDraftReport()"
+            >
+              <mat-icon>grading</mat-icon>
+              Draft report
+            </button>
+          } @else {
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="!draftReportAvailable()"
+              (click)="openDraftReport()"
+            >
+              <mat-icon>grading</mat-icon>
+              Draft report
+            </button>
+          }
         </div>
         <app-draft-board-grid
           [draft]="selectedDraft"

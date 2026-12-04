@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, Injector } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { MatIconModule } from "@angular/material/icon";
@@ -17,6 +17,8 @@ import { DraftTierAlertsComponent } from "./draft-tier-alerts/draft-tier-alerts.
 import { DraftSidebarComponent } from "./draft-sidebar/draft-sidebar.component";
 import { PlayerDetailDrawerComponent } from "./player-detail-drawer/player-detail-drawer.component";
 import { getSleeperDraftTypeLabel } from "../../core/adapters/sleeper/sleeper-draft.util";
+import { isDraftReportAvailable } from "./draft-report/draft-grade.util";
+import { draftTeamsCount } from "./draft-report/draft-report-input.util";
 
 @Component({
   selector: "app-draft",
@@ -44,6 +46,18 @@ import { getSleeperDraftTypeLabel } from "../../core/adapters/sleeper/sleeper-dr
 export class DraftComponent {
   protected readonly store = inject(DraftStore);
   protected readonly appStore = inject(AppStore);
+  private readonly injector = inject(Injector);
+
+  /** Draft report: enabled after one full round (REQ-DG-01). */
+  protected readonly draftReportAvailable = computed(() =>
+    isDraftReportAvailable(
+      this.store.picks().filter((p) => !!p.player_id).length,
+      draftTeamsCount(this.store.selectedDraft()),
+    ),
+  );
+  protected readonly draftComplete = computed(
+    () => (this.store.selectedDraft()?.status ?? "").toLowerCase() === "complete",
+  );
 
   protected readonly activeSourceMode = computed<DraftSourceMode>(
     () => this.store.draftSource() ?? "league",
@@ -74,5 +88,22 @@ export class DraftComponent {
 
   protected retryLoad(): void {
     this.store.retry();
+  }
+
+  /** Lazy-loads MatDialog + the report so neither lands in the Draft chunk (REQ-DG-10). */
+  protected async openDraftReport(): Promise<void> {
+    const [{ MatDialog }, { DraftReportComponent }] = await Promise.all([
+      import("@angular/material/dialog"),
+      import("./draft-report/draft-report.component"),
+    ]);
+    this.injector.get(MatDialog).open(DraftReportComponent, {
+      injector: this.injector,
+      width: "100vw",
+      maxWidth: "100vw",
+      height: "100dvh",
+      maxHeight: "100dvh",
+      autoFocus: "dialog",
+      ariaLabelledBy: "draft-report-title",
+    });
   }
 }
