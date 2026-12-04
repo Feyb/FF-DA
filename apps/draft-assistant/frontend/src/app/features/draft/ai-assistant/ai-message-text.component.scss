@@ -1,0 +1,49 @@
+:host {
+  word-break: break-word;
+}
+
+.ai-text {
+  white-space: pre-wrap;
+}
+
+.ai-player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.375rem;
+  margin: 0 0.0625rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 999px;
+  background: var(--surface-container-low);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  vertical-align: baseline;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--primary);
+  }
+}
+
+.ai-player-chip-pos {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.ai-player-unknown {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  text-decoration: underline dotted;
+}
+
+.ai-player-unknown-icon {
+  font-size: 0.875rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--warning);
+}

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { CommonModule, DecimalPipe } from "@angular/common";
+import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import { BestAvailableEntry, DraftStore, rankForSortSource } from "../draft.store";
 import {
@@ -11,17 +12,40 @@ import {
 import { TierColorPipe } from "../../../shared/pipes";
 import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
 import { PickExplanationComponent } from "../pick-explanation/pick-explanation.component";
+import { AiSettingsStore } from "../../../core/services/ai/ai-settings.store";
+import { AiAssistantStore } from "../ai-assistant/ai-assistant.store";
+import { AiSetupCardComponent } from "../ai-assistant/ai-setup-card.component";
+import { injectIsAiDesktop } from "../ai-assistant/ai-layout.util";
 
 @Component({
   selector: "app-best-available-card",
   templateUrl: "./best-available-card.component.html",
   styleUrl: "./best-available-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, DecimalPipe, MatIconModule, TierColorPipe, PickExplanationComponent],
+  imports: [
+    CommonModule,
+    DecimalPipe,
+    MatButtonModule,
+    MatIconModule,
+    TierColorPipe,
+    PickExplanationComponent,
+    AiSetupCardComponent,
+  ],
 })
 export class BestAvailableCardComponent {
   protected readonly store = inject(DraftStore);
   protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
+  protected readonly aiSettings = inject(AiSettingsStore);
+  protected readonly aiStore = inject(AiAssistantStore);
+  protected readonly isAiDesktop = injectIsAiDesktop();
+
+  /** "Why this pick?" — open the AI panel and ask for a natural-language explanation. */
+  protected whyThisPick(event: Event, entry: BestAvailableEntry): void {
+    event.stopPropagation();
+    if (!entry.player || this.aiStore.isStreaming()) return;
+    this.aiStore.openPanel();
+    void this.aiStore.explainPick(entry.player.playerId, entry.player.fullName);
+  }
 
   protected adpDeltaLabel(delta: number | null): string {
     return adpDeltaLabel(delta);

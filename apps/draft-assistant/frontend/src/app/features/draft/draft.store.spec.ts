@@ -1,0 +1,188 @@
+import { TestBed } from "@angular/core/testing";
+import { provideHttpClient } from "@angular/common/http";
+import { provideHttpClientTesting } from "@angular/common/http/testing";
+import { patchState } from "@ngrx/signals";
+import { unprotected } from "@ngrx/signals/testing";
+import { DraftPlayerRow, SleeperDraftPick } from "../../core/models";
+import { DraftStore } from "./draft.store";
+import { generateExplanation } from "./score-explanation.util";
+
+function makeRow(overrides: Partial<DraftPlayerRow> & { playerId: string }): DraftPlayerRow {
+  return {
+    fullName: `Player ${overrides.playerId}`,
+    position: "WR",
+    team: "KC",
+    age: 25,
+    yearsExp: 3,
+    rookie: false,
+    ktcValue: null,
+    ktcRank: null,
+    ktcPositionalRank: null,
+    overallTier: null,
+    positionalTier: null,
+    flockAverageTier: null,
+    flockAveragePositionalTier: null,
+    flockAveragePositionalRank: null,
+    averageRank: null,
+    flockRookieRank: null,
+    flockRookieTier: null,
+    sleeperRank: 100,
+    combinedTier: null,
+    combinedPositionalTier: null,
+    adpRank: null,
+    adpDelta: null,
+    valueGap: null,
+    fpAdpRank: null,
+    fantasyCalcValue: null,
+    fantasyCalcTrend30Day: null,
+    adpMean: null,
+    adpStd: null,
+    byeWeek: null,
+    baseValue: null,
+    baseValueDivergence: null,
+    pAvailAtNext: null,
+    tierCliffScore: null,
+    weightedCompositeScore: null,
+    injuryStatus: null,
+    rookieScore: null,
+    schemeFit: null,
+    dominatorRating: null,
+    breakoutAge: null,
+    ras: null,
+    landingVacatedTargetPct: null,
+    ...overrides,
+  };
+}
+
+const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
+const TEAMS = ["KC", "BUF", "CIN", "DET", "SF", "PHI"];
+
+/** Deterministic fixture covering several explanation templates. */
+function buildFixtureRows(): DraftPlayerRow[] {
+  const rows: DraftPlayerRow[] = [];
+  for (let i = 1; i <= 40; i++) {
+    const position = POSITIONS[i % 4];
+    rows.push(
+      makeRow({
+        playerId: String(1000 + i),
+        position,
+        team: TEAMS[i % TEAMS.length],
+        age: 21 + (i % 14),
+        ktcValue: 10000 - i * 200,
+        ktcRank: i,
+        averageRank: i + (i % 5) - 2,
+        fpAdpRank: i + (i % 3),
+        fantasyCalcValue: 9000 - i * 150 + (i % 7) * 40,
+        sleeperRank: i,
+        flockAverageTier: Math.ceil(i / 6),
+        overallTier: Math.ceil(i / 5),
+        combinedTier: Math.ceil(i / 6) + Math.ceil(i / 5),
+        adpMean: i + (i % 4 === 0 ? 6 : 0),
+        adpStd: 3,
+        adpDelta: i % 4 === 0 ? 4 : i % 6 === 0 ? -2 : 0.5,
+        byeWeek: 5 + (i % 8),
+        injuryStatus: i === 7 ? "Questionable" : null,
+      }),
+    );
+  }
+  return rows;
+}
+
+const FIXTURE_PICKS: SleeperDraftPick[] = [1, 2, 3, 4, 5].map(
+  (n) =>
+    ({
+      pick_no: n,
+      round: 1,
+      roster_id: n,
+      player_id: String(1000 + n * 4),
+      picked_by: "",
+      draft_slot: n,
+      draft_id: "d1",
+      is_keeper: null,
+      metadata: {},
+    }) as unknown as SleeperDraftPick,
+);
+
+/**
+ * Captured from the pre-refactor store (explanation built inline in
+ * wcsExplanationByPlayer) with the fixture above. Must stay identical.
+ */
+const GOLDEN_EXPLANATIONS: [string, string][] = [
+  ["1001", "🌱 Young (22): rising side of the RB curve"],
+  ["1002", "🌱 Young (23): rising side of the WR curve"],
+  [
+    "1003",
+    "🌱 Young (24): rising side of the TE curve • 💪 Win-now asset: prime age (24) and top-tier value",
+  ],
+  [
+    "1004",
+    "🔥 Falling: ADP 10, here at pick 6 • 📉 QB run: 5 of last 6 picks • 🌱 Young (25): rising side of the QB curve",
+  ],
+  ["1005", "💪 Win-now asset: prime age (26) and top-tier value"],
+  ["1006", "💪 Win-now asset: prime age (27) and top-tier value"],
+  ["1007", "🏥 Questionable • 💪 Win-now asset: prime age (28) and top-tier value"],
+  [
+    "1008",
+    "🔥 Falling: ADP 14, here at pick 6 • 📉 QB run: 5 of last 6 picks • 💪 Win-now asset: prime age (29) and top-tier value",
+  ],
+  ["1009", "📉 Age risk (30): RB value drops sharply from here"],
+  ["1010", "📉 Age risk (31): WR value drops sharply from here"],
+  ["1011", "📉 Age risk (32): TE value drops sharply from here"],
+  ["1012", "🔥 Falling: ADP 18, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
+  ["1013", "📉 Age risk (34): RB value drops sharply from here"],
+  ["1014", "🌱 Young (21): rising side of the WR curve"],
+  ["1015", "🌱 Young (22): rising side of the TE curve"],
+  [
+    "1016",
+    "🔥 Falling: ADP 22, here at pick 6 • 📉 QB run: 5 of last 6 picks • 🌱 Young (23): rising side of the QB curve",
+  ],
+  ["1017", "🌱 Young (24): rising side of the RB curve"],
+  ["1018", "🌱 Young (25): rising side of the WR curve"],
+  ["1020", "🔥 Falling: ADP 26, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
+  ["1021", "📉 Age risk (28): RB value drops sharply from here"],
+  ["1024", "🔥 Falling: ADP 30, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
+  ["1025", "📉 Age risk (32): RB value drops sharply from here"],
+  ["1026", "📉 Age risk (33): WR value drops sharply from here"],
+  ["1027", "📉 Age risk (34): TE value drops sharply from here"],
+  [
+    "1028",
+    "🔥 Falling: ADP 34, here at pick 6 • 📉 QB run: 5 of last 6 picks • 🌱 Young (21): rising side of the QB curve",
+  ],
+  ["1029", "🌱 Young (22): rising side of the RB curve"],
+  ["1030", "🌱 Young (23): rising side of the WR curve"],
+  ["1031", "🌱 Young (24): rising side of the TE curve"],
+  [
+    "1032",
+    "🔥 Falling: ADP 38, here at pick 6 • 📉 QB run: 5 of last 6 picks • 🌱 Young (25): rising side of the QB curve",
+  ],
+  ["1036", "🔥 Falling: ADP 42, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
+  ["1037", "📉 Age risk (30): RB value drops sharply from here"],
+  ["1038", "📉 Age risk (31): WR value drops sharply from here"],
+  ["1039", "📉 Age risk (32): TE value drops sharply from here"],
+  ["1040", "🔥 Falling: ADP 46, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
+];
+
+describe("DraftStore wcsExplanationByPlayer (wcsSignalsByPlayer refactor regression)", () => {
+  let store: InstanceType<typeof DraftStore>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), DraftStore],
+    });
+    store = TestBed.inject(DraftStore);
+    patchState(unprotected(store), { rows: buildFixtureRows(), picks: FIXTURE_PICKS });
+  });
+
+  it("produces the same explanations as before the refactor", () => {
+    expect([...store.wcsExplanationByPlayer().entries()]).toEqual(GOLDEN_EXPLANATIONS);
+  });
+
+  it("derives every explanation from wcsSignalsByPlayer via generateExplanation", () => {
+    const signals = store.wcsSignalsByPlayer();
+    const explanations = store.wcsExplanationByPlayer();
+    expect(signals.size).toBe(40);
+    for (const [playerId, explanation] of explanations) {
+      expect(generateExplanation(signals.get(playerId)!)).toBe(explanation);
+    }
+  });
+});

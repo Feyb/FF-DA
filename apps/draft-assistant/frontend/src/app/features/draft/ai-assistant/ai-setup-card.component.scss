@@ -1,0 +1,27 @@
+.ai-setup {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--outline-variant);
+  border-radius: 0.5rem;
+}
+
+.ai-setup-icon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.ai-setup-copy {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.ai-setup-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}

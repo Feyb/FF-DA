@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { MatChipsModule } from "@angular/material/chips";
+import { MatExpansionModule } from "@angular/material/expansion";
 import { MatIconModule } from "@angular/material/icon";
 import {
   getSleeperDraftNameLabel,
@@ -14,17 +15,33 @@ import { SleeperDraft } from "../../../core/models";
 import { AppStore } from "../../../core/state/app.store";
 import { DraftStore, DraftSourceMode, PositionalNeedEntry } from "../draft.store";
 import { DraftStrategyCurveComponent } from "../draft-strategy-curve/draft-strategy-curve.component";
+import { AiSettingsStore } from "../../../core/services/ai/ai-settings.store";
+import { AiAssistantStore } from "../ai-assistant/ai-assistant.store";
+import { AiAssistantPanelComponent } from "../ai-assistant/ai-assistant-panel.component";
+import { AiSetupCardComponent } from "../ai-assistant/ai-setup-card.component";
+import { injectIsAiDesktop } from "../ai-assistant/ai-layout.util";
 
 @Component({
   selector: "app-draft-sidebar",
   templateUrl: "./draft-sidebar.component.html",
   styleUrl: "./draft-sidebar.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, MatChipsModule, MatIconModule, DraftStrategyCurveComponent],
+  imports: [
+    CommonModule,
+    MatChipsModule,
+    MatExpansionModule,
+    MatIconModule,
+    DraftStrategyCurveComponent,
+    AiAssistantPanelComponent,
+    AiSetupCardComponent,
+  ],
 })
 export class DraftSidebarComponent {
   protected readonly store = inject(DraftStore);
   protected readonly appStore = inject(AppStore);
+  protected readonly aiSettings = inject(AiSettingsStore);
+  protected readonly aiStore = inject(AiAssistantStore);
+  protected readonly isAiDesktop = injectIsAiDesktop();
 
   protected readonly sourceLabel = computed<string>(() => {
     const mode: DraftSourceMode = this.store.draftSource() ?? "league";

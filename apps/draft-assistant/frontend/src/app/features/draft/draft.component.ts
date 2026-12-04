@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ViewContainerRef,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from "@angular/core";
+import { MatBottomSheet, MatBottomSheetRef } from "@angular/material/bottom-sheet";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { MatIconModule } from "@angular/material/icon";
@@ -16,13 +25,17 @@ import { DraftTierAlertsComponent } from "./draft-tier-alerts/draft-tier-alerts.
 import { DraftSidebarComponent } from "./draft-sidebar/draft-sidebar.component";
 import { PlayerDetailDrawerComponent } from "./player-detail-drawer/player-detail-drawer.component";
 import { getSleeperDraftTypeLabel } from "../../core/adapters/sleeper/sleeper-draft.util";
+import { AiSettingsStore } from "../../core/services/ai/ai-settings.store";
+import { AiAssistantStore } from "./ai-assistant/ai-assistant.store";
+import { AiAssistantSheetComponent } from "./ai-assistant/ai-assistant-sheet.component";
+import { injectIsAiDesktop } from "./ai-assistant/ai-layout.util";
 
 @Component({
   selector: "app-draft",
   templateUrl: "./draft.component.html",
   styleUrl: "./draft.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [DraftStore],
+  providers: [DraftStore, AiAssistantStore],
   imports: [
     MatButtonModule,
     MatCardModule,
@@ -42,6 +55,12 @@ import { getSleeperDraftTypeLabel } from "../../core/adapters/sleeper/sleeper-dr
 export class DraftComponent {
   protected readonly store = inject(DraftStore);
   protected readonly appStore = inject(AppStore);
+  protected readonly aiSettings = inject(AiSettingsStore);
+  protected readonly aiStore = inject(AiAssistantStore);
+  protected readonly isAiDesktop = injectIsAiDesktop();
+  private readonly bottomSheet = inject(MatBottomSheet);
+  private readonly viewContainerRef = inject(ViewContainerRef);
+  private sheetRef: MatBottomSheetRef<AiAssistantSheetComponent> | null = null;
 
   protected readonly activeSourceMode = computed<DraftSourceMode>(
     () => this.store.draftSource() ?? "league",
@@ -49,6 +68,34 @@ export class DraftComponent {
   protected readonly sourceLabel = computed<string>(() =>
     this.activeSourceMode() === "direct" ? "Direct URL" : "League Draft",
   );
+
+  constructor() {
+    // "Why this pick?" (or any openPanel call) opens the bottom sheet on mobile.
+    let lastSeq = this.aiStore.openRequestSeq();
+    effect(() => {
+      const seq = this.aiStore.openRequestSeq();
+      if (seq === lastSeq) return;
+      lastSeq = seq;
+      if (!untracked(this.isAiDesktop)) untracked(() => this.openAiSheet());
+    });
+
+    // Close the sheet when switching to the desktop layout or when AI gets unconfigured.
+    effect(() => {
+      if (this.isAiDesktop() || !this.aiSettings.isConfigured()) this.sheetRef?.dismiss();
+    });
+  }
+
+  protected openAiSheet(): void {
+    if (this.sheetRef) return;
+    this.sheetRef = this.bottomSheet.open(AiAssistantSheetComponent, {
+      viewContainerRef: this.viewContainerRef,
+      panelClass: "ai-assistant-sheet",
+      ariaLabel: "AI Assistant",
+    });
+    this.sheetRef.afterDismissed().subscribe(() => {
+      this.sheetRef = null;
+    });
+  }
 
   protected picksUntilMyTurnLabel(): string {
     const nextPick = this.store.userNextPickNumber();

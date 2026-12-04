@@ -26,3 +26,22 @@ file ships; rookie vs redraft affects which FantasyCalc/FFC variant applies.
 The single module that owns the pipeline external sources →
 `DraftPlayerRow[]`. Callers pass a `LeagueFormat`, a season, and the
 `RankingSource`s they care about; they never see adapter Maps.
+
+## AI Assistant terms
+
+**BYOK (bring your own key)**
+The user supplies their own Anthropic API key in AI settings. It is stored only in
+this browser (`ffda.ai.settings` in localStorage) and sent only to
+`api.anthropic.com`; FF-DA has no backend. See `docs/adr/0002-ai-byok-browser-direct.md`.
+
+**Draft context**
+The compact JSON snapshot of the live draft sent with every AI request
+(`AiDraftContext`, built by `buildDraftContext()` in `core/services/ai/ai-context.util.ts`):
+league settings, pick state, my roster, positional needs and the top recommended
+players with their WCS, explanation signals and rule-based explanation. Rebuilt on
+every send; null fields dropped, numbers rounded to 2 decimals.
+
+**Player reference**
+How the AI must mention a player: `[[Display Name|playerId]]`, using a Sleeper player
+id from the Draft context. `parsePlayerRefs()` renders known ids as player chips and
+flags unknown ids ("Not in FF-DA data — verify").

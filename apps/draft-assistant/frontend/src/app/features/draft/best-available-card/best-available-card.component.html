@@ -75,10 +75,26 @@
                   <span class="ba-meta-chip">{{ entry.player.age }}y</span>
                 }
               </div>
-              <app-pick-explanation
-                [explanation]="wcsExplanation(entry)"
-                [baseValueDivergence]="entry.player.baseValueDivergence"
-              />
+              <div class="ba-explanation-row">
+                <app-pick-explanation
+                  [explanation]="wcsExplanation(entry)"
+                  [baseValueDivergence]="entry.player.baseValueDivergence"
+                />
+                @if (aiSettings.isConfigured()) {
+                  <button
+                    mat-button
+                    type="button"
+                    class="ba-why-button"
+                    [disabled]="aiStore.isStreaming()"
+                    (click)="whyThisPick($event, entry)"
+                    (keydown.enter)="$event.stopPropagation()"
+                    (keydown.space)="$event.stopPropagation()"
+                  >
+                    <mat-icon>auto_awesome</mat-icon>
+                    Why this pick?
+                  </button>
+                }
+              </div>
             </div>
 
             <!-- Right column: WCS + MC confidence + availability -->
@@ -115,5 +131,8 @@
         </div>
       }
     </div>
+  }
+  @if (!isAiDesktop() && !aiSettings.isConfigured() && !aiSettings.setupDismissed()) {
+    <app-ai-setup-card class="ba-ai-setup" />
   }
 </section>

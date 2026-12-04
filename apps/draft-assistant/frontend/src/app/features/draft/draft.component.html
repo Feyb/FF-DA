@@ -95,4 +95,16 @@
     <div class="drawer-backdrop" (click)="store.selectDetailPlayer(null)" aria-hidden="true"></div>
   }
   <app-player-detail-drawer />
+
+  @if (!isAiDesktop() && aiSettings.isConfigured() && store.selectedDraft()) {
+    <button
+      mat-mini-fab
+      class="ai-fab"
+      type="button"
+      aria-label="Open AI Assistant"
+      (click)="openAiSheet()"
+    >
+      <mat-icon>auto_awesome</mat-icon>
+    </button>
+  }
 </section>
