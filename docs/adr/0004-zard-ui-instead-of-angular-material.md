@@ -35,6 +35,11 @@ Use [Zard UI](https://zardui.com) (shadcn-style, Angular, copy-in components) an
   service-opened Zard overlays can't take a custom injector. Root-store content (Compare view,
   AI settings) is opened with `ZardDialogService` / `ZardSheetService`. Content closes its host
   with `injectOverlayClose()`.
+- **App shell = Zard block `dashboard-01`:** `z-sidebar-provider` + inset sidebar (`app-nav`:
+  brand, main nav, "Tools" group, AI settings + dark mode pinned to the bottom, league switcher in
+  the footer) and a site header (`app-site-header`: sidebar trigger, page title, unread-alerts
+  shortcut). Nav entries come from `nav-links.constant.ts` (`group: "main" | "tools"`). On phones
+  (< 768 px) the same sidebar opens as an off-canvas sheet; the old mobile bottom nav is removed.
 - **Density setting removed.** It only worked through Material theming. The legacy
   `draftAssistant.materialDensity` localStorage key is cleared on start.
 

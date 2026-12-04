@@ -84,9 +84,8 @@ app-draft-board-grid {
 }
 
 @media (max-width: 767px) {
-  // Clear the bottom navigation bar.
   .ai-fab {
-    bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

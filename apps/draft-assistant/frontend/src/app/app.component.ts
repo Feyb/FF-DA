@@ -1,10 +1,11 @@
 import { PlayerStatsDrawerComponent } from "./shared/components/player-stats-drawer/player-stats-drawer.component";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
+import { ZardSidebarImports } from "@/shared/components/sidebar";
 import { ZardSonnerComponent } from "@/shared/components/sonner";
 import { AppStore } from "./core/state/app.store";
 import { AppNavComponent } from "./shared/components/app-nav";
-import { BottomNavComponent } from "./shared/components/bottom-nav";
+import { SiteHeaderComponent } from "./shared/components/site-header";
 
 @Component({
   selector: "app-root",
@@ -14,7 +15,8 @@ import { BottomNavComponent } from "./shared/components/bottom-nav";
   imports: [
     RouterOutlet,
     AppNavComponent,
-    BottomNavComponent,
+    SiteHeaderComponent,
+    ZardSidebarImports,
     PlayerStatsDrawerComponent,
     ZardSonnerComponent,
   ],

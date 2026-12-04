@@ -31,7 +31,7 @@ keep working without a key.
   (removes the key, keeps the model), the storage notice with a link to
   `https://console.anthropic.com/settings/keys`, and the usage section (REQ-AI-22).
 - **REQ-AI-07** — The settings dialog is reachable from the AI panel header (gear), the "Set up AI"
-  card and the `app-nav` sidebar / bottom-nav "More" menu ("AI settings").
+  card and the app sidebar ("AI settings").
 
 ### Draft context & prompts
 
