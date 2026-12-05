@@ -1,0 +1,238 @@
+@if (!ctx() || !userTeam()) {
+  <p class="empty-copy">League values are not available yet.</p>
+} @else {
+  <div class="calc-toolbar">
+    <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem] partner-field">
+      <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+        >Trade with</span
+      >
+      <select z-native-select aria-label="Trade partner" (change)="onPartnerChange($event)">
+        @for (partner of partnerOptions(); track partner.rosterId) {
+          <option [value]="partner.rosterId" [selected]="partnerRosterId() === partner.rosterId">
+            {{ partner.name }}
+          </option>
+        }
+      </select>
+    </label>
+    <div class="toolbar-actions">
+      <button z-button zType="outline" zSize="sm" type="button" (click)="copyLink()">
+        <ng-icon name="lucideLink" data-icon="inline-start" />
+        Copy link
+      </button>
+      <button
+        z-button
+        zType="ghost"
+        zSize="sm"
+        type="button"
+        [zDisabled]="give().length === 0 && get().length === 0"
+        (click)="clear()"
+      >
+        <ng-icon name="lucideRotateCcw" data-icon="inline-start" />
+        Clear
+      </button>
+    </div>
+  </div>
+
+  <div class="calc-sides">
+    @for (side of sides(); track side.key) {
+      <section class="calc-side" [attr.aria-label]="side.title">
+        <header class="side-header">
+          <h3 class="side-title">{{ side.title }}</h3>
+          <span class="side-count">{{ sideAssets(side.key).length }} / {{ maxAssets }}</span>
+        </header>
+
+        <ul class="asset-list">
+          @for (asset of sideAssets(side.key); track asset.id) {
+            <li
+              class="asset"
+              [class]="posClass(asset.position)"
+              [class.asset--pick]="asset.kind === 'pick'"
+            >
+              <span class="asset-pos">{{ asset.kind === "pick" ? "PICK" : asset.position }}</span>
+              <span class="asset-name">
+                {{ asset.name }}
+                @if (isHypothetical(side.key, asset)) {
+                  <z-badge zType="outline" title="Not on this roster — hypothetical">Any</z-badge>
+                }
+              </span>
+              <span class="asset-value">{{ asset[valueKey()] | number: "1.0-0" }}</span>
+              <button
+                z-button
+                zType="ghost"
+                zSize="icon-xs"
+                type="button"
+                [attr.aria-label]="'Remove ' + asset.name"
+                (click)="remove(side.key, asset.id)"
+              >
+                <ng-icon name="lucideX" />
+              </button>
+            </li>
+          } @empty {
+            <li class="asset-empty">No assets yet.</li>
+          }
+        </ul>
+
+        @if (sideAssets(side.key).length < maxAssets && side.team) {
+          <div class="search">
+            <input
+              z-input
+              type="search"
+              autocomplete="off"
+              [attr.aria-label]="'Add asset to ' + side.title"
+              [placeholder]="anyMode()[side.key] ? 'Search any player…' : 'Add player or pick…'"
+              [value]="query()[side.key]"
+              (input)="onQueryInput(side.key, $event)"
+              (focus)="openSide.set(side.key)"
+              (blur)="closeSearch()"
+            />
+            @if (openSide() === side.key) {
+              @let options = matches(side.key);
+              @if (options.length > 0) {
+                <ul class="search-results" role="listbox">
+                  @for (option of options; track option.id) {
+                    <li
+                      role="option"
+                      aria-selected="false"
+                      class="search-option"
+                      (mousedown)="$event.preventDefault(); add(side.key, option)"
+                    >
+                      <span class="asset-pos">{{
+                        option.kind === "pick" ? "PICK" : option.position
+                      }}</span>
+                      <span class="asset-name">{{ option.name }}</span>
+                      <span class="asset-value">{{ option[valueKey()] | number: "1.0-0" }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          </div>
+          <z-switch
+            class="any-switch"
+            [zChecked]="anyMode()[side.key]"
+            (zCheckedChange)="setAnyMode(side.key, $event)"
+          >
+            Any player (hypothetical)
+          </z-switch>
+        }
+      </section>
+    }
+  </div>
+
+  @if (result(); as r) {
+    <section class="calc-result" aria-label="Trade result">
+      <header class="result-header">
+        <span
+          class="verdict"
+          [class.verdict--fair]="r.verdict.level === 'fair'"
+          [class.verdict--slight]="r.verdict.level === 'slight'"
+          [class.verdict--strong]="r.verdict.level === 'strong'"
+          >{{ r.verdict.label }}</span
+        >
+        <span class="fairness"
+          >{{ r.fairnessPct > 0 ? "+" : "" }}{{ r.fairnessPct * 100 | number: "1.0-0" }} % for
+          you</span
+        >
+      </header>
+
+      <table class="value-table">
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col">You give</th>
+            <th scope="col">You get</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Raw value</th>
+            <td>{{ r.giveRaw | number: "1.0-0" }}</td>
+            <td>{{ r.getRaw | number: "1.0-0" }}</td>
+          </tr>
+          <tr>
+            <th scope="row" title="Consolidation premium: one great asset beats several good ones">
+              Adjusted value
+            </th>
+            <td>{{ r.giveAdjusted | number: "1.0-0" }}</td>
+            <td>{{ r.getAdjusted | number: "1.0-0" }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="gains">
+        <span class="gain" [class.gain--up]="r.user.gain > 0" [class.gain--down]="r.user.gain < 0">
+          <ng-icon
+            aria-hidden="true"
+            [name]="r.user.gain >= 0 ? 'lucideArrowUp' : 'lucideArrowDown'"
+          />
+          You ({{ userTeam()!.direction === "contend" ? "Contend" : "Rebuild" }})
+          {{ pct(r.user.gain) }}
+        </span>
+        <span
+          class="gain"
+          [class.gain--up]="r.partner.gain > 0"
+          [class.gain--down]="r.partner.gain < 0"
+        >
+          <ng-icon
+            aria-hidden="true"
+            [name]="r.partner.gain >= 0 ? 'lucideArrowUp' : 'lucideArrowDown'"
+          />
+          {{ partnerTeam()?.ownerName }} ({{
+            partnerTeam()?.direction === "contend" ? "Contend" : "Rebuild"
+          }})
+          {{ pct(r.partner.gain) }}
+        </span>
+      </div>
+
+      @if (r.rosterLimitExceeded.length > 0) {
+        <p class="roster-warning" role="alert">
+          <ng-icon name="lucideTriangleAlert" />
+          @for (s of r.rosterLimitExceeded; track s; let last = $last) {
+            {{ s === "you" ? "Your" : partnerTeam()?.ownerName + "'s" }}{{ last ? "" : " and " }}
+          }
+          active roster would exceed the league limit — someone has to drop a player.
+        </p>
+      }
+
+      @if (r.reasons.length > 0) {
+        <ul class="reasons">
+          @for (reason of r.reasons; track reason) {
+            <li>{{ reason }}</li>
+          }
+        </ul>
+      }
+
+      @if (r.balance; as balance) {
+        <div class="balance">
+          <p class="balance-title">
+            <ng-icon name="lucideScale" />
+            Balance it:
+            {{
+              balance.adder === "you" ? "you could add" : partnerTeam()?.ownerName + " could add"
+            }}
+          </p>
+          @if (balance.candidates.length > 0) {
+            <div class="balance-options">
+              @for (c of balance.candidates; track c.id) {
+                <button
+                  z-button
+                  zType="outline"
+                  zSize="sm"
+                  type="button"
+                  (click)="add(balance.adder, c)"
+                >
+                  <ng-icon name="lucidePlus" data-icon="inline-start" />
+                  {{ c.name }} ({{ c[valueKey()] | number: "1.0-0" }})
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="balance-none">No single asset brings this trade into the fair band.</p>
+          }
+        </div>
+      }
+    </section>
+  } @else {
+    <p class="empty-copy">Add players or picks to either side to evaluate a trade.</p>
+  }
+}

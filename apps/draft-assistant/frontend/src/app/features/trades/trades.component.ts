@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import { ActivatedRoute, Router } from "@angular/router";
 import { NgIcon } from "@ng-icons/core";
 import { ZardNativeSelectDirective } from "@/shared/components/native-select";
 import { ZardProgressComponent } from "@/shared/components/progress";
@@ -11,8 +12,11 @@ import { AppStore } from "../../core/state/app.store";
 import { ErrorStateComponent } from "../../shared/components/error-state";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { PageHeaderComponent } from "../../shared/components/page-header";
+import { TradeCalculatorComponent } from "./trade-calculator/trade-calculator.component";
 import { TradeCardComponent } from "./trade-card/trade-card.component";
 import { TradesStore } from "./trades.store";
+
+type TradesTab = "suggestions" | "calculator";
 
 @Component({
   selector: "app-trades",
@@ -29,11 +33,24 @@ import { TradesStore } from "./trades.store";
     LoadingStateComponent,
     PageHeaderComponent,
     TradeCardComponent,
+    TradeCalculatorComponent,
   ],
 })
 export class TradesComponent {
   protected readonly store = inject(TradesStore);
   protected readonly appStore = inject(AppStore);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /** A shared calculator link (`?calc=`) opens the Calculator tab (REQ-TC-01/08). */
+  protected readonly tab = signal<TradesTab>(
+    this.route.snapshot.queryParamMap.has("calc") ? "calculator" : "suggestions",
+  );
+
+  protected readonly tabOptions: ReadonlyArray<SegmentedOption<TradesTab>> = [
+    { value: "suggestions", label: "Suggestions", icon: "lucideSparkles" },
+    { value: "calculator", label: "Calculator", icon: "lucideScale" },
+  ];
 
   protected readonly progressPct = computed(() => {
     const { done, total } = this.store.progress();
@@ -48,6 +65,18 @@ export class TradesComponent {
     { value: "contend", label: "Contend" },
     { value: "rebuild", label: "Rebuild" },
   ];
+
+  protected onTabChange(tab: TradesTab): void {
+    this.tab.set(tab);
+    if (tab === "suggestions") {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { calc: null },
+        queryParamsHandling: "merge",
+        replaceUrl: true,
+      });
+    }
+  }
 
   protected onDirectionChange(direction: TradeDirection): void {
     this.store.setDirection(direction);

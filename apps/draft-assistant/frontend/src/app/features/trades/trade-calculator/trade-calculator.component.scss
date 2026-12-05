@@ -1,0 +1,164 @@
+@reference "../../../../styles.css";
+:host {
+  @apply flex flex-col gap-4;
+}
+
+.calc-toolbar {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+.partner-field {
+  @apply w-full sm:w-64;
+}
+
+.toolbar-actions {
+  @apply flex gap-2 ml-auto;
+}
+
+.calc-sides {
+  @apply grid grid-cols-1 gap-3 md:grid-cols-2;
+}
+
+.calc-side,
+.calc-result {
+  @apply rounded-xl border border-border bg-card px-4 py-3 flex flex-col gap-2;
+}
+
+.side-header {
+  @apply flex items-center justify-between;
+}
+
+.side-title {
+  @apply m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground;
+}
+
+.side-count {
+  @apply text-xs tabular-nums text-muted-foreground;
+}
+
+.asset-list {
+  @apply m-0 p-0 list-none flex flex-col gap-1;
+}
+
+.asset,
+.search-option {
+  @apply flex items-center gap-2 rounded-lg border border-border px-2 py-1 text-sm;
+}
+
+.asset--pick {
+  @apply border-dashed;
+}
+
+.asset-empty {
+  @apply text-sm text-muted-foreground;
+}
+
+.asset-pos {
+  @apply text-xs font-bold w-10 shrink-0;
+}
+
+.asset-name {
+  @apply flex-1 truncate flex items-center gap-1;
+}
+
+.asset-value {
+  @apply text-xs tabular-nums text-muted-foreground;
+}
+
+.search {
+  @apply relative;
+}
+
+.search-results {
+  @apply absolute z-20 mt-1 w-full m-0 p-1 list-none flex flex-col gap-0.5 rounded-lg border border-border bg-popover shadow-md max-h-72 overflow-y-auto;
+}
+
+.search-option {
+  @apply cursor-pointer border-transparent hover:bg-muted;
+}
+
+.any-switch {
+  @apply text-xs text-muted-foreground;
+}
+
+.result-header {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+.verdict {
+  @apply text-sm font-semibold rounded-full border px-3 py-0.5;
+}
+
+.verdict--fair {
+  @apply border-emerald-300 bg-emerald-50 text-emerald-800;
+}
+
+.verdict--slight {
+  @apply border-amber-300 bg-amber-50 text-amber-900;
+}
+
+.verdict--strong {
+  @apply border-rose-300 bg-rose-50 text-rose-800;
+}
+
+.fairness {
+  @apply text-sm tabular-nums text-muted-foreground;
+}
+
+.value-table {
+  @apply w-full text-sm tabular-nums;
+
+  th,
+  td {
+    @apply py-1 text-right;
+  }
+
+  th[scope="row"] {
+    @apply text-left font-medium text-muted-foreground;
+  }
+
+  thead th {
+    @apply text-xs font-semibold uppercase tracking-wide text-muted-foreground;
+  }
+}
+
+.gains {
+  @apply flex flex-wrap gap-4 text-sm;
+}
+
+.gain {
+  @apply flex items-center gap-1;
+}
+
+.gain--up {
+  @apply text-emerald-700;
+}
+
+.gain--down {
+  @apply text-rose-700;
+}
+
+.roster-warning {
+  @apply m-0 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900;
+}
+
+.reasons {
+  @apply m-0 pl-5 text-sm list-disc flex flex-col gap-0.5;
+}
+
+.balance {
+  @apply flex flex-col gap-2 border-t border-border pt-2;
+}
+
+.balance-title {
+  @apply m-0 flex items-center gap-1 text-sm font-medium;
+}
+
+.balance-options {
+  @apply flex flex-wrap gap-2;
+}
+
+.balance-none,
+.empty-copy {
+  @apply m-0 text-sm text-muted-foreground;
+}

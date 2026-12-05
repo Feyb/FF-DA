@@ -1,7 +1,7 @@
 <section class="trades-page">
   <app-page-header
-    title="Trade Suggestions"
-    subtitle="Fair trades that improve your team — and theirs, so they're likely to accept."
+    title="Trades"
+    subtitle="Fair trades that improve your team — and theirs — or build and check your own."
   />
 
   @if (!appStore.selectedLeague()) {
@@ -12,6 +12,12 @@
   } @else {
     <div class="controls">
       <span class="league-name">{{ store.leagueName() }}</span>
+      <app-segmented-control
+        ariaLabel="Trades view"
+        [options]="tabOptions"
+        [value]="tab()"
+        (valueChange)="onTabChange($event)"
+      />
       @if (!store.isRedraft()) {
         <app-segmented-control
           ariaLabel="Team direction"
@@ -20,22 +26,24 @@
           (valueChange)="onDirectionChange($event)"
         />
       }
-      <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem] partner-field">
-        <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
-          >Partner</span
-        >
-        <select z-native-select (change)="onPartnerChange($event)">
-          <option value="all" [selected]="store.partnerFilter() === null">All teams</option>
-          @for (partner of store.partners(); track partner.rosterId) {
-            <option
-              [value]="partner.rosterId"
-              [selected]="store.partnerFilter() === partner.rosterId"
-            >
-              {{ partner.name }}
-            </option>
-          }
-        </select>
-      </label>
+      @if (tab() === "suggestions") {
+        <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem] partner-field">
+          <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
+            >Partner</span
+          >
+          <select z-native-select (change)="onPartnerChange($event)">
+            <option value="all" [selected]="store.partnerFilter() === null">All teams</option>
+            @for (partner of store.partners(); track partner.rosterId) {
+              <option
+                [value]="partner.rosterId"
+                [selected]="store.partnerFilter() === partner.rosterId"
+              >
+                {{ partner.name }}
+              </option>
+            }
+          </select>
+        </label>
+      }
     </div>
 
     @if (store.deadlinePassed()) {
@@ -54,6 +62,12 @@
         <ng-icon name="lucideUserX" />
         <p>No roster in this league belongs to the selected Sleeper user.</p>
       </section>
+    } @else if (tab() === "calculator") {
+      @defer {
+        <app-trade-calculator />
+      } @placeholder {
+        <app-loading-state message="Loading calculator…" />
+      }
     } @else if (store.running()) {
       <div class="progress" role="status">
         <p>Scanning teams… {{ store.progress().done }} / {{ store.progress().total }}</p>

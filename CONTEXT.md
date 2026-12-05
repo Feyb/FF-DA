@@ -100,6 +100,29 @@ Fairness adjustment that makes one great asset worth more than several good
 ones: `10000 × (Σ (v/10000)^1.5)^(1/1.5)` per side (2 × 5000 ≈ 7937). A trade is
 fair when the adjusted sides are within ±10 %.
 
+**Manual Trade Calculator**
+The "Calculator" view of the Trades page (`features/trades/trade-calculator`): the user
+builds any trade with one partner (≤ 6 assets per side) and sees value, fairness verdict,
+team-score change, reasons and a Balance hint live. All formulas come from
+`trade-engine.util.ts` / `trade-reason.util.ts`; league data from `TradesStore.calcContext`.
+See REQ-TC-\*.
+
+**Trade verdict**
+Label from the signed fairness: |fairness| ≤ 10 % "Fair", ≤ 20 % "Slightly favours X",
+else "Favours X" (`tradeVerdict`).
+
+**Hypothetical asset**
+A player on neither calculator roster, added via the "Any player" switch. Treated as owned
+by the side that sends it before the trade.
+
+**Balance candidate**
+One asset from the roster of the side receiving more value that, added alone to what it
+sends, brings the trade into the fair band (`findBalanceCandidates`, cheapest first, max 3).
+
+**Calc selection**
+The shareable calculator state `<partnerRosterId>~<giveIds>~<getIds>` stored in the `?calc=`
+query param and per league in localStorage.
+
 **Draft report**
 Full-screen, lazy-loaded MatDialog opened from the Draft page that grades every
 team in the selected Sleeper draft. Pure logic lives in

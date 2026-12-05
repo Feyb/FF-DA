@@ -15,6 +15,7 @@ import type {
   TradeDirection,
   TradeSuggestion,
   TradeTeamInput,
+  TradeValueKey,
 } from "../../core/models/trade.models";
 import { StorageService } from "../../core/services/storage.service";
 import {
@@ -25,13 +26,25 @@ import {
 import { AppStore } from "../../core/state/app.store";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { TradeEngineService } from "./trade-engine.service";
-import { selectTopOverall } from "./trade-engine.util";
+import { buildLeagueRanks, selectTopOverall } from "./trade-engine.util";
 
 const DIRECTION_STORAGE_PREFIX = "draftAssistant.tradeDirection.";
 
 export interface TradePartnerOption {
   rosterId: number;
   name: string;
+}
+
+/** League data the Manual Trade Calculator needs (REQ-TC-*); null until loaded. */
+export interface TradeCalcContext {
+  rosterPositions: string[];
+  fairnessKey: TradeValueKey;
+  userRosterId: number;
+  /** Every roster; partner directions inferred from standings (user's is overridden). */
+  teams: TradeTeamInput[];
+  /** Every valued player (for the "Any player" mode). */
+  players: TradeAsset[];
+  leagueRanks: Map<string, number>;
 }
 
 interface TradesState {
@@ -49,6 +62,7 @@ interface TradesState {
   /** Top 5 per partner, sorted by score. */
   trades: TradeSuggestion[];
   hasUserRoster: boolean;
+  calcContext: TradeCalcContext | null;
 }
 
 /** Top half of the standings → Contend, bottom half → Rebuild. */
@@ -81,6 +95,7 @@ export const TradesStore = signalStore(
     partners: [],
     trades: [],
     hasUserRoster: true,
+    calcContext: null,
   }),
   withComputed((store) => ({
     visibleTrades: computed(() => {
@@ -195,6 +210,7 @@ export const TradesStore = signalStore(
           partnerFilter: null,
           deadlinePassed: false,
           hasUserRoster: true,
+          calcContext: null,
         });
       };
 
@@ -211,6 +227,7 @@ export const TradesStore = signalStore(
           error: null,
           trades: [],
           partnerFilter: null,
+          calcContext: null,
           leagueId: selected.league_id,
           leagueName: selected.name,
           isRedraft: isRedraftLeague(selected),
@@ -243,9 +260,30 @@ export const TradesStore = signalStore(
             ? directionFromStanding(valueMap.standings.get(userRoster.roster_id), rosters.length)
             : "contend";
 
+          const redraft = isRedraftLeague(selected);
+          const fairnessKey: TradeValueKey = redraft ? "redraftValue" : "dynastyValue";
+          const teams = rosters.map((r) =>
+            toTeam(
+              r,
+              redraft
+                ? "contend"
+                : directionFromStanding(valueMap!.standings.get(r.roster_id), rosters.length),
+            ),
+          );
+
           patchState(store, {
             loading: false,
             hasUserRoster: !!userRoster,
+            calcContext: userRoster
+              ? {
+                  rosterPositions: selected.roster_positions ?? [],
+                  fairnessKey,
+                  userRosterId: userRoster.roster_id,
+                  teams,
+                  players: [...valueMap.assets.values()].filter((a) => a.kind === "player"),
+                  leagueRanks: buildLeagueRanks(teams, fairnessKey),
+                }
+              : null,
             deadlinePassed: isTradeDeadlinePassed(selected, nflState),
             direction: saved === "contend" || saved === "rebuild" ? saved : defaultDirection,
             partners: rosters
