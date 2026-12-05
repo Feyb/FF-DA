@@ -96,3 +96,8 @@
     top: 0.75rem;
   }
 }
+
+// Reserves space for the deferred Matchup card (REQ-MU-01).
+.matchup-placeholder {
+  min-height: 3rem;
+}

@@ -627,7 +627,7 @@ export function projectionScoringLabel(scoring: Record<string, unknown> | undefi
 }
 
 /** Sleeper projection field matching the league's reception scoring. */
-function projectionKey(
+export function projectionKey(
   scoring: Record<string, unknown> | undefined,
 ): "pts_ppr" | "pts_half_ppr" | "pts_std" {
   const rec = Number(scoring?.["rec"] ?? 0.5);

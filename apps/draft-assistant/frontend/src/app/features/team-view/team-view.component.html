@@ -87,6 +87,7 @@
 
       @if (store.selectedWeek()) {
         <app-team-view-start-sit
+          id="start-sit"
           [plan]="store.startSitPlan()"
           [source]="store.startSitSource()"
           [loading]="store.startSitLoading()"
@@ -98,6 +99,19 @@
           [minGain]="minProjectionGain"
           (weekChange)="store.selectWeek($event)"
         />
+      }
+
+      <!-- REQ-MU-01: Weekly Matchup Preview (lazy chunk) -->
+      @defer {
+        <app-team-view-matchup
+          [rosterId]="store.selectedRosterId()"
+          [standings]="store.leagueStandings()"
+          [startSitPlan]="store.startSitPlan()"
+          [startSitSource]="store.startSitSource()"
+          [startSitWeek]="store.selectedWeek()"
+        />
+      } @placeholder {
+        <div class="matchup-placeholder" aria-hidden="true"></div>
       }
 
       <div class="team-grid">

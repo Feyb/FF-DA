@@ -441,6 +441,22 @@ export interface NflState {
   display_week: number;
 }
 
+/** One roster's entry in Sleeper `/league/{id}/matchups/{week}` (REQ-MU-02). */
+export interface SleeperMatchupEntry {
+  roster_id: number;
+  /** Shared by the two rosters that play each other; null when the roster has no game (e.g. eliminated). */
+  matchup_id: number | null;
+  /** Total actual points of the starters (0 before kickoff). */
+  points?: number | null;
+  /** Starter player ids, slot-aligned with the non-bench roster_positions ("0" = empty slot). */
+  starters?: string[] | null;
+  /** Actual points per starter (aligned with `starters`). */
+  starters_points?: number[] | null;
+  players?: string[] | null;
+  /** Actual points per rostered player id. */
+  players_points?: Record<string, number> | null;
+}
+
 export interface DefenseStatEntry {
   curAvgPts: number | null;
   curGames: number;

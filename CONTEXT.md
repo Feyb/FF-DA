@@ -180,6 +180,28 @@ Injury designation Out / O / IR / PUP / Sus / NA / Doubtful / D / COV
 A starter slot the optimizer fills: QB, RB, WR, TE, FLEX, SUPER_FLEX, REC_FLEX, WRRB_FLEX.
 K/DEF/IDP slots are shown but never re-assigned.
 
+## Matchup Preview terms
+
+**Matchup entry**
+One roster's row from Sleeper `/league/{id}/matchups/{week}` (`SleeperMatchupEntry`): `matchup_id`
+(shared by the two opponents; null = no game), `starters`, `players_points`, team `points`.
+
+**Matchup phase**
+`pre` (no game played: projections only), `live` (current week with points on the board: actual +
+remaining projection) or `final` (past week / post-season: actual only). See REQ-MU-05.
+
+**Remaining projection**
+Projected points of starters who (as far as the public API tells) have not played yet in a live
+week — starters with 0 actual points. Only these add variance to the win probability.
+
+**Win probability (matchup)**
+Normal approximation P(win) = Φ(Δmean / sqrt(sdA² + sdB²)), team SD from per-position
+coefficients of variation (`POSITION_CV` in `core/utils/matchup.util.ts`). See REQ-MU-06.
+
+**Edge (matchup)**
+Expected-points difference (mine − theirs) per lineup slot or per position group (QB/RB/WR/TE/FLEX
+by slot); |diff| ≤ 0.05 is "even".
+
 ## Player Alerts
 
 **PlayerAlert**

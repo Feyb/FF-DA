@@ -23,6 +23,7 @@ import {
 } from "../../shared/components/segmented-control";
 
 type TeamViewTab = "roster" | "keepers";
+import { TeamViewMatchupComponent } from "./team-view-matchup/team-view-matchup.component";
 
 const POSITION_ORDER: Record<string, number> = { QB: 0, RB: 1, WR: 2, TE: 3 };
 
@@ -50,6 +51,7 @@ const toPositionRows = (players: TeamViewPlayer[]): RosterTableRow[] =>
     TeamViewStartSitComponent,
     TeamViewKeepersComponent,
     SegmentedControlComponent,
+    TeamViewMatchupComponent,
   ],
 })
 export class TeamViewComponent {

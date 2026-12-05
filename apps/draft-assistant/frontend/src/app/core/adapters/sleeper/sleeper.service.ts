@@ -6,6 +6,7 @@ import {
   NflState,
   SleeperDraft,
   SleeperDraftPick,
+  SleeperMatchupEntry,
   SleeperTradedPick,
   LeagueRoster,
   LeagueUser,
@@ -102,6 +103,11 @@ export class SleeperService {
     return this.http.get<Record<string, SleeperWeeklyProjection>>(
       `${BASE}/projections/nfl/regular/${season}/${week}`,
     );
+  }
+
+  /** Every roster's matchup entry for a week (opponents share `matchup_id`). */
+  getLeagueMatchups(leagueId: string, week: number): Observable<SleeperMatchupEntry[]> {
+    return this.http.get<SleeperMatchupEntry[]>(`${BASE}/league/${leagueId}/matchups/${week}`);
   }
 
   getNflState(): Observable<NflState> {

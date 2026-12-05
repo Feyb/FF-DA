@@ -1,0 +1,179 @@
+<section class="dense-card matchup" aria-label="Weekly matchup preview">
+  <header class="dense-card-head">
+    <h2>Matchup</h2>
+    <span class="dense-card-hint matchup-hint">
+      @if (view(); as v) {
+        @switch (v.phase) {
+          @case ("live") {
+            Live · actual + remaining projection
+          }
+          @case ("final") {
+            Final
+          }
+          @default {
+            Projected
+          }
+        }
+      }
+    </span>
+    @if (inSeason()) {
+      <select
+        z-native-select
+        zSize="sm"
+        class="week-field"
+        aria-label="Matchup week"
+        (change)="onWeekSelect($event)"
+      >
+        @for (week of weeks; track week) {
+          <option [value]="week" [selected]="week === selectedWeek()">
+            Wk {{ week }}{{ week === currentWeek() ? " (now)" : "" }}
+          </option>
+        }
+      </select>
+    }
+  </header>
+
+  @if (!stateLoaded() || (loading() && !view())) {
+    <p class="matchup-note" role="status">Loading matchup…</p>
+  } @else if (emptyReason() === "offseason") {
+    <p class="matchup-note">
+      <ng-icon name="lucideCalendarX" />
+      Matchups appear once the NFL regular season has started.
+    </p>
+  } @else if (emptyReason() === "error") {
+    <p class="matchup-note">
+      <ng-icon name="lucideTriangleAlert" />
+      Matchup data could not be loaded from Sleeper.
+    </p>
+  } @else if (emptyReason() === "no-opponent") {
+    <p class="matchup-note">
+      <ng-icon name="lucideInfo" />
+      No opponent in week {{ selectedWeek() }} (bye, not scheduled yet, or out of the playoffs).
+    </p>
+  } @else if (view(); as v) {
+    <div class="matchup-body" [class.matchup-stale]="loading()">
+      <div class="matchup-score">
+        @for (side of [v.mine, v.theirs]; track side.rosterId; let mine = $first) {
+          <div class="matchup-team" [class.matchup-team--theirs]="!mine">
+            @if (side.avatarUrl; as url) {
+              <img class="avatar" [src]="url" alt="" loading="lazy" />
+            } @else {
+              <span class="avatar avatar--fallback">{{ side.name.charAt(0) }}</span>
+            }
+            <span class="matchup-team-text">
+              <span class="matchup-team-name">{{ side.name }}</span>
+              <span class="matchup-team-points">
+                @if (v.phase === "pre") {
+                  <strong>{{ fmt(side.totals.projected) }}</strong>
+                  <small>proj</small>
+                } @else {
+                  <strong>{{ fmt(side.totals.actual) }}</strong>
+                  <small>
+                    @if (v.phase === "live") {
+                      → {{ fmt(side.totals.mean) }} est
+                    } @else {
+                      proj {{ fmt(side.totals.projected) }}
+                    }
+                  </small>
+                }
+              </span>
+            </span>
+          </div>
+        }
+      </div>
+
+      <div
+        class="win-bar"
+        role="meter"
+        aria-label="Win probability"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="pct(v.winProbability)"
+      >
+        <span class="win-bar-mine" [style.width.%]="v.winProbability * 100"></span>
+      </div>
+      <div class="win-bar-labels">
+        <span>{{ pct(v.winProbability) }}% win</span>
+        <span>{{ 100 - pct(v.winProbability) }}%</span>
+      </div>
+
+      @if (!v.hasProjections) {
+        <p class="matchup-note">
+          <ng-icon name="lucideTriangleAlert" />
+          Projections unavailable — projected points count as 0.
+        </p>
+      }
+
+      @if (optimizerGain() > 0) {
+        <button type="button" class="optimizer-hint" (click)="scrollToStartSit()">
+          <ng-icon name="lucideArrowUpDown" />
+          Your optimal lineup projects {{ signed(optimizerGain()) }} pts more — see Start/Sit
+        </button>
+      }
+
+      @if (v.edges.length > 0) {
+        <dl class="detail-chips edge-chips" aria-label="Position-group edge">
+          @for (e of v.edges; track e.group) {
+            <div [class.edge-mine]="e.edge === 'mine'" [class.edge-theirs]="e.edge === 'theirs'">
+              <dt>{{ e.group }}</dt>
+              <dd>{{ e.edge === "even" ? "even" : signed(e.diff) }}</dd>
+            </div>
+          }
+        </dl>
+      }
+
+      <div class="h2h-table" role="table" aria-label="Head-to-head by lineup slot">
+        <div class="h2h-row h2h-head" role="row">
+          <span role="columnheader">{{ v.mine.name }}</span>
+          <span role="columnheader" class="h2h-slot">Slot</span>
+          <span role="columnheader" class="h2h-right">{{ v.theirs.name }}</span>
+        </div>
+        @for (row of v.rows; track $index) {
+          <div class="h2h-row" role="row">
+            <ng-container
+              [ngTemplateOutlet]="playerCell"
+              [ngTemplateOutletContext]="{ p: row.mine, edge: row.edge === 'mine', right: false }"
+            />
+            <span class="h2h-slot slot-label" role="cell">{{ slotLabel(row.slot) }}</span>
+            <ng-container
+              [ngTemplateOutlet]="playerCell"
+              [ngTemplateOutletContext]="{
+                p: row.theirs,
+                edge: row.edge === 'theirs',
+                right: true,
+              }"
+            />
+          </div>
+        }
+      </div>
+
+      <p class="matchup-note">
+        Sleeper projections; win % = normal approximation of both lineups' totals.
+        @if (v.phase === "live") {
+          Live: players with 0 pts are assumed not to have played yet.
+        }
+      </p>
+    </div>
+  }
+</section>
+
+<ng-template #playerCell let-p="p" let-edge="edge" let-right="right">
+  <span class="h2h-player" role="cell" [class.h2h-right]="right" [class.h2h-edge]="edge">
+    @if (p) {
+      <span class="h2h-name">
+        {{ p.fullName }}
+        @if (flagLabel(p); as flag) {
+          <span class="mini-flag">{{ flag }}</span>
+        }
+      </span>
+      <span class="h2h-pts">
+        <strong>{{ mainPoints(p, view()?.phase ?? "pre") }}</strong>
+        @if (view()?.phase !== "pre") {
+          <small>proj {{ fmt(p.projected) }}</small>
+        }
+      </span>
+    } @else {
+      <span class="h2h-empty">Empty</span>
+    }
+  </span>
+</ng-template>
