@@ -19,6 +19,7 @@ export const NAV_LINKS: NavLink[] = [
   { path: "/trades", label: "Trades", icon: "trade", group: "tools" },
   { path: "/mock-draft", label: "Mock", icon: "mock", group: "tools" },
   { path: "/waivers", label: "Waivers", icon: "waivers", group: "tools" },
+  { path: "/rankings", label: "Rankings", icon: "rankings", group: "tools" },
 ];
 
 export const MAIN_NAV_LINKS: NavLink[] = NAV_LINKS.filter((l) => l.group === "main");

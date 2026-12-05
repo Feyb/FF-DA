@@ -77,6 +77,15 @@ import {
   withoutPlayers,
 } from "./utils/roster-strength.util";
 import { BoardTierInfo, computeBoardTiers } from "./board-tier.util";
+import { MyRankingsRepository } from "../my-rankings/my-rankings.repository";
+import {
+  AVOID_WCS_FACTOR,
+  avoidLast,
+  blendMyRankBaseValues,
+  boardTiersFromMyTiers,
+  buildMyRankingContext,
+  MyRankingContext,
+} from "../my-rankings/my-rankings.util";
 
 export type DraftPositionFilter = "QB" | "RB" | "WR" | "TE";
 export type DraftSourceMode = "league" | "direct";
@@ -281,7 +290,25 @@ export const DraftStore = signalStore(
       cfbd = inject(CfbdService),
       mcService = inject(DraftMcService),
       sleeperService = inject(SleeperService),
+      myRankingsRepo = inject(MyRankingsRepository),
     ) => {
+      /**
+       * The user's own ranking board for the current mode × format when "Use my
+       * rankings" is on (REQ-MR-11). null = off or no board: the pipeline is untouched.
+       */
+      const myRanking = computed((): MyRankingContext | null => {
+        const settings = myRankingsRepo.draftSettings();
+        if (!settings.useInDraft) return null;
+        myRankingsRepo.revision();
+        const superflex = (appStore.selectedLeague()?.roster_positions ?? []).includes(
+          "SUPER_FLEX",
+        );
+        const board = myRankingsRepo.loadBoard({ mode: store.draftMode(), superflex });
+        return board && board.entries.length > 0
+          ? buildMyRankingContext(board, settings.weightPct)
+          : null;
+      });
+
       // Nflverse data signals — load once, shareReplay(1) inside the service.
       const playerStatsMap = toSignal(nflverse.playerStats$, {
         initialValue: new Map(),
@@ -325,7 +352,9 @@ export const DraftStore = signalStore(
           for (const [pid, c] of consensus) {
             out.set(pid, { baseValue: c.baseValue, divergence: c.divergence });
           }
-          return out;
+          // My Rank as an extra consensus source (REQ-MR-12).
+          const my = myRanking();
+          return my ? blendMyRankBaseValues(out, my) : out;
         },
       );
 
@@ -554,24 +583,28 @@ export const DraftStore = signalStore(
         const runMap = runHeatByPlayer();
         const ctxMap = contextModByPlayer();
         const vnpMap = vnpByPlayer();
+        const avoidIds = myRanking()?.avoidIds;
         const out = new Map<string, number>();
         for (const row of store.rows()) {
           const bv = baseMap.get(row.playerId)?.baseValue;
           if (bv === null || bv === undefined) continue;
+          // "Avoid" players are de-prioritised (REQ-MR-14).
+          const avoidFactor = avoidIds?.has(row.playerId) ? AVOID_WCS_FACTOR : 1;
           out.set(
             row.playerId,
-            combineWcs(
-              {
-                baseValue: bv,
-                cliffRaw: cliffMap.get(row.playerId)?.cliff ?? 0,
-                pAvail: pAvailMap.get(row.playerId),
-                runHeat: runMap.get(row.playerId) ?? 0,
-                vnp: vnpMap.get(row.playerId) ?? 0,
-                needMult: needMap.get(row.playerId) ?? 1.0,
-                contextMod: ctxMap.get(row.playerId) ?? 1.0,
-              },
-              store.draftMode(),
-            ),
+            avoidFactor *
+              combineWcs(
+                {
+                  baseValue: bv,
+                  cliffRaw: cliffMap.get(row.playerId)?.cliff ?? 0,
+                  pAvail: pAvailMap.get(row.playerId),
+                  runHeat: runMap.get(row.playerId) ?? 0,
+                  vnp: vnpMap.get(row.playerId) ?? 0,
+                  needMult: needMap.get(row.playerId) ?? 1.0,
+                  contextMod: ctxMap.get(row.playerId) ?? 1.0,
+                },
+                store.draftMode(),
+              ),
           );
         }
         return out;
@@ -749,6 +782,7 @@ export const DraftStore = signalStore(
 
       return {
         smartNeeds,
+        myRanking,
         baseValueByPlayer,
         pAvailAtNextByPlayer,
         tierCliffByPlayer,
@@ -915,6 +949,19 @@ export const DraftStore = signalStore(
      */
     boardTierByPlayer: computed((): Map<string, BoardTierInfo> => {
       const src = store.sortSource();
+      // My tiers replace the computed board tiers for every sort (REQ-MR-13).
+      const my = store.myRanking();
+      if (my) {
+        const selected = new Set(store.selectedPositions());
+        const picked = store.pickedPlayerIds();
+        const pool = store
+          .enrichedRows()
+          .filter((row) => selected.has(row.position))
+          .filter((row) => !store.rookiesOnly() || row.rookie)
+          .filter((row) => !picked.has(row.playerId))
+          .sort((a, b) => sortBySortSource(a, b, src));
+        return boardTiersFromMyTiers(pool, my.tierById);
+      }
       if (
         src === "adpDelta" ||
         src === "valueGap" ||
@@ -1027,6 +1074,7 @@ export const DraftStore = signalStore(
         }
       }
       const top3Tiers = new Set(tierOrder.slice(0, 3));
+      const avoidIds = store.myRanking()?.avoidIds;
 
       // Filter to top 3 tiers and cap at 3 players per tier
       const tierPlayerCounts = new Map<number, number>();
@@ -1039,7 +1087,9 @@ export const DraftStore = signalStore(
         return true;
       });
 
-      return filtered.map<DraftRecommendation>((row) => {
+      // "Avoid" players go last (REQ-MR-14).
+      const ordered = avoidIds ? avoidLast(filtered, (r) => avoidIds.has(r.playerId)) : filtered;
+      return ordered.map<DraftRecommendation>((row) => {
         const adpRef = row.averageRank;
         const availabilityRisk: "safe" | "at-risk" | "gone" =
           adpRef !== null && adpRef <= atRiskThreshold ? "at-risk" : "safe";

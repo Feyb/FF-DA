@@ -26,6 +26,9 @@
           @if (isRookie() && !isDrafted()) {
             <span class="rookie-badge" title="Current-year rookie">R</span>
           }
+          @if (avoided() && !isDrafted()) {
+            <span class="avoid-badge" title="On your avoid list (My Rankings)">Avoid</span>
+          }
           @if (!isDrafted() && injuryBadgeLabel()) {
             <span
               class="injury-badge"
@@ -181,6 +184,9 @@
             {{ player().fullName }}
             @if (isRookie() && !isDrafted()) {
               <span class="rookie-badge" title="Current-year rookie">R</span>
+            }
+            @if (avoided() && !isDrafted()) {
+              <span class="avoid-badge" title="On your avoid list (My Rankings)">Avoid</span>
             }
             @if (!isDrafted() && injuryBadgeLabel()) {
               <span

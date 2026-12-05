@@ -263,3 +263,22 @@ pool, N = (round − 1) × teams + ceil(teams / 2) (`midRoundPickNumber`, `pickV
 **Keeper surplus**
 Player BaseValue − Pick value of his Keeper cost. The best N with surplus > 0 are the
 **recommended keepers** (`selectBestKeepers`).
+
+## My Rankings terms
+
+**Ranking board**
+The user's own ordered player list for one draft mode × format (e.g. `startup-sf`),
+with tier breaks, notes and avoid flags (`MyRankingBoard`, `features/my-rankings/`).
+Stored per board in localStorage; exported/imported as JSON.
+
+**Tier break**
+A divider that starts a new tier at a board position (`tierBreaks` = entry indices).
+Tiers are numbered automatically. Moving a player never changes another player's tier.
+
+**My Rank**
+A player's 1-based position on the user's ranking board. On the Draft page (toggle on)
+it is blended into BaseValue with the **My Rank weight** (0–100 %).
+
+**Avoid flag**
+A per-player mark on a ranking board. On the Draft page it lowers WCS (× 0.85), moves
+the player behind others in recommendations and shows an "Avoid" badge.

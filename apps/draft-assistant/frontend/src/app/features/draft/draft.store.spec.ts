@@ -6,6 +6,12 @@ import { unprotected } from "@ngrx/signals/testing";
 import { DraftPlayerRow, SleeperDraftPick } from "../../core/models";
 import { DraftStore } from "./draft.store";
 import { generateExplanation } from "./score-explanation.util";
+import {
+  MY_RANKINGS_BOARD_KEY_PREFIX,
+  MY_RANKINGS_DRAFT_SETTINGS_KEY,
+  MyRankingsRepository,
+} from "../my-rankings/my-rankings.repository";
+import { createBoard, MyRankingBoard } from "../my-rankings/my-rankings.util";
 
 function makeRow(overrides: Partial<DraftPlayerRow> & { playerId: string }): DraftPlayerRow {
   return {
@@ -207,5 +213,97 @@ describe("DraftStore wcsExplanationByPlayer (wcsSignalsByPlayer refactor regress
     for (const [playerId, explanation] of explanations) {
       expect(generateExplanation(signals.get(playerId)!)).toBe(explanation);
     }
+  });
+});
+
+describe("DraftStore My Rankings integration (REQ-MR-11 to REQ-MR-15)", () => {
+  const settingsKey = MY_RANKINGS_DRAFT_SETTINGS_KEY;
+  const boardKey = `${MY_RANKINGS_BOARD_KEY_PREFIX}startup-1qb`;
+
+  /** Snapshot of everything the toggle may touch. */
+  function snapshot(store: InstanceType<typeof DraftStore>) {
+    return {
+      base: [...store.baseValueByPlayer().entries()],
+      wcs: [...store.weightedCompositeByPlayer().entries()],
+      tiers: [...store.boardTierByPlayer().entries()],
+      recs: store.recommendations().map((r) => r.playerId),
+    };
+  }
+
+  function createStore(): InstanceType<typeof DraftStore> {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), DraftStore],
+    });
+    const store = TestBed.inject(DraftStore);
+    patchState(unprotected(store), { rows: buildFixtureRows(), picks: FIXTURE_PICKS });
+    return store;
+  }
+
+  /** My board: fixture consensus order reversed, two tiers, the top consensus player avoided. */
+  function myBoard(): MyRankingBoard {
+    const rows = buildFixtureRows().reverse();
+    const board = createBoard({ mode: "startup", superflex: false }, rows);
+    return {
+      ...board,
+      tierBreaks: [10],
+      entries: board.entries.map((e) => (e.playerId === "1001" ? { ...e, avoid: true } : e)),
+    };
+  }
+
+  beforeEach(() => {
+    localStorage.removeItem(settingsKey);
+    localStorage.removeItem(boardKey);
+  });
+  afterEach(() => {
+    localStorage.removeItem(settingsKey);
+    localStorage.removeItem(boardKey);
+  });
+
+  it("is identical to the baseline while the toggle is off, even with a saved board", () => {
+    const baseline = snapshot(createStore());
+    TestBed.resetTestingModule();
+
+    const store = createStore();
+    TestBed.inject(MyRankingsRepository).saveBoard(myBoard());
+    expect(store.myRanking()).toBeNull();
+    expect(snapshot(store)).toEqual(baseline);
+  });
+
+  it("is identical to the baseline when the toggle is on but no board exists", () => {
+    const baseline = snapshot(createStore());
+    TestBed.resetTestingModule();
+
+    const store = createStore();
+    TestBed.inject(MyRankingsRepository).setDraftSettings({ useInDraft: true });
+    expect(store.myRanking()).toBeNull();
+    expect(snapshot(store)).toEqual(baseline);
+  });
+
+  it("blends My Rank, uses my tiers and de-prioritises avoid players when on", () => {
+    const store = createStore();
+    const baseline = snapshot(store);
+    const repo = TestBed.inject(MyRankingsRepository);
+    repo.saveBoard(myBoard());
+    repo.setDraftSettings({ useInDraft: true, weightPct: 100 });
+
+    expect(store.myRanking()).not.toBeNull();
+    const base = store.baseValueByPlayer();
+    // 100 % My Rank: my #1 (1040) is now the best player.
+    expect(base.get("1040")!.baseValue).toBeCloseTo(100, 6);
+    expect(base.get("1040")!.baseValue!).toBeGreaterThan(base.get("1001")!.baseValue!);
+
+    const baseWcs = new Map(baseline.wcs);
+    const wcs = store.weightedCompositeByPlayer();
+    expect(wcs.get("1001")!).toBeLessThan(baseWcs.get("1001")!);
+
+    // Board tiers follow my tiers (2 tiers on my board → at most 2 board tiers).
+    const baselineTierCount = new Set(baseline.tiers.map(([, t]) => t.tier)).size;
+    const tierNumbers = [...store.boardTierByPlayer().values()].map((t) => t.tier);
+    expect(baselineTierCount).toBeGreaterThan(2);
+    expect(Math.max(...tierNumbers)).toBeLessThanOrEqual(2);
+
+    // Weight 0 % → BaseValue back to consensus (avoid still applies to WCS).
+    repo.setDraftSettings({ weightPct: 0 });
+    expect([...store.baseValueByPlayer().entries()]).toEqual(baseline.base);
   });
 });

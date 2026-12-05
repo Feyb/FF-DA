@@ -8,7 +8,8 @@ export type NavIconName =
   | "mock"
   | "trade"
   | "waivers"
-  | "news";
+  | "news"
+  | "rankings";
 
 @Component({
   selector: "app-nav-icon",

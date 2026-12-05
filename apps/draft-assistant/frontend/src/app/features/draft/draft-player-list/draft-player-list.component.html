@@ -88,6 +88,7 @@
           [wcsScore]="player.weightedCompositeScore"
           [positionRank]="rowPositionalRank(player)"
           [isRookie]="player.rookie"
+          [avoided]="isAvoided(player.playerId)"
           [injuryStatus]="player.injuryStatus"
           [trendingAdds]="player.fantasyCalcTrend30Day"
           [effGrade]="effGradeForPlayer(player)"

@@ -79,6 +79,8 @@ export class PlayerCardComponent {
   readonly posTierLast = input<boolean>(false);
   /** True when the player is a current-year rookie. */
   readonly isRookie = input<boolean>(false);
+  /** True when the player is on the user's avoid list (My Rankings, REQ-MR-14). */
+  readonly avoided = input<boolean>(false);
   /** Injury designation string (e.g. "Out", "Questionable", "IR"). */
   readonly injuryStatus = input<string | null>(null);
   /** FantasyCalc 30-day value trend; positive = trending up. */

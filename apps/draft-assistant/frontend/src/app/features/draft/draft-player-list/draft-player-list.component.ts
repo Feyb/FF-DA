@@ -165,6 +165,11 @@ export class DraftPlayerListComponent {
     this.compareStore.toggle(toCompareSnapshot(row, { effScore }));
   }
 
+  /** On the user's avoid list while "Use my rankings" is on (REQ-MR-14). */
+  protected isAvoided(playerId: string): boolean {
+    return this.store.myRanking()?.avoidIds.has(playerId) ?? false;
+  }
+
   protected toggleStar(playerId: string): void {
     this.store.toggleStar(playerId);
   }

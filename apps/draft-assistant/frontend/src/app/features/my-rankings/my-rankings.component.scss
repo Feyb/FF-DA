@@ -1,0 +1,137 @@
+@reference "../../../styles.css";
+
+.rankings-page {
+  @apply mx-auto flex max-w-4xl flex-col gap-3 px-3 py-4 sm:px-4 sm:py-6;
+}
+
+.board-bar,
+.toolbar,
+.filters,
+.actions {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.toolbar-spacer {
+  @apply flex-1;
+}
+
+.summary {
+  @apply text-sm font-medium text-muted-foreground;
+}
+
+.merge-hint {
+  @apply rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary;
+}
+
+.search {
+  @apply w-full sm:w-56;
+}
+
+.filter-hint {
+  @apply text-xs text-muted-foreground;
+}
+
+.import-error {
+  @apply rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive;
+}
+
+.empty-board {
+  @apply flex flex-col gap-2 rounded-xl border border-border bg-card p-4;
+}
+
+.empty-title {
+  @apply font-semibold;
+}
+
+.empty-copy {
+  @apply text-sm text-muted-foreground;
+}
+
+.rank-list {
+  @apply m-0 flex list-none flex-col p-0;
+}
+
+.rank-item {
+  @apply flex flex-col;
+}
+
+.tier-header {
+  @apply mt-2 flex items-center justify-between rounded-md border-0! px-2 py-0.5 text-xs font-bold tracking-wide uppercase;
+}
+
+.tier-remove {
+  @apply inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-black/10 hover:text-foreground;
+}
+
+.rank-row {
+  @apply flex min-h-11 flex-wrap items-center gap-2 border-b border-border bg-background px-1 py-1;
+}
+
+.rank-row--avoid .player-name {
+  @apply text-muted-foreground line-through decoration-destructive/60;
+}
+
+.drag-handle {
+  @apply flex cursor-grab touch-none items-center px-1 text-muted-foreground;
+}
+
+.rank-num {
+  @apply w-8 shrink-0 text-right text-sm font-semibold tabular-nums;
+}
+
+.pos-badge {
+  @apply w-8 shrink-0 rounded border text-center text-[0.6875rem] font-bold;
+}
+
+.player-name {
+  @apply flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm font-medium;
+}
+
+.team {
+  @apply text-xs font-normal text-muted-foreground;
+}
+
+.avoid-badge {
+  @apply rounded-full bg-destructive/10 px-1.5 text-[0.6875rem] font-semibold text-destructive no-underline;
+}
+
+.note-text {
+  @apply basis-full truncate text-xs font-normal text-muted-foreground italic;
+}
+
+.row-actions {
+  @apply ml-auto flex shrink-0 items-center gap-0.5;
+
+  .is-on {
+    @apply text-primary;
+  }
+
+  .is-avoid {
+    @apply text-destructive;
+  }
+}
+
+.rank-input {
+  @apply h-7 w-12 rounded-md border border-input bg-transparent px-1 text-center text-xs;
+}
+
+.note-editor {
+  @apply flex items-center gap-2 border-b border-border px-2 py-2;
+}
+
+.note-input {
+  @apply h-8 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50;
+}
+
+.drag-preview {
+  @apply rounded-md border border-border bg-background px-3 py-2 text-sm font-medium shadow-lg;
+}
+
+.cdk-drag-placeholder {
+  @apply opacity-40;
+}
+
+.cdk-drag-animating,
+.rank-list.cdk-drop-list-dragging .rank-item:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}

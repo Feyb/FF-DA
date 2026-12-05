@@ -1,0 +1,307 @@
+<section class="rankings-page">
+  <app-page-header
+    title="My Rankings"
+    subtitle="Your own cheat sheet and tiers per draft mode and format."
+  />
+
+  <section class="board-bar" aria-label="Ranking board">
+    <app-segmented-control
+      ariaLabel="Draft mode"
+      [options]="modeOptions"
+      [value]="store.mode()"
+      (valueChange)="setMode($event)"
+    />
+    <app-segmented-control
+      ariaLabel="Format"
+      [options]="formatOptions"
+      [value]="store.superflex()"
+      (valueChange)="setFormat($event)"
+    />
+    <z-switch
+      [zChecked]="repo.draftSettings().useInDraft"
+      (zCheckedChange)="repo.setDraftSettings({ useInDraft: $event })"
+    >
+      Use on Draft page
+    </z-switch>
+  </section>
+
+  @if (store.loading()) {
+    <app-loading-state message="Loading consensus rankings…" />
+  }
+  @if (store.error()) {
+    <app-error-state [message]="store.error()" (retry)="store.retry()" />
+  }
+  @if (importError(); as err) {
+    <p class="import-error" role="alert">{{ err }}</p>
+  }
+
+  @if (!store.board()) {
+    @if (!store.loading()) {
+      <section class="empty-board">
+        <p class="empty-title">No {{ boardLabel() }} board yet</p>
+        <p class="empty-copy">
+          Start from the consensus ranking the Draft page uses, then drag players, add tier breaks,
+          notes and avoid flags.
+        </p>
+        <div class="actions">
+          <button
+            z-button
+            type="button"
+            [zDisabled]="store.consensusRows().length === 0"
+            (click)="startFromConsensus()"
+          >
+            <ng-icon name="lucideListOrdered" data-icon="inline-start" />
+            Start from consensus
+          </button>
+          <button z-button zType="outline" type="button" (click)="fileInput.click()">
+            <ng-icon name="lucideUpload" data-icon="inline-start" />
+            Import JSON
+          </button>
+        </div>
+      </section>
+    }
+  } @else {
+    <section class="toolbar" aria-label="Board actions">
+      <span class="summary">
+        {{ store.board()!.entries.length }} players · {{ store.tierCount() }} tiers
+        @if (store.avoidCount() > 0) {
+          · {{ store.avoidCount() }} avoid
+        }
+      </span>
+      @if (store.lastMergeCount() > 0) {
+        <span class="merge-hint">{{ store.lastMergeCount() }} new players merged in</span>
+      }
+      <span class="toolbar-spacer"></span>
+      <button z-button zType="outline" zSize="sm" type="button" (click)="confirmReset()">
+        <ng-icon name="lucideRotateCcw" data-icon="inline-start" />
+        Reset to consensus
+      </button>
+      <button z-button zType="outline" zSize="sm" type="button" (click)="exportBoard()">
+        <ng-icon name="lucideDownload" data-icon="inline-start" />
+        Export
+      </button>
+      <button z-button zType="outline" zSize="sm" type="button" (click)="fileInput.click()">
+        <ng-icon name="lucideUpload" data-icon="inline-start" />
+        Import
+      </button>
+    </section>
+
+    <section class="filters" aria-label="Filters">
+      <div class="chip-group" role="group" aria-label="Positions">
+        @for (pos of positions; track pos) {
+          <button
+            type="button"
+            class="chip-toggle chip-toggle--{{ pos.toLowerCase() }}"
+            [class.chip-toggle--on]="store.positions().includes(pos)"
+            [attr.aria-pressed]="store.positions().includes(pos)"
+            (click)="store.togglePosition(pos)"
+          >
+            {{ pos }}
+          </button>
+        }
+      </div>
+      @if (store.positions().length < positions.length) {
+        <button z-button zType="ghost" zSize="sm" type="button" (click)="store.showAllPositions()">
+          All
+        </button>
+      }
+      <z-input-group class="search">
+        <input
+          z-input
+          [ngModel]="store.search()"
+          (ngModelChange)="store.setSearch($event)"
+          placeholder="Search players…"
+          aria-label="Search players"
+        />
+        <z-input-group-addon>
+          <ng-icon name="lucideSearch" />
+        </z-input-group-addon>
+      </z-input-group>
+      @if (store.isFiltered()) {
+        <span class="filter-hint">Filtered view: moves are relative to the visible players.</span>
+      }
+    </section>
+
+    @if (store.viewRows().length === 0) {
+      <p class="empty-copy">No players match the current filters.</p>
+    } @else {
+      <ol
+        class="rank-list"
+        cdkDropList
+        [cdkDropListData]="store.viewRows()"
+        (cdkDropListDropped)="onDrop($event)"
+        aria-label="My ranking"
+      >
+        @for (
+          row of store.viewRows();
+          track row.entry.playerId;
+          let first = $first;
+          let last = $last
+        ) {
+          <li class="rank-item" cdkDrag [cdkDragData]="row" cdkDragLockAxis="y">
+            @if (row.tierStart) {
+              <div class="tier-header {{ tierClass(row) }}">
+                <span class="tier-label">Tier {{ row.tier }}</span>
+                @if (row.hasBreakAbove) {
+                  <button
+                    type="button"
+                    class="tier-remove"
+                    (click)="store.toggleTierBreak(row.index)"
+                    [attr.aria-label]="'Remove tier break above ' + row.entry.name"
+                    title="Remove this tier break (merge with the tier above)"
+                  >
+                    <ng-icon name="lucideX" />
+                  </button>
+                }
+              </div>
+            }
+            <div class="rank-row" [class.rank-row--avoid]="row.entry.avoid">
+              <span class="drag-handle" cdkDragHandle aria-hidden="true" title="Drag to reorder">
+                <ng-icon name="lucideGripVertical" />
+              </span>
+              <span class="rank-num">{{ row.rank }}</span>
+              <span class="pos-badge pos-{{ row.entry.position.toLowerCase() }}">{{
+                row.entry.position
+              }}</span>
+              <span class="player-name">
+                {{ row.entry.name }}
+                <span class="team">{{ row.entry.team ?? "FA" }}</span>
+                @if (row.entry.avoid) {
+                  <span class="avoid-badge">Avoid</span>
+                }
+                @if (row.entry.note && editingNoteId() !== row.entry.playerId) {
+                  <span class="note-text">{{ row.entry.note }}</span>
+                }
+              </span>
+              <span class="row-actions">
+                <button
+                  z-button
+                  zType="ghost"
+                  zSize="icon-sm"
+                  type="button"
+                  [zDisabled]="first"
+                  (click)="store.moveUp(row.entry.playerId)"
+                  [attr.aria-label]="'Move ' + row.entry.name + ' up'"
+                  title="Move up"
+                >
+                  <ng-icon name="lucideChevronUp" />
+                </button>
+                <button
+                  z-button
+                  zType="ghost"
+                  zSize="icon-sm"
+                  type="button"
+                  [zDisabled]="last"
+                  (click)="store.moveDown(row.entry.playerId)"
+                  [attr.aria-label]="'Move ' + row.entry.name + ' down'"
+                  title="Move down"
+                >
+                  <ng-icon name="lucideChevronDown" />
+                </button>
+                <input
+                  #rankInput
+                  class="rank-input"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  [attr.max]="store.board()!.entries.length"
+                  placeholder="#"
+                  [attr.aria-label]="'Move ' + row.entry.name + ' to rank'"
+                  title="Move to rank (Enter)"
+                  (keydown.enter)="onRankInput(row, rankInput)"
+                  (blur)="rankInput.value && onRankInput(row, rankInput)"
+                />
+                @if (row.index > 0 && !row.hasBreakAbove) {
+                  <button
+                    z-button
+                    zType="ghost"
+                    zSize="icon-sm"
+                    type="button"
+                    (click)="store.toggleTierBreak(row.index)"
+                    [attr.aria-label]="'Start a new tier at ' + row.entry.name"
+                    title="Start a new tier here"
+                  >
+                    <ng-icon name="lucideSeparatorHorizontal" />
+                  </button>
+                }
+                <button
+                  z-button
+                  zType="ghost"
+                  zSize="icon-sm"
+                  type="button"
+                  [class.is-on]="!!row.entry.note"
+                  (click)="toggleNote(row.entry.playerId)"
+                  [attr.aria-label]="'Note for ' + row.entry.name"
+                  title="Note"
+                >
+                  <ng-icon name="lucideStickyNote" />
+                </button>
+                <button
+                  z-button
+                  zType="ghost"
+                  zSize="icon-sm"
+                  type="button"
+                  [class.is-avoid]="row.entry.avoid"
+                  [attr.aria-pressed]="!!row.entry.avoid"
+                  (click)="store.toggleAvoid(row.entry.playerId)"
+                  [attr.aria-label]="'Avoid ' + row.entry.name"
+                  title="Avoid (de-prioritised on the Draft page)"
+                >
+                  <ng-icon name="lucideBan" />
+                </button>
+              </span>
+            </div>
+            @if (editingNoteId() === row.entry.playerId) {
+              <div class="note-editor">
+                <input
+                  #noteInput
+                  class="note-input"
+                  [value]="row.entry.note ?? ''"
+                  [attr.maxlength]="noteMax"
+                  placeholder="Note (e.g. target in round 3)"
+                  [attr.aria-label]="'Note for ' + row.entry.name"
+                  (keydown.enter)="saveNote(row.entry.playerId, noteInput.value)"
+                  (keydown.escape)="editingNoteId.set(null)"
+                />
+                <button
+                  z-button
+                  zSize="sm"
+                  type="button"
+                  (click)="saveNote(row.entry.playerId, noteInput.value)"
+                >
+                  Save
+                </button>
+              </div>
+            }
+            <div *cdkDragPreview class="drag-preview">
+              {{ row.rank }}. {{ row.entry.name }} ({{ row.entry.position }})
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  }
+
+  <input
+    #fileInput
+    type="file"
+    accept="application/json,.json"
+    class="hidden"
+    (change)="importFile(fileInput)"
+  />
+
+  <z-dialog [(zVisible)]="confirmOpen">
+    @if (pendingConfirm(); as confirm) {
+      <z-dialog-header>
+        <z-dialog-title>{{ confirm.title }}</z-dialog-title>
+        <z-dialog-description>{{ confirm.message }}</z-dialog-description>
+      </z-dialog-header>
+      <z-dialog-footer>
+        <button z-button zType="outline" type="button" z-dialog-close>Cancel</button>
+        <button z-button zType="destructive" type="button" (click)="runConfirm()">
+          {{ confirm.confirmLabel }}
+        </button>
+      </z-dialog-footer>
+    }
+  </z-dialog>
+</section>

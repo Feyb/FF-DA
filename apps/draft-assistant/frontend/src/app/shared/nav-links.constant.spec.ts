@@ -12,7 +12,12 @@ describe("nav-links.constant", () => {
   });
 
   it("puts every other route into the Tools group", () => {
-    expect(TOOLS_NAV_LINKS.map((l) => l.path)).toEqual(["/trades", "/mock-draft", "/waivers"]);
+    expect(TOOLS_NAV_LINKS.map((l) => l.path)).toEqual([
+      "/trades",
+      "/mock-draft",
+      "/waivers",
+      "/rankings",
+    ]);
     expect(MAIN_NAV_LINKS.length + TOOLS_NAV_LINKS.length).toBe(NAV_LINKS.length);
   });
 

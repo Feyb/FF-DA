@@ -36,6 +36,7 @@ import {
 } from "../draft.store";
 import { TierSource } from "../../../core/models";
 import { StorageService } from "../../../core/services/storage.service";
+import { MyRankingsDraftToggleComponent } from "../../my-rankings/my-rankings-draft-toggle.component";
 
 interface DraftOptionView {
   draft: SleeperDraft;
@@ -66,6 +67,7 @@ interface SavedDirectUrlView {
     ZardDropdownImports,
     ZardInputComponent,
     ZardNativeSelectDirective,
+    MyRankingsDraftToggleComponent,
   ],
 })
 export class DraftControlsCardComponent implements OnInit {

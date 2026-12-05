@@ -35,6 +35,11 @@ export const routes: Routes = [
     loadComponent: () => import("./features/news/news.component").then((m) => m.NewsComponent),
   },
   {
+    path: "rankings",
+    loadComponent: () =>
+      import("./features/my-rankings/my-rankings.component").then((m) => m.MyRankingsComponent),
+  },
+  {
     path: "waivers",
     loadComponent: () =>
       import("./features/waivers/waivers.component").then((m) => m.WaiversComponent),
