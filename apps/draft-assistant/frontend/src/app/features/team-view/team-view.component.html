@@ -35,6 +35,14 @@
             }
           </select>
         </label>
+        @if (isKeeperLeague()) {
+          <app-segmented-control
+            ariaLabel="Team view section"
+            [options]="tabOptions"
+            [value]="tab()"
+            (valueChange)="tab.set($event)"
+          />
+        }
         @if (store.ratingWarning()) {
           <span class="warning-chip"
             ><ng-icon name="lucideTriangleAlert" />{{ store.ratingWarning() }}</span
@@ -43,7 +51,14 @@
       </div>
     }
 
-    @if (store.rating()) {
+    @if (showKeepers()) {
+      <!-- REQ-KP-01: lazy chunk, only loaded when the Keepers tab is opened -->
+      @defer {
+        <app-team-view-keepers [selectedRosterId]="store.selectedRosterId()" />
+      } @placeholder {
+        <app-loading-state message="Loading keepers…" />
+      }
+    } @else if (store.rating()) {
       <app-team-view-summary
         [standings]="store.leagueStandings()"
         [selectedRosterId]="store.selectedRosterId()"

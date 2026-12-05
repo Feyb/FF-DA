@@ -16,6 +16,8 @@ export interface League {
   scoring_settings: Record<string, unknown>;
   roster_positions: string[];
   avatar: string | null;
+  /** Last season's league (Sleeper renews a league into a new id each season). */
+  previous_league_id?: string | null;
 }
 
 export interface Roster {

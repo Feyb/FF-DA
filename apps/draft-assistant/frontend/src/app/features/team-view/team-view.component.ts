@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { NgIcon } from "@ng-icons/core";
 import { ZardNativeSelectDirective } from "@/shared/components/native-select";
 import { TeamViewPlayer } from "../../core/models";
@@ -15,6 +15,14 @@ import {
 import { TeamViewStandingsPanelComponent } from "./team-view-standings-panel/team-view-standings-panel.component";
 import { TeamViewSummaryComponent } from "./team-view-summary/team-view-summary.component";
 import { TeamViewStartSitComponent } from "./team-view-start-sit/team-view-start-sit.component";
+import { TeamViewKeepersComponent } from "./team-view-keepers/team-view-keepers.component";
+import { isKeeperLeague } from "./team-view-keepers/keeper-value.util";
+import {
+  SegmentedControlComponent,
+  SegmentedOption,
+} from "../../shared/components/segmented-control";
+
+type TeamViewTab = "roster" | "keepers";
 
 const POSITION_ORDER: Record<string, number> = { QB: 0, RB: 1, WR: 2, TE: 3 };
 
@@ -40,6 +48,8 @@ const toPositionRows = (players: TeamViewPlayer[]): RosterTableRow[] =>
     TeamViewStandingsPanelComponent,
     TeamViewSummaryComponent,
     TeamViewStartSitComponent,
+    TeamViewKeepersComponent,
+    SegmentedControlComponent,
   ],
 })
 export class TeamViewComponent {
@@ -62,6 +72,19 @@ export class TeamViewComponent {
     const s = this.store.sections();
     return [...s.starters, ...s.bench, ...s.taxi, ...s.ir];
   });
+
+  // ── Keepers tab (REQ-KP-01): keeper leagues only ──────────────────────
+  protected readonly isKeeperLeague = computed(() =>
+    isKeeperLeague(this.appStore.selectedLeague()?.settings),
+  );
+  protected readonly tab = signal<TeamViewTab>("roster");
+  protected readonly tabOptions: SegmentedOption<TeamViewTab>[] = [
+    { value: "roster", label: "Roster" },
+    { value: "keepers", label: "Keepers" },
+  ];
+  protected readonly showKeepers = computed(
+    () => this.isKeeperLeague() && this.tab() === "keepers",
+  );
 
   protected readonly showMatchups = computed(() => this.store.matchupsByPlayerId().size > 0);
 

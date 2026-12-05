@@ -221,3 +221,23 @@ starter slot filled, or "open roster spot" when below capacity.
 **FAAB bid**
 Suggested blind bid = tier % of remaining FAAB budget (`waivers.util.ts`
 `FAAB_BID_TIERS`); only for leagues with `settings.waiver_type === 2`.
+
+## Keeper Value Calculator terms
+
+**Keeper cost**
+The draft round a kept player occupies (`resolveKeeperCost()` in
+`features/team-view/team-view-keepers/keeper-value.util.ts`): manual override, else the round
+he was drafted in the **Cost draft** minus "rounds earlier per year kept", else the
+"undrafted round" (default last round). See REQ-KP-04.
+
+**Cost draft**
+The completed Sleeper draft whose rounds set keeper costs: the league's own completed draft,
+else last season's via `previous_league_id`.
+
+**Pick value**
+Expected consensus BaseValue at a mid-round pick of a round: the N-th best value of the player
+pool, N = (round − 1) × teams + ceil(teams / 2) (`midRoundPickNumber`, `pickValueAt`).
+
+**Keeper surplus**
+Player BaseValue − Pick value of his Keeper cost. The best N with surplus > 0 are the
+**recommended keepers** (`selectBestKeepers`).

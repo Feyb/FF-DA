@@ -1,0 +1,186 @@
+<section class="dense-card keepers" aria-label="Keeper value calculator">
+  <header class="dense-card-head">
+    <h2>Keepers</h2>
+    <span class="dense-card-hint keepers-hint">
+      {{ store.valueMode() === "dynasty" ? "Dynasty" : "Redraft" }} values ·
+      @if (store.costDraftSeason(); as season) {
+        cost = {{ season }} draft round
+      } @else {
+        no completed draft found — all players cost the undrafted round
+      }
+    </span>
+    <app-segmented-control
+      ariaLabel="Keeper scope"
+      [options]="scopeOptions"
+      [value]="scope()"
+      (valueChange)="scope.set($event)"
+    />
+    <button
+      z-button
+      type="button"
+      zType="ghost"
+      zSize="sm"
+      [attr.aria-expanded]="showSettings()"
+      aria-label="Keeper rules"
+      title="Keeper rules"
+      (click)="showSettings.set(!showSettings())"
+    >
+      <ng-icon name="lucideSlidersHorizontal" />
+    </button>
+  </header>
+
+  @if (showSettings()) {
+    <div class="keeper-settings" aria-label="Keeper rules">
+      <label class="keeper-field">
+        <span>Keepers per team</span>
+        <input
+          z-input
+          type="number"
+          min="1"
+          max="20"
+          [value]="store.maxKeepers()"
+          (change)="onMaxKeepers($event)"
+        />
+        <small>League: {{ store.leagueMaxKeepers() }}</small>
+      </label>
+      <label class="keeper-field">
+        <span>Rounds earlier per year kept</span>
+        <input
+          z-input
+          type="number"
+          min="0"
+          max="10"
+          [value]="store.rules().roundsEarlier"
+          (change)="onRoundsEarlier($event)"
+        />
+      </label>
+      <label class="keeper-field">
+        <span>Undrafted round</span>
+        <input
+          z-input
+          type="number"
+          min="1"
+          [max]="store.totalRounds()"
+          [value]="store.rules().undraftedRound ?? store.totalRounds()"
+          (change)="onUndraftedRound($event)"
+        />
+        <small>Default: last round ({{ store.totalRounds() }})</small>
+      </label>
+      <button z-button type="button" zType="outline" zSize="sm" (click)="store.resetRules()">
+        <ng-icon name="lucideRotateCcw" data-icon="inline-start" />
+        Reset{{ overrideCount() > 0 ? " (" + overrideCount() + " overrides)" : "" }}
+      </button>
+    </div>
+  }
+
+  @if (store.loading()) {
+    <app-loading-state message="Loading keeper values…" />
+  } @else if (store.error()) {
+    <app-error-state [message]="store.error()" (retry)="store.retry()" />
+  } @else if (scope() === "mine") {
+    @if (myTeam(); as team) {
+      <dl class="detail-chips">
+        <div>
+          <dt>Keep</dt>
+          <dd>{{ team.recommended.length }} / {{ store.maxKeepers() }}</dd>
+        </div>
+        <div class="total-surplus">
+          <dt>Total surplus</dt>
+          <dd>+{{ team.totalSurplus | number: "1.0-1" }}</dd>
+        </div>
+        <div>
+          <dt>Pick value</dt>
+          <dd>mid-round, {{ store.teams() }} teams</dd>
+        </div>
+      </dl>
+      @if (team.rows.length === 0) {
+        <p class="keepers-note">No QB/RB/WR/TE on this roster.</p>
+      } @else {
+        <div class="keeper-table-wrap">
+          <table class="keeper-table">
+            <thead>
+              <tr>
+                <th scope="col">Player</th>
+                <th scope="col">Pos</th>
+                <th scope="col" class="num">Cost rd</th>
+                <th scope="col" class="num" title="Consensus value (0–100)">Value</th>
+                <th scope="col" class="num" title="Expected value at that pick">Pick value</th>
+                <th scope="col" class="num">Surplus</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of team.rows; track row.playerId) {
+                <tr [class.is-recommended]="row.recommended">
+                  <td>
+                    <span class="player-name">{{ row.fullName }}</span>
+                    <span class="player-team">{{ row.team ?? "FA" }}</span>
+                    @if (row.recommended) {
+                      <z-badge zType="default">Keep</z-badge>
+                    }
+                  </td>
+                  <td>{{ row.position }}</td>
+                  <td class="num cost-cell">
+                    <input
+                      z-input
+                      type="number"
+                      min="1"
+                      [max]="store.totalRounds()"
+                      class="cost-input"
+                      [attr.aria-label]="'Cost round for ' + row.fullName"
+                      [value]="row.cost.round"
+                      (change)="onOverride(row.playerId, $event)"
+                    />
+                    <small [class.is-override]="row.cost.source === 'override'">{{
+                      costLabel(row)
+                    }}</small>
+                  </td>
+                  <td class="num">{{ row.value | number: "1.0-1" }}</td>
+                  <td class="num" [title]="'Pick #' + row.pickNo">
+                    {{ row.pickValue | number: "1.0-1" }}
+                  </td>
+                  <td
+                    class="num surplus"
+                    [class.is-positive]="row.surplus > 0"
+                    [class.is-negative]="row.surplus < 0"
+                  >
+                    {{ row.surplus > 0 ? "+" : "" }}{{ row.surplus | number: "1.0-1" }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      <p class="keepers-note">Select a roster to see its keeper values.</p>
+    }
+  } @else {
+    <p class="keepers-note">
+      Each team's best {{ store.maxKeepers() }} keepers by surplus — these players likely leave the
+      draft pool.
+    </p>
+    <ul class="league-keepers">
+      @for (team of leagueTeams(); track team.rosterId) {
+        <li class="league-team" [class.is-mine]="team.rosterId === selectedRosterId()">
+          <div class="league-team-head">
+            <span class="league-team-name">{{ team.ownerName }}</span>
+            <span class="league-team-total">+{{ team.totalSurplus | number: "1.0-1" }}</span>
+          </div>
+          @if (team.recommended.length === 0) {
+            <p class="keepers-note">No keeper with positive surplus.</p>
+          } @else {
+            <ol class="league-team-list">
+              @for (row of team.recommended; track row.playerId) {
+                <li>
+                  <span class="player-name">{{ row.fullName }}</span>
+                  <span class="player-team">{{ row.position }} · R{{ row.cost.round }}</span>
+                  <span class="surplus is-positive">+{{ row.surplus | number: "1.0-1" }}</span>
+                </li>
+              }
+            </ol>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
