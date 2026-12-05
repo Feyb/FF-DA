@@ -135,6 +135,7 @@ export const AiAssistantStore = signalStore(
           userNextPick: draftStore.userNextPickNumber(),
           myRoster: draftStore.myRosterRows(),
           needs: draftStore.positionalNeeds(),
+          positionRanks: draftStore.smartNeeds().active ? draftStore.smartNeeds().needs : undefined,
           recommendedIds: rankAiCandidates({
             recommendedIds: draftStore.recommendations().map((r) => r.playerId),
             rows,

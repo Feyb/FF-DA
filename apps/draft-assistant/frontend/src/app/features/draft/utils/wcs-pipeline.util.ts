@@ -6,6 +6,7 @@
  * DraftStore composes these inside its signal computeds; behaviour is identical.
  */
 import type { DraftPlayerRow } from "../../../core/models";
+import { PositionNeed, smartNeedTerm } from "./roster-strength.util";
 import type { ConsensusInput } from "../../../core/services/consensus-aggregator.service";
 import type { CfbdMetrics } from "../../../core/adapters/cfbd/cfbd.service";
 import { normalizeCfbdName } from "../../../core/adapters/cfbd/cfbd.service";
@@ -143,6 +144,7 @@ export function computeNeedMultipliers(
   filledByPos: Record<string, number>,
   qbByTeam: Map<string, string>,
   byeWeekCounts: Map<number, number>,
+  smartNeeds: ReadonlyMap<string, PositionNeed> | null = null,
 ): Map<string, number> {
   const { alpha, beta, gamma, delta } = NEED_WEIGHTS[mode];
   const { needMin, needMax } = WCS_LIMITS[mode];
@@ -150,22 +152,27 @@ export function computeNeedMultipliers(
   for (const row of rows) {
     const pos = row.position;
     const configured = configuredByPos[pos] ?? 0;
-    if (configured === 0) {
+    if (!smartNeeds && configured === 0) {
       out.set(row.playerId, 1.0);
       continue;
     }
-    const filled = filledByPos[pos] ?? 0;
-    // UnfilledStarterGap: how far below the required starters we are.
-    const unfilledGap = Math.max(0, configured - filled) / configured;
-    // StackedPenalty: how far above (configured + 1 bench) we are.
-    const stackedPenalty = Math.max(0, filled - (configured + 1)) / configured;
+    // Need term — smart mode: league-relative position strength (REQ-SN2-05);
+    // slot mode: UnfilledStarterGap minus StackedPenalty (above configured + 1 bench).
+    let needTerm: number;
+    if (smartNeeds) {
+      needTerm = smartNeedTerm(smartNeeds.get(pos), alpha, beta);
+    } else {
+      const filled = filledByPos[pos] ?? 0;
+      const unfilledGap = Math.max(0, configured - filled) / configured;
+      const stackedPenalty = Math.max(0, filled - (configured + 1)) / configured;
+      needTerm = alpha * unfilledGap - beta * stackedPenalty;
+    }
     // "Pass-catcher" includes RB: QB-RB stacks are a real dynasty strategy.
     const stackSynergy =
       gamma > 0 && row.position !== "QB" && row.team && qbByTeam.has(row.team) ? 1 : 0;
     const byeCluster =
       delta > 0 && row.byeWeek != null && (byeWeekCounts.get(row.byeWeek) ?? 0) >= 3 ? 1 : 0;
-    const raw =
-      1 + alpha * unfilledGap - beta * stackedPenalty + gamma * stackSynergy - delta * byeCluster;
+    const raw = 1 + needTerm + gamma * stackSynergy - delta * byeCluster;
     out.set(row.playerId, Math.max(needMin, Math.min(needMax, raw)));
   }
   return out;
@@ -245,4 +252,47 @@ export function buildContextModInputs(
     schemeFit: schemeMap.get(row.playerId) ?? null,
     rookieScore: rookieMap.get(row.playerId) ?? null,
   }));
+}
+
+/** Per-position starter-slot fill entry (REQ-PN-01 to REQ-PN-08). */
+export interface StarterSlotNeed {
+  position: string;
+  configured: number;
+  filled: number;
+  remaining: number;
+}
+
+/**
+ * Starter slots filled vs configured, with FLEX / SUPER_FLEX filled by the
+ * surplus of eligible positions. K/DEF and other slots are listed as configured.
+ */
+export function computeStarterSlotNeeds(
+  configuredByPos: Record<string, number>,
+  filledByPos: Record<string, number>,
+): StarterSlotNeed[] {
+  const positionOrder = ["QB", "RB", "WR", "TE", "FLEX", "SUPER_FLEX", "K", "DEF"];
+  const surplus = (pos: string): number =>
+    Math.max(0, (filledByPos[pos] ?? 0) - (configuredByPos[pos] ?? 0));
+  const flexEligibleSurplus = surplus("RB") + surplus("WR") + surplus("TE");
+  const flexFilled = Math.min(configuredByPos["FLEX"] ?? 0, flexEligibleSurplus);
+  const superFlexEligibleSurplus = surplus("QB") + Math.max(0, flexEligibleSurplus - flexFilled);
+  const superFlexFilled = Math.min(configuredByPos["SUPER_FLEX"] ?? 0, superFlexEligibleSurplus);
+  const effectiveFilledByPos: Record<string, number> = {
+    ...filledByPos,
+    FLEX: flexFilled,
+    SUPER_FLEX: superFlexFilled,
+  };
+  return positionOrder
+    .filter((pos) => (configuredByPos[pos] ?? 0) > 0)
+    .map((pos) => {
+      const configured = configuredByPos[pos] ?? 0;
+      const filled = Math.min(effectiveFilledByPos[pos] ?? 0, configured);
+      return { position: pos, configured, filled, remaining: configured - filled };
+    });
+}
+
+/** True when every QB/RB/WR/TE/FLEX/SUPER_FLEX starter slot is filled. */
+export function offensiveStartersFilled(needs: readonly StarterSlotNeed[]): boolean {
+  const offensive = new Set(["QB", "RB", "WR", "TE", "FLEX", "SUPER_FLEX"]);
+  return needs.filter((n) => offensive.has(n.position)).every((n) => n.remaining === 0);
 }

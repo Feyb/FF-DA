@@ -63,8 +63,20 @@ import {
   calcPicksUntilMyTurn,
   combineWcs,
   computeNeedMultipliers,
+  computeStarterSlotNeeds,
+  offensiveStartersFilled,
   TierCliffInfo,
 } from "./utils/wcs-pipeline.util";
+import {
+  computeLeagueStrengths,
+  mergeRostersWithPicks,
+  PositionNeed,
+  rankRosterPositions,
+  StrengthPlayer,
+  TeamRoster,
+  withoutPlayers,
+} from "./utils/roster-strength.util";
+import { BoardTierInfo, computeBoardTiers } from "./board-tier.util";
 
 export type DraftPositionFilter = "QB" | "RB" | "WR" | "TE";
 export type DraftSourceMode = "league" | "direct";
@@ -142,6 +154,8 @@ interface DraftState {
   draftMode: DraftMode;
   /** Player IDs already on the user's dynasty roster before this draft started. */
   existingRosterPlayerIds: string[];
+  /** Every league roster before this draft (Sleeper roster.players); [] without a league. */
+  leagueRosters: TeamRoster[];
   /** Sleeper player ID currently shown in the detail drawer; null = closed. */
   selectedDetailPlayerId: string | null;
 }
@@ -150,6 +164,10 @@ const DEFAULT_POSITIONS: DraftPositionFilter[] = ["QB", "RB", "WR", "TE"];
 const BEST_AVAILABLE_POSITIONS: DraftPositionFilter[] = ["QB", "RB", "WR", "TE"];
 const DRAFT_MODE_STORAGE_KEY = "draftAssistant.draftMode";
 const VALID_DRAFT_MODES: DraftMode[] = ["startup", "rookie", "redraft"];
+
+function toTeamRosters(rosters: readonly LeagueRoster[]): TeamRoster[] {
+  return rosters.map((r) => ({ rosterId: r.roster_id, playerIds: r.players ?? [] }));
+}
 
 function isDraftMode(value: unknown): value is DraftMode {
   return VALID_DRAFT_MODES.includes(value as DraftMode);
@@ -191,6 +209,7 @@ export const DraftStore = signalStore(
     tierDropAlerts: [],
     draftMode: "startup" as DraftMode,
     existingRosterPlayerIds: [] as string[],
+    leagueRosters: [] as TeamRoster[],
     selectedDetailPlayerId: null as string | null,
   }),
   withComputed((store, appStore = inject(AppStore)) => ({
@@ -366,10 +385,69 @@ export const DraftStore = signalStore(
         return out;
       });
 
+      /**
+       * Smart roster needs (REQ-SN2-01 to REQ-SN2-09): league-relative position
+       * strength of every roster (existing players + picks in this draft).
+       * Active in rookie drafts, and in startup/redraft once the user's offensive
+       * starter slots are filled. Inactive without league rosters (e.g. Direct URL).
+       */
+      const smartNeeds = computed(
+        (): { active: boolean; needs: PositionNeed[]; beforeDraft: PositionNeed[] } => {
+          const inactive = { active: false, needs: [], beforeDraft: [] };
+          const userRosterId = store.userRosterId();
+          const leagueRosters = store.leagueRosters();
+          if (userRosterId === null || leagueRosters.length < 2) return inactive;
+
+          const mode = store.draftMode();
+          const rosterPositions = appStore.selectedLeague()?.roster_positions ?? [];
+          if (mode !== "rookie") {
+            const { configuredByPos, filledByPos } = buildRosterFillInfo(
+              rosterPositions,
+              store.picks(),
+              userRosterId,
+              store.rows(),
+              store.existingRosterPlayerIds(),
+            );
+            if (!offensiveStartersFilled(computeStarterSlotNeeds(configuredByPos, filledByPos))) {
+              return inactive;
+            }
+          }
+
+          const baseMap = baseValueByPlayer();
+          const players = new Map<string, StrengthPlayer>();
+          for (const row of store.rows()) {
+            players.set(row.playerId, {
+              playerId: row.playerId,
+              position: row.position,
+              value: baseMap.get(row.playerId)?.baseValue ?? null,
+              age: row.age,
+            });
+          }
+          const applyAge = mode !== "redraft";
+          // Sleeper rosters already contain picks once a draft completes — strip
+          // this draft's picks for the pre-draft view, then add them back by roster.
+          const beforeRosters = withoutPlayers(leagueRosters, store.pickedPlayerIds());
+          const now = computeLeagueStrengths(
+            mergeRostersWithPicks(beforeRosters, store.picks()),
+            players,
+            rosterPositions,
+            applyAge,
+          );
+          const before = computeLeagueStrengths(beforeRosters, players, rosterPositions, applyAge);
+          return {
+            active: true,
+            needs: rankRosterPositions(now, userRosterId),
+            beforeDraft: rankRosterPositions(before, userRosterId),
+          };
+        },
+      );
+
       // NeedMultiplier: roster-aware position need score per player.
-      // Formula: clamp(1 + α·unfilledGap − β·stackedPenalty + γ·stackSynergy − δ·byeCluster, 0.5, 1.6)
+      // Slot mode: clamp(1 + α·unfilledGap − β·stackedPenalty + γ·stackSynergy − δ·byeCluster)
+      // Smart mode: the need term comes from league-relative strength (smartNeedTerm).
       const needMultiplierByPlayer = computed((): Map<string, number> => {
         const mode = store.draftMode();
+        const smart = smartNeeds();
         const league = appStore.selectedLeague();
         const rosterPositions = league?.roster_positions ?? [];
         const { configuredByPos, filledByPos } = buildRosterFillInfo(
@@ -387,6 +465,7 @@ export const DraftStore = signalStore(
           filledByPos,
           userQbByTeam(),
           userByeWeekCounts(),
+          smart.active ? new Map(smart.needs.map((n) => [n.position, n])) : null,
         );
       });
 
@@ -669,6 +748,7 @@ export const DraftStore = signalStore(
       );
 
       return {
+        smartNeeds,
         baseValueByPlayer,
         pAvailAtNextByPlayer,
         tierCliffByPlayer,
@@ -739,39 +819,7 @@ export const DraftStore = signalStore(
         store.existingRosterPlayerIds(),
       );
 
-      const positionOrder = ["QB", "RB", "WR", "TE", "FLEX", "SUPER_FLEX", "K", "DEF"];
-
-      const configuredQb = configuredByPos["QB"] ?? 0;
-      const configuredRb = configuredByPos["RB"] ?? 0;
-      const configuredWr = configuredByPos["WR"] ?? 0;
-      const configuredTe = configuredByPos["TE"] ?? 0;
-      const configuredFlex = configuredByPos["FLEX"] ?? 0;
-      const configuredSuperFlex = configuredByPos["SUPER_FLEX"] ?? 0;
-
-      const surplusQb = Math.max(0, (filledByPos["QB"] ?? 0) - configuredQb);
-      const surplusRb = Math.max(0, (filledByPos["RB"] ?? 0) - configuredRb);
-      const surplusWr = Math.max(0, (filledByPos["WR"] ?? 0) - configuredWr);
-      const surplusTe = Math.max(0, (filledByPos["TE"] ?? 0) - configuredTe);
-
-      const flexEligibleSurplus = surplusRb + surplusWr + surplusTe;
-      const flexFilled = Math.min(configuredFlex, flexEligibleSurplus);
-      const remainingFlexEligibleSurplus = Math.max(0, flexEligibleSurplus - flexFilled);
-      const superFlexEligibleSurplus = surplusQb + remainingFlexEligibleSurplus;
-      const superFlexFilled = Math.min(configuredSuperFlex, superFlexEligibleSurplus);
-
-      const effectiveFilledByPos: Record<string, number> = {
-        ...filledByPos,
-        FLEX: flexFilled,
-        SUPER_FLEX: superFlexFilled,
-      };
-
-      return positionOrder
-        .filter((pos) => (configuredByPos[pos] ?? 0) > 0)
-        .map((pos) => {
-          const configured = configuredByPos[pos] ?? 0;
-          const filled = Math.min(effectiveFilledByPos[pos] ?? 0, configured);
-          return { position: pos, configured, filled, remaining: configured - filled };
-        });
+      return computeStarterSlotNeeds(configuredByPos, filledByPos);
     }),
 
     /**
@@ -794,7 +842,14 @@ export const DraftStore = signalStore(
 
       // Compute needed positions when filter is active
       const neededPositions = new Set<string>();
-      if (neededOnly) {
+      const smart = store.smartNeeds();
+      if (neededOnly && smart.active) {
+        // Smart mode: bottom-half positions; never empty — fall back to the weakest.
+        for (const need of smart.needs) if (need.isNeed) neededPositions.add(need.position);
+        if (neededPositions.size === 0 && smart.needs[0]) {
+          neededPositions.add(smart.needs[0].position);
+        }
+      } else if (neededOnly) {
         const league = appStore.selectedLeague();
         const rosterPositions = league?.roster_positions ?? [];
         const { configuredByPos, filledByPos } = buildRosterFillInfo(
@@ -848,6 +903,43 @@ export const DraftStore = signalStore(
           }
           return { ...row, isDrafted, availabilityRisk, isGoingSoon };
         });
+    }),
+
+    /**
+     * Board tiers for the player list (REQ-BT-01 to REQ-BT-06): Jenks breaks on the
+     * score that orders the list, over undrafted rows of the active pool, in
+     * display order. Tier 1 is always the first undrafted row and tiers never go
+     * back up. WCS sort tiers on WCS; rank sorts tier on consensus BaseValue.
+     * Sorts that are not value orders (ADP delta, value gap) and the legacy
+     * tier sorts return an empty map (callers fall back to their own labels).
+     */
+    boardTierByPlayer: computed((): Map<string, BoardTierInfo> => {
+      const src = store.sortSource();
+      if (
+        src === "adpDelta" ||
+        src === "valueGap" ||
+        src === "combinedTier" ||
+        src === "combinedPositionalTier"
+      ) {
+        return new Map();
+      }
+      // Active pool: position + rookie filters, undrafted. Search and "Needs only"
+      // are view filters and must not renumber tiers.
+      const selected = new Set(store.selectedPositions());
+      const picked = store.pickedPlayerIds();
+      const pool = store
+        .enrichedRows()
+        .filter((row) => selected.has(row.position))
+        .filter((row) => !store.rookiesOnly() || row.rookie)
+        .filter((row) => !picked.has(row.playerId))
+        .sort((a, b) => sortBySortSource(a, b, src));
+      return computeBoardTiers(
+        pool.map((row) => ({
+          playerId: row.playerId,
+          position: row.position,
+          score: src === "weightedComposite" ? row.weightedCompositeScore : row.baseValue,
+        })),
+      );
     }),
 
     availableRows: computed(() => {
@@ -1120,8 +1212,13 @@ export const DraftStore = signalStore(
         return Math.max(0, configured + flex + superFlex - filled);
       };
 
-      const orderedPositions = [...positionsToShow].sort(
-        (a, b) => remainingByPos(b) - remainingByPos(a),
+      // Smart mode orders by league-relative weakness (weakest first).
+      const smart = store.smartNeeds();
+      const weaknessByPos = new Map(smart.needs.map((n) => [n.position as string, n.rankFraction]));
+      const orderedPositions = [...positionsToShow].sort((a, b) =>
+        smart.active
+          ? (weaknessByPos.get(b) ?? 0) - (weaknessByPos.get(a) ?? 0)
+          : remainingByPos(b) - remainingByPos(a),
       );
 
       return orderedPositions.map((pos) => {
@@ -1310,6 +1407,8 @@ export const DraftStore = signalStore(
         playerNameMap: Record<string, string>;
         rows: DraftPlayerRow[];
         starredPlayerIds: string[];
+        leagueRosters: TeamRoster[];
+        existingRosterPlayerIds: string[];
       }> => {
         const selectedLeague = appStore.selectedLeague();
         const selectedLeagueId = draft.league_id || fallbackLeagueId;
@@ -1344,6 +1443,8 @@ export const DraftStore = signalStore(
 
         let rosterDisplayNames: Record<string, string> = {};
         let rosterAvatarIds: Record<string, string | null> = {};
+        let leagueRosters: TeamRoster[] = [];
+        let existingRosterPlayerIds: string[] = [];
         if (selectedLeagueId) {
           try {
             const [rosters, users] = await firstValueFrom(
@@ -1354,6 +1455,10 @@ export const DraftStore = signalStore(
             );
             rosterDisplayNames = mapRosterDisplayNames(rosters, users);
             rosterAvatarIds = mapRosterAvatarIds(rosters, users);
+            leagueRosters = toTeamRosters(rosters);
+            const userId = appStore.user()?.user_id ?? null;
+            existingRosterPlayerIds =
+              (userId ? rosters.find((r) => r.owner_id === userId)?.players : null) ?? [];
           } catch {
             rosterDisplayNames = {};
             rosterAvatarIds = {};
@@ -1367,6 +1472,8 @@ export const DraftStore = signalStore(
           playerNameMap,
           rows,
           starredPlayerIds: loadStarredPlayerIds(selectedLeagueId),
+          leagueRosters,
+          existingRosterPlayerIds,
         };
       };
 
@@ -1574,6 +1681,7 @@ export const DraftStore = signalStore(
             selectedPositions: loadSavedPositions(leagueId),
             lastUpdatedAt: Date.now(),
             existingRosterPlayerIds,
+            leagueRosters: toTeamRosters(rosters),
           });
 
           if (selectedDraftId) {
@@ -1608,6 +1716,7 @@ export const DraftStore = signalStore(
           starredPlayerIds: [],
           lastUpdatedAt: null,
           existingRosterPlayerIds: [],
+          leagueRosters: [],
         });
       };
 
@@ -1657,6 +1766,8 @@ export const DraftStore = signalStore(
               tradedPicks,
               rookiesOnly: options?.rookieHint === true ? true : isSleeperRookieDraft(draft),
               starredPlayerIds: context.starredPlayerIds,
+              leagueRosters: context.leagueRosters,
+              existingRosterPlayerIds: context.existingRosterPlayerIds,
               staleData: false,
               lastUpdatedAt: Date.now(),
             });

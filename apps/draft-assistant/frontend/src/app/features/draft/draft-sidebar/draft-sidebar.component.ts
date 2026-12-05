@@ -13,6 +13,7 @@ import {
 import { SleeperDraft } from "../../../core/models";
 import { AppStore } from "../../../core/state/app.store";
 import { DraftStore, DraftSourceMode, PositionalNeedEntry } from "../draft.store";
+import { PositionNeed } from "../utils/roster-strength.util";
 import { DraftStrategyCurveComponent } from "../draft-strategy-curve/draft-strategy-curve.component";
 import { AiSettingsStore } from "../../../core/services/ai/ai-settings.store";
 import { AiAssistantStore } from "../ai-assistant/ai-assistant.store";
@@ -45,6 +46,25 @@ export class DraftSidebarComponent {
     const mode: DraftSourceMode = this.store.draftSource() ?? "league";
     return mode === "direct" ? "Direct URL" : "League Draft";
   });
+
+  /** League rank of a position before this draft's picks; null when unknown. */
+  protected rankBefore(position: string): number | null {
+    return (
+      this.store.smartNeeds().beforeDraft.find((n) => n.position === position)?.leagueRank ?? null
+    );
+  }
+
+  protected ordinal(n: number): string {
+    const mod100 = n % 100;
+    if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+    const suffix = ["th", "st", "nd", "rd"][n % 10] ?? "th";
+    return `${n}${suffix}`;
+  }
+
+  protected smartNeedTitle(need: PositionNeed): string {
+    const verdict = need.isNeed ? "bottom half of the league → need" : "top half of the league";
+    return `${need.position}: ${this.ordinal(need.leagueRank)} of ${need.teams} by starter + backup value (${verdict})`;
+  }
 
   protected needLabel(need: PositionalNeedEntry): string {
     return `${need.remaining}/${need.configured}`;

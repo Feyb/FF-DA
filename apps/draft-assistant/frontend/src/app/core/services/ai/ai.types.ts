@@ -119,6 +119,8 @@ export interface AiDraftContext {
   };
   myRoster: AiRosterPlayer[];
   needs: { pos: string; need: number }[];
+  /** League-relative position strength (smart needs); rank 1 = strongest. */
+  positionRanks?: { pos: string; rank: number; teams: number; isNeed: boolean }[];
   available: AiPlayer[];
   focusPlayerId?: string;
 }

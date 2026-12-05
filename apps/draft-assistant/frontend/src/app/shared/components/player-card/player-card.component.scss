@@ -602,6 +602,20 @@
   color: color-mix(in srgb, var(--on-surface) 78%, transparent);
 }
 
+.d-postier {
+  font-size: 0.6875rem;
+  font-weight: 600;
+
+  &--last {
+    color: var(--caution-border);
+  }
+}
+
+.d-postier-mark {
+  margin-left: 0.15rem;
+  font-weight: 800;
+}
+
 .d-strong {
   font-weight: 700;
   color: var(--on-surface);

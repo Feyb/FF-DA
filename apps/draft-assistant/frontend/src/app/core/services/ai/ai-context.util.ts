@@ -28,6 +28,13 @@ export interface AiDraftContextInput {
   myRoster: readonly DraftPlayerRow[];
   /** DraftStore.positionalNeeds(). */
   needs: readonly { position: string; remaining: number }[];
+  /** DraftStore.smartNeeds().needs when smart needs are active. */
+  positionRanks?: readonly {
+    position: string;
+    leagueRank: number;
+    teams: number;
+    isNeed: boolean;
+  }[];
   /** Player ids in rank order (rankAiCandidates: recommendations, then WCS). */
   recommendedIds: readonly string[];
   /** Enriched rows by player id (for WCS, pAvail, ADP, …). */
@@ -173,6 +180,12 @@ export function buildDraftContext(input: AiDraftContextInput): AiDraftContext {
     },
     myRoster: input.myRoster.map(toRosterPlayer),
     needs: input.needs.map((n) => ({ pos: n.position, need: n.remaining })),
+    positionRanks: input.positionRanks?.map((n) => ({
+      pos: n.position,
+      rank: n.leagueRank,
+      teams: n.teams,
+      isNeed: n.isNeed,
+    })),
     available,
     focusPlayerId: focusId,
   };

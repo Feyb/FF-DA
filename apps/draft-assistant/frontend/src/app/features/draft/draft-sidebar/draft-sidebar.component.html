@@ -31,7 +31,41 @@
     }
   }
 
-  @if (store.positionalNeeds().length > 0) {
+  @if (store.smartNeeds().active) {
+    <section class="dense-card needs-card" aria-label="Roster Needs">
+      <header class="dense-card-head">
+        <h2>Roster Needs</h2>
+        <span class="dense-card-hint">League rank · weakest first</span>
+      </header>
+      <div class="smart-needs-list">
+        @for (need of store.smartNeeds().needs; track need.position) {
+          <div
+            class="smart-need-row"
+            [class.smart-need-row--need]="need.isNeed"
+            [title]="smartNeedTitle(need)"
+          >
+            <span class="need-pos">{{ need.position }}</span>
+            <div class="smart-need-bar" aria-hidden="true">
+              <span [style.width.%]="(1 - need.rankFraction) * 100"></span>
+            </div>
+            <span class="smart-need-rank">
+              @if (rankBefore(need.position); as before) {
+                @if (before !== need.leagueRank) {
+                  <span class="smart-need-before">{{ ordinal(before) }} →</span>
+                }
+              }
+              {{ ordinal(need.leagueRank) }}/{{ need.teams }}
+            </span>
+            @if (need.isNeed) {
+              <span class="smart-need-tag">Need</span>
+            } @else {
+              <ng-icon class="need-check" name="lucideCircleCheck" />
+            }
+          </div>
+        }
+      </div>
+    </section>
+  } @else if (store.positionalNeeds().length > 0) {
     <section class="dense-card needs-card" aria-label="Roster Needs">
       <header class="dense-card-head">
         <h2>Roster Needs</h2>

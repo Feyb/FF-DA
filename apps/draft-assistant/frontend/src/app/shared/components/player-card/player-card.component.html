@@ -87,9 +87,25 @@
     <span class="d-num d-strong" [title]="rankLabel() || 'Rank'">{{
       shownRank() !== null ? "#" + shownRank() : "—"
     }}</span>
-    <span class="d-num">{{
-      shownPositionRank() !== null ? player().position + shownPositionRank() : "—"
-    }}</span>
+    @if (posTierLabel(); as ptl) {
+      <span
+        class="d-num d-postier"
+        [class.d-postier--last]="posTierLast()"
+        [title]="
+          posTierLast()
+            ? 'Last ' + player().position + ' in this tier — positional tier drop after this pick'
+            : ptl
+        "
+        >{{ ptl }}
+        @if (posTierLast()) {
+          <span class="d-postier-mark" aria-label="last in tier">!</span>
+        }
+      </span>
+    } @else {
+      <span class="d-num">{{
+        shownPositionRank() !== null ? player().position + shownPositionRank() : "—"
+      }}</span>
+    }
     <span class="d-num d-tier">
       <span
         [class]="tierChipClass()"

@@ -59,6 +59,22 @@ export class DraftPlayerListComponent {
   });
   protected readonly userNextPickNumber = computed(() => this.store.userNextPickNumber());
 
+  /** Board tier (one scale, monotonic) when available, else the legacy source tier. */
+  protected rowBoardTier(row: DraftPlayerRow): number | null {
+    const board = this.store.boardTierByPlayer();
+    if (board.size > 0) return board.get(row.playerId)?.tier ?? null;
+    return this.rowResolvedTier(row);
+  }
+
+  protected rowPosTierLabel(row: DraftPlayerRow): string | null {
+    const info = this.store.boardTierByPlayer().get(row.playerId);
+    return info ? `${row.position} T${info.posTier}` : null;
+  }
+
+  protected rowPosTierLast(row: DraftPlayerRow): boolean {
+    return this.store.boardTierByPlayer().get(row.playerId)?.lastInPosTier ?? false;
+  }
+
   protected rowResolvedTier(row: DraftPlayerRow): number | null {
     const resolved = resolveDraftTier(row, this.store.tierSource());
     return resolved === Number.MAX_SAFE_INTEGER ? null : resolved;
@@ -90,7 +106,7 @@ export class DraftPlayerListComponent {
 
   protected tierColorClass(row: DraftPlayerDisplayRow): string {
     if (row.isDrafted) return "";
-    return getTierColorClass(this.rowResolvedTier(row));
+    return getTierColorClass(this.rowBoardTier(row));
   }
 
   protected sortSourceRankLabel(): string {
@@ -107,10 +123,10 @@ export class DraftPlayerListComponent {
   ): boolean {
     if (undraftedIndex === 0) return true;
     const currentTier = undraftedRows[undraftedIndex]
-      ? this.rowResolvedTier(undraftedRows[undraftedIndex])
+      ? this.rowBoardTier(undraftedRows[undraftedIndex])
       : null;
     const previousTier = undraftedRows[undraftedIndex - 1]
-      ? this.rowResolvedTier(undraftedRows[undraftedIndex - 1])
+      ? this.rowBoardTier(undraftedRows[undraftedIndex - 1])
       : null;
     return currentTier !== previousTier;
   }
@@ -140,7 +156,7 @@ export class DraftPlayerListComponent {
   }
 
   protected tierDividerLabel(row: DraftPlayerRow): string {
-    const tier = this.rowResolvedTier(row);
+    const tier = this.rowBoardTier(row);
     return tier === null ? "Un-tiered" : `Tier ${tier}`;
   }
 

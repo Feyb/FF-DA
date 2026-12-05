@@ -84,6 +84,39 @@ describe("wcs-pipeline.util", () => {
     expect(out.get("k")).toBe(1);
   });
 
+  it("computeNeedMultipliers uses league-relative needs in smart mode", () => {
+    const rows = [
+      buildMockRow({ playerId: "rb", position: "RB" }),
+      buildMockRow({ playerId: "wr", position: "WR" }),
+      buildMockRow({ playerId: "te", position: "TE" }),
+    ];
+    const need = (position: "RB" | "WR", rankFraction: number) => ({
+      position,
+      strength: 0,
+      leagueRank: 1,
+      teams: 12,
+      leagueMedian: 0,
+      isNeed: rankFraction > 0.5,
+      rankFraction,
+    });
+    // Slots are all filled, yet the league-worst RB room still gets a boost.
+    const out = computeNeedMultipliers(
+      rows,
+      "rookie",
+      { RB: 2, WR: 2, TE: 1 },
+      { RB: 4, WR: 4, TE: 2 },
+      new Map(),
+      new Map(),
+      new Map([
+        ["RB", need("RB", 1)],
+        ["WR", need("WR", 0)],
+      ]),
+    );
+    expect(out.get("rb")).toBeGreaterThan(1);
+    expect(out.get("wr")).toBeLessThan(1);
+    expect(out.get("te")).toBe(1);
+  });
+
   it("combineWcs matches the documented formula", () => {
     const wcs = combineWcs({
       baseValue: 50,

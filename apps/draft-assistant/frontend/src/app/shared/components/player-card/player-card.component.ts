@@ -73,6 +73,10 @@ export class PlayerCardComponent {
   readonly wcsScore = input<number | null>(null);
   /** Positional rank from the active sort source (e.g. 12 → "WR12"). */
   readonly positionRank = input<number | null>(null);
+  /** Positional board tier label, e.g. "WR T1"; replaces the position-rank cell when set. */
+  readonly posTierLabel = input<string | null>(null);
+  /** Marks the last available player of a positional tier (a tier drop follows). */
+  readonly posTierLast = input<boolean>(false);
   /** True when the player is a current-year rookie. */
   readonly isRookie = input<boolean>(false);
   /** Injury designation string (e.g. "Out", "Questionable", "IR"). */

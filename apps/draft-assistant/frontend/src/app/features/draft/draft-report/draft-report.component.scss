@@ -173,6 +173,33 @@
   color: #b91c1c;
 }
 
+.report-subtitle--mode {
+  margin: -0.5rem 0 0.75rem;
+}
+
+.rank-chip {
+  font-size: 0.75rem;
+  padding: 0 0.375rem;
+  border-radius: 0.25rem;
+  border: 1px solid var(--outline-variant);
+  white-space: nowrap;
+}
+
+.rank-chip--up {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.rank-chip--need {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.pick-list {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
 .team-picks {
   display: flex;
   flex-direction: column;

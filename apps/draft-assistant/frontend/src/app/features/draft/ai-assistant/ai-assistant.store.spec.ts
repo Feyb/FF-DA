@@ -104,6 +104,7 @@ describe("AiAssistantStore", () => {
       userNextPickNumber: signal(10),
       myRosterRows: signal([]),
       positionalNeeds: signal([{ position: "RB", configured: 2, filled: 0, remaining: 2 }]),
+      smartNeeds: signal({ active: false, needs: [], beforeDraft: [] }),
       recommendations: signal(rows.map((r) => ({ playerId: r.playerId }))),
       pickedPlayerIds: signal(new Set<string>()),
       rookiesOnly: signal(false),

@@ -3,10 +3,12 @@
     <div>
       <h1 id="draft-report-title">Draft report</h1>
       <p class="report-subtitle">
-        {{ isComplete() ? "Final grades" : "Live grades — draft in progress" }} · score = 60% lineup
-        strength + 40% total value (league z-scores)
-        @if (!usesLeagueLineup()) {
-          · default lineup (QB, 2 RB, 2 WR, TE, FLEX)
+        {{ isComplete() ? "Final grades" : "Live grades — draft in progress" }}
+        @if (!isRookieDraft()) {
+          · score = 60% lineup strength + 40% total value (league z-scores)
+          @if (!usesLeagueLineup()) {
+            · default lineup (QB, 2 RB, 2 WR, TE, FLEX)
+          }
         }
       </p>
     </div>
@@ -22,7 +24,113 @@
     </button>
   </header>
 
-  @if (grades().length === 0) {
+  @if (isRookieDraft()) {
+    @if (rookieGrades().length === 0) {
+      <p class="report-empty">No picks to grade yet.</p>
+    } @else {
+      <p class="report-subtitle report-subtitle--mode">
+        Rookie draft · score =
+        @if (hasLeagueRosters()) {
+          50% value for the pick slot + 50% roster need fit (league z-scores). Ranks show each
+          position's league rank before → after the draft.
+        } @else {
+          value for the pick slot (league rosters unavailable, need fit skipped).
+        }
+      </p>
+      <ol class="team-list">
+        @for (team of rookieGrades(); track team.teamKey; let i = $index) {
+          <li class="team-card" [class.team-card--user]="team.isUser">
+            <div class="team-head">
+              <span class="team-rank">{{ i + 1 }}</span>
+              <span class="team-grade" [class]="gradeClass(team.grade)">{{ team.grade }}</span>
+              <div class="team-title">
+                <span class="team-name">
+                  {{ team.name }}
+                  @if (team.isUser) {
+                    <span class="you-badge">You</span>
+                  }
+                </span>
+                <span class="team-summary">{{ team.summary }}</span>
+              </div>
+              <span class="team-score" title="Overall score (weighted z)">{{
+                team.score | number: "1.2-2"
+              }}</span>
+            </div>
+
+            <dl class="team-stats">
+              <div>
+                <dt>Slot value</dt>
+                <dd title="Σ value above what the pick slot is worth">
+                  {{ team.slotSurplus > 0 ? "+" : "" }}{{ team.slotSurplus | number: "1.0-0" }}
+                </dd>
+              </div>
+              @if (hasLeagueRosters()) {
+                <div>
+                  <dt>Need fit</dt>
+                  <dd title="Strength added, need positions count fully">
+                    {{ team.needFit > 0 ? "+" : "" }}{{ team.needFit | number: "1.0-0" }}
+                  </dd>
+                </div>
+              }
+              @if (team.positionRanks.length > 0) {
+                <div>
+                  <dt>League rank</dt>
+                  <dd class="balance">
+                    @for (r of team.positionRanks; track r.position) {
+                      <span
+                        [class]="rankChipClass(r)"
+                        [title]="
+                          r.position +
+                          ': ' +
+                          ordinal(r.before) +
+                          ' → ' +
+                          ordinal(r.after) +
+                          ' of ' +
+                          r.teams +
+                          (r.wasNeed ? ' (was a need)' : '')
+                        "
+                      >
+                        {{ r.position }}
+                        @if (r.after !== r.before) {
+                          {{ ordinal(r.before) }}→{{ ordinal(r.after) }}
+                        } @else {
+                          {{ ordinal(r.after) }}
+                        }
+                      </span>
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+
+            <div class="team-picks">
+              @if (team.picks.length > 0) {
+                <span class="pick-list">
+                  @for (p of team.picks; track p.playerId; let last = $last) {
+                    {{ p.pickLabel }} {{ p.fullName }} ({{ p.position }}){{ last ? "" : " · " }}
+                  }
+                </span>
+              }
+              @if (team.bestValue; as best) {
+                <span class="pick-note pick-note--value">
+                  <ng-icon name="lucideTrendingUp" />
+                  Best value: {{ best.fullName }} ({{ best.position }}) at {{ best.pickLabel }},
+                  rookie rank {{ best.consensusRank }}
+                </span>
+              }
+              @if (team.biggestReach; as reach) {
+                <span class="pick-note pick-note--reach">
+                  <ng-icon name="lucideTrendingDown" />
+                  Biggest reach: {{ reach.fullName }} ({{ reach.position }}) at
+                  {{ reach.pickLabel }}, rookie rank {{ reach.consensusRank }}
+                </span>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  } @else if (grades().length === 0) {
     <p class="report-empty">No picks to grade yet.</p>
   } @else {
     <ol class="team-list">
