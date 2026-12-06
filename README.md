@@ -1,5 +1,7 @@
 # FF-DA — Fantasy Football Draft Assistant
 
+<p align="center"><img src="apps/draft-assistant/frontend/src/assets/logo.png" alt="FF-DA logo" width="180" /></p>
+
 A monorepo containing the Fantasy Football Draft Assistant web app built with Angular.
 
 ## Development
