@@ -6,14 +6,21 @@
 .summary {
   @apply rounded-xl px-3 py-2.5 grid gap-x-5 gap-y-2 items-center;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
-  background:
-    linear-gradient(
-      120deg,
-      color-mix(in srgb, var(--primary) 14%, transparent),
-      color-mix(in srgb, #3b82f6 8%, transparent) 60%,
-      transparent
-    ),
-    var(--surface-container-low);
+  // Shared gradient: the card and its chips (KPIs, tiles, picks) use the same tint
+  --summary-gradient: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--primary) 14%, transparent),
+    color-mix(in srgb, #3b82f6 8%, transparent) 60%,
+    transparent
+  );
+  --chip-gradient: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--primary) 22%, transparent),
+    color-mix(in srgb, #3b82f6 14%, transparent) 60%,
+    color-mix(in srgb, var(--primary) 6%, transparent)
+  );
+  --chip-border: inset 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent);
+  background: var(--summary-gradient), var(--surface-container-low);
   border: 1px solid var(--outline-variant);
 
   @media (max-width: 1024px) {
@@ -51,7 +58,8 @@
 
 .kpi {
   @apply inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap;
-  background: var(--surface-container-high);
+  background: var(--chip-gradient), var(--surface-container-low);
+  box-shadow: var(--chip-border);
   color: color-mix(in srgb, var(--on-surface) 65%, transparent);
 
   strong {
@@ -61,7 +69,14 @@
 }
 
 .kpi--accent {
-  background: color-mix(in srgb, var(--primary) 22%, var(--surface-container-high));
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--primary) 38%, transparent),
+      color-mix(in srgb, #3b82f6 22%, transparent)
+    ),
+    var(--surface-container-low);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
 .of {
@@ -76,7 +91,8 @@
 
 .tile {
   @apply rounded-lg px-2 py-1 flex flex-col gap-0.5 min-w-0;
-  background: var(--surface-container-high);
+  background: var(--chip-gradient), var(--surface-container-low);
+  box-shadow: var(--chip-border);
   --tile-color: var(--on-surface);
 }
 
@@ -157,11 +173,18 @@
   @apply inline-flex items-center justify-center rounded text-[10px] font-bold tabular-nums;
   width: 1.125rem;
   height: 1.125rem;
-  background: var(--surface-container-highest);
+  background: var(--chip-gradient), var(--surface-container-low);
+  box-shadow: var(--chip-border);
   color: var(--on-surface);
 }
 
 .pick--acquired {
-  background: color-mix(in srgb, var(--primary) 35%, var(--surface-container-highest));
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--primary) 45%, transparent),
+      color-mix(in srgb, #3b82f6 25%, transparent)
+    ),
+    var(--surface-container-low);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 60%, transparent);
 }
