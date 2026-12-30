@@ -1,7 +1,7 @@
 # Requirements
 
 Requirement ids referenced from code and tests (`REQ-<AREA>-<NN>`). Domain terms are
-defined in [`CONTEXT.md`](CONTEXT.md); architecture decisions live in [`docs/adr/`](docs/adr/).
+defined in [`GLOSSARY.md`](GLOSSARY.md); architecture decisions live in [`docs/adr/`](docs/adr/).
 
 ## AI Assistant
 
