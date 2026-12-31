@@ -51,6 +51,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Test the sync scripts
+        run: pnpm --dir apps/draft-assistant/frontend run test:scripts
+
       - name: Restore last good data
         id: data-cache
         uses: actions/cache/restore@v4

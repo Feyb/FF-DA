@@ -10,7 +10,6 @@ import {
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { combineLatest, map, switchMap } from "rxjs";
 
-import { normalizeCfbdName } from "../../../core/adapters/cfbd/cfbd.service";
 import { NflverseService } from "../../../core/adapters/nflverse/nflverse.service";
 import { PlayerStatsService } from "../../../core/services/player-stats.service";
 import {
@@ -68,7 +67,6 @@ const targets = (s: StatLine): number => s["rec_tgt"] ?? s["tar"] ?? 0;
 export class PlayerStatsPanelComponent {
   readonly playerId = input.required<string>();
   readonly position = input<string | null>(null);
-  readonly fullName = input<string | null>(null);
 
   protected readonly stats = inject(PlayerStatsService);
   private readonly nflverse = inject(NflverseService);
@@ -110,20 +108,11 @@ export class PlayerStatsPanelComponent {
 
   private readonly advanced = toSignal(
     combineLatest([
-      this.nflverse.rosters$,
       this.nflverse.playerStats$,
       this.nflverse.pfrAdvStats$,
       this.nflverse.ngsStats$,
       this.nflverse.ffOpportunity$,
-    ]).pipe(
-      map(([rosters, player, pfr, ngs, ffo]) => {
-        const gsisByName = new Map<string, string>();
-        for (const r of rosters.values()) {
-          if (r.full_name) gsisByName.set(normalizeCfbdName(r.full_name), r.player_id);
-        }
-        return { gsisByName, player, pfr, ngs, ffo };
-      }),
-    ),
+    ]).pipe(map(([player, pfr, ngs, ffo]) => ({ player, pfr, ngs, ffo }))),
     { initialValue: null },
   );
 
@@ -308,14 +297,12 @@ export class PlayerStatsPanelComponent {
   protected readonly advancedMetrics = computed<{ season: number; metrics: Metric[] } | null>(
     () => {
       const adv = this.advanced();
-      const name = this.fullName();
-      if (!adv || !name) return null;
-      const gsis = adv.gsisByName.get(normalizeCfbdName(name));
-      if (!gsis) return null;
-      const p = adv.player.get(gsis);
-      const pfr = adv.pfr.get(gsis);
-      const ngs = adv.ngs.get(gsis);
-      const ffo = adv.ffo.get(gsis);
+      if (!adv) return null;
+      const id = this.playerId();
+      const p = adv.player.get(id);
+      const pfr = adv.pfr.get(id);
+      const ngs = adv.ngs.get(id);
+      const ffo = adv.ffo.get(id);
       const season = p?.season ?? pfr?.season ?? ngs?.season ?? ffo?.season;
       if (!season || season !== this.season()) return null;
       const metrics: Metric[] = [];
@@ -327,9 +314,8 @@ export class PlayerStatsPanelComponent {
         push("Tgt share", pct(p?.target_share, 1));
         push("Air yd share", pct(p?.air_yards_share, 1));
         push("WOPR", n(p?.wopr, 2), "weighted opportunity");
-        push("YPRR", n(pfr?.yprr, 2), "yards per route run");
-        push("TPRR", pct(pfr?.tprr, 1), "targets per route run");
-        push("Routes", n(pfr?.routes));
+        push("Snap share", pct(p?.snap_pct, 1));
+        push("aDOT", n(pfr?.adot, 1), "average depth of target");
         push("Separation", n(ngs?.avg_separation, 1), "yards (NGS)");
       }
       if (pos === "RB" || pos === "QB") {
@@ -339,7 +325,6 @@ export class PlayerStatsPanelComponent {
         push("CPOE", n(ngs?.cpoe, 1), "completion % over expected");
         push("Intended air yds", n(ngs?.avg_intended_air_yards, 1));
       }
-      push("xFP", n(ffo?.xfp, 1), "expected fantasy points");
       push("Weighted opp.", n(ffo?.weighted_opportunity, 1));
       return metrics.length ? { season, metrics } : null;
     },

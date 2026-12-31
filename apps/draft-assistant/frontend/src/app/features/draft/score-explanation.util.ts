@@ -40,14 +40,13 @@ export interface ExplanationSignals {
   draftMode?: DraftMode;
   /** Bye-week cluster flag (3+ of the user's picks share this player's bye week). */
   byeWeekCluster?: boolean;
-  /** NFL draft round (1-7; 8 = UDFA). Null for veterans. */
+  /** NFL draft round (1-7; 8 = UDFA). Null after a player's third season. */
   nflRound?: number | null;
   /** Efficiency score z-composite (position-normalized). */
   effScore?: number | null;
   /** Position-specific display stats for efficiency template. */
   effDisplayStats?: {
     wopr?: number;
-    yprr?: number;
     cpoe?: number;
     weightedOpportunity?: number;
   } | null;
@@ -188,7 +187,7 @@ export function generateExplanation(
     }
   }
 
-  // #5 Elite NFL draft capital (rookie, R1-R2)
+  // #5 Elite NFL draft capital (first three seasons, R1-R2)
   if (signals.nflRound !== null && signals.nflRound !== undefined && signals.nflRound <= 2) {
     info.push({
       magnitude: (3 - signals.nflRound) * 12,
@@ -204,11 +203,10 @@ export function generateExplanation(
     (signals.position === "WR" || signals.position === "TE")
   ) {
     const d = signals.effDisplayStats;
-    const detail = d?.yprr !== undefined ? ` · ${d.yprr.toFixed(2)} YPRR` : "";
-    const woprStr = d?.wopr !== undefined ? ` · ${(d.wopr * 100).toFixed(0)}% WOPR` : "";
+    const woprStr = d?.wopr !== undefined ? ` · ${d.wopr.toFixed(2)} WOPR` : "";
     info.push({
       magnitude: signals.effScore * 8,
-      text: `📈 Elite efficiency${detail}${woprStr}`,
+      text: `📈 Elite efficiency${woprStr}`,
     });
   }
 

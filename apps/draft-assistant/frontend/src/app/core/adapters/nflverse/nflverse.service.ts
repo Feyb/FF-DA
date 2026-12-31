@@ -3,7 +3,7 @@ import { inject, Injectable } from "@angular/core";
 import { catchError, map, Observable, of, shareReplay } from "rxjs";
 import { NflDefenseStatsAsset } from "../../models";
 
-/** Slim nflverse player-stats record (seasonal totals, most recent season). */
+/** Slim nflverse player-stats record (totals of the latest finished regular season). */
 export interface NflversePlayerStats {
   player_id: string;
   player_name: string;
@@ -11,11 +11,11 @@ export interface NflversePlayerStats {
   games: number;
   targets: number;
   receptions: number;
-  target_share: number;
-  air_yards_share: number;
-  wopr: number;
-  snap_pct: number;
-  racr: number;
+  target_share?: number;
+  air_yards_share?: number;
+  wopr?: number;
+  snap_pct?: number;
+  racr?: number;
   receiving_yards: number;
   rushing_yards: number;
   rushing_attempts: number;
@@ -28,12 +28,13 @@ export interface NflversePlayerStats {
 export interface NflversePfrStats {
   player_id: string;
   season: number;
-  routes?: number;
-  yprr?: number;
-  tprr?: number;
+  /** Average depth of target. */
+  adot?: number;
   ybc_a?: number;
   yac_a?: number;
+  /** Broken tackles on runs. */
   broken_tackles?: number;
+  /** Share of targets dropped, 0–1. */
   drop_pct?: number;
 }
 
@@ -54,9 +55,7 @@ export interface NflverseNgsStats {
 export interface NflverseFfOpportunity {
   player_id: string;
   season: number;
-  xfp: number;
   weighted_opportunity: number;
-  wopr_y?: number;
 }
 
 /** draft_picks record. */
@@ -68,20 +67,6 @@ export interface NflverseDraftPick {
   position: string | null;
 }
 
-/** rosters record. */
-export interface NflverseRoster {
-  player_id: string;
-  full_name: string;
-  birth_date: string | null;
-  years_exp: number | null;
-  position: string | null;
-  team: string | null;
-  status: string | null;
-  depth_chart_position: string | null;
-  depth_chart_order: number | null;
-  season: number;
-}
-
 interface AssetEnvelope<T> {
   generatedAt: string;
   players: T[];
@@ -91,6 +76,7 @@ interface AssetEnvelope<T> {
 export class NflverseService {
   private readonly http = inject(HttpClient);
 
+  /** Every asset is keyed by the Sleeper player ID. */
   private load<T>(path: string): Observable<Map<string, T>> {
     return this.http.get<AssetEnvelope<T>>(`assets/nflverse/${path}`).pipe(
       map((envelope) => {
@@ -119,9 +105,6 @@ export class NflverseService {
 
   readonly draftPicks$: Observable<Map<string, NflverseDraftPick>> =
     this.load<NflverseDraftPick>("draft-picks.json");
-
-  readonly rosters$: Observable<Map<string, NflverseRoster>> =
-    this.load<NflverseRoster>("rosters.json");
 
   readonly defenseStats$: Observable<NflDefenseStatsAsset | null> = this.http
     .get<NflDefenseStatsAsset>("assets/nflverse/defense-stats.json")

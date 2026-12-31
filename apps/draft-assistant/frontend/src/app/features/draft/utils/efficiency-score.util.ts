@@ -206,11 +206,10 @@ export function buildEffScoreInputs(
       playerId: id,
       position: pos,
       games,
-      wopr: opp?.wopr_y ?? stats?.wopr,
-      routeRate: pfr?.routes !== undefined && games > 0 ? pfr.routes / (games * 35) : undefined,
-      yprr: pfr?.yprr,
-      tprr: pfr?.tprr,
-      aDot: ngs?.avg_intended_air_yards,
+      wopr: stats?.wopr,
+      // No free source has routes, so routeRate, yprr and tprr stay empty; the other parts of the
+      // composite then share their weight.
+      aDot: pfr?.adot,
       targetShare: stats?.target_share,
       weightedOpportunity: opp?.weighted_opportunity,
       snapPct: stats?.snap_pct,

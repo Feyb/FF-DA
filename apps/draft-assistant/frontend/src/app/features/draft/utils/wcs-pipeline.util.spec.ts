@@ -8,12 +8,20 @@ import {
   computeNeedMultipliers,
   computeStarterSlotNeeds,
   positionStarterNeeds,
+  recentNflRound,
 } from "./wcs-pipeline.util";
 import type { DraftPlayerRow } from "../../../core/models";
 import { SOURCE_WEIGHTS, NEED_LIMITS } from "../config/mode-weights";
 import { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";
 
 describe("wcs-pipeline.util", () => {
+  it("recentNflRound names the round only in the first three seasons", () => {
+    const picks = new Map([["a", { round: 1 }]]);
+    expect(recentNflRound({ playerId: "a", yearsExp: 2 }, picks)).toBe(1);
+    expect(recentNflRound({ playerId: "a", yearsExp: 3 }, picks)).toBeNull();
+    expect(recentNflRound({ playerId: "b", yearsExp: 0 }, picks)).toBeNull();
+  });
+
   it("buildRosterFillInfo counts configured starters and the user's picks", () => {
     const rows = [
       buildMockRow({ playerId: "a", position: "RB" }),

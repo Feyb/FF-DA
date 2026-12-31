@@ -30,6 +30,7 @@ import {
   buildRosterFillInfo,
   computeNeedMultipliers,
   computeSmartNeeds,
+  recentNflRound,
 } from "../draft/utils/wcs-pipeline.util";
 import { MyRankingsRepository } from "../my-rankings/my-rankings.repository";
 import { MyRankingContext } from "../my-rankings/my-rankings.util";
@@ -286,7 +287,7 @@ export const MockDraftStore = signalStore(
             positionRunWindow: POSITION_RUN_WINDOW,
             needMultiplier: needMultipliers.get(row.playerId) ?? 1,
             draftMode: mode,
-            nflRound: draftPicksMap().get(row.playerId)?.round ?? null,
+            nflRound: recentNflRound(row, draftPicksMap()),
             breakoutAge: college?.breakoutAge ?? null,
             ras: college?.ras ?? null,
             stackSynergyQbName:

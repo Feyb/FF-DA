@@ -22,6 +22,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseCsv } from "./lib/csv.mjs";
 import { easternToIso } from "./lib/eastern-time.mjs";
 import { nflSeason } from "./lib/season.mjs";
 
@@ -38,48 +39,6 @@ const POSITIONS = ["QB", "RB", "WR", "TE"];
 /** nflverse → Sleeper team codes. */
 const TEAM_ALIASES = { LA: "LAR", STL: "LAR", SD: "LAC", OAK: "LV" };
 const normTeam = (t) => TEAM_ALIASES[t] ?? t;
-
-/** RFC-4180-compliant single-line CSV parser (handles quoted commas). */
-function parseCsvLine(line) {
-  const values = [];
-  let current = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === "," && !inQuotes) {
-      values.push(current);
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  values.push(current);
-  return values;
-}
-
-function parseCsv(text) {
-  const lines = text.split("\n");
-  const headers = parseCsvLine(lines[0]).map((h) => h.trim());
-  const rows = [];
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    const values = parseCsvLine(line);
-    const row = {};
-    for (let j = 0; j < headers.length; j++) {
-      row[headers[j]] = (values[j] ?? "").trim();
-    }
-    rows.push(row);
-  }
-  return rows;
-}
 
 /** Fetch + parse a CSV. Returns null on 404 (e.g. season file not published yet). */
 async function fetchCsv(url) {

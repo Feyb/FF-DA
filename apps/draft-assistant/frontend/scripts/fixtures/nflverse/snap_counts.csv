@@ -1,0 +1,9 @@
+game_id,pfr_game_id,season,game_type,week,player,pfr_player_id,position,team,opponent,offense_snaps,offense_pct,defense_snaps,defense_pct,st_snaps,st_pct
+2025_01_BAL_BUF,202509070buf,2025,REG,1,Josh Allen,AlleJo02,QB,BUF,BAL,85,1,0,0,0,0
+2025_01_CIN_CLE,202509070cle,2025,REG,1,Ja'Marr Chase,ChasJa00,WR,CIN,CLE,45,0.87,0,0,0,0
+2025_01_TB_ATL,202509070atl,2025,REG,1,Bijan Robinson,RobiBi01,RB,ATL,TB,63,0.83,0,0,0,0
+2025_02_ATL_MIN,202509140min,2025,REG,2,Bijan Robinson,RobiBi01,RB,ATL,MIN,43,0.65,0,0,0,0
+2025_02_BUF_NYJ,202509140nyj,2025,REG,2,Josh Allen,AlleJo02,QB,BUF,NYJ,65,0.87,0,0,0,0
+2025_02_JAX_CIN,202509140cin,2025,REG,2,Ja'Marr Chase,ChasJa00,WR,CIN,JAX,66,0.96,0,0,0,0
+2025_19_BUF_JAX,202601110jax,2025,WC,19,Josh Allen,AlleJo02,QB,BUF,JAX,63,1,0,0,0,0
+2025_20_BUF_DEN,202601170den,2025,DIV,20,Josh Allen,AlleJo02,QB,BUF,DEN,78,1,0,0,0,0
