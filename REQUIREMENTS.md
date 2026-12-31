@@ -135,6 +135,17 @@ turn, web search/news, non-English responses, a backend proxy.
 | REQ-SRC-03 | An ADP list older than 365 days is ignored. When a sync fails, the last good list stays.                                                                                                                                                                                             |
 | REQ-SRC-04 | Without a usable ADP list the ranking order stands in for it, and the board says so. Players missing from a usable list are expected after its last player.                                                                                                                          |
 
+## NFL data (NFL)
+
+| ID         | Requirement                                                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REQ-NFL-01 | The nflverse files are matched to players by Sleeper ID. `rosters.json` (this season and the three before) translates the GSIS and PFR IDs; its script runs first. Names are not used.      |
+| REQ-NFL-02 | Season stats, PFR stats, Next Gen Stats and weighted opportunity cover the latest finished regular season. A new season counts from February.                                               |
+| REQ-NFL-03 | A missing file or an empty result keeps the last good data of that source and shows a warning in the sync summary.                                                                          |
+| REQ-NFL-04 | The player drawer of the draft board shows the NFL draft year, round and pick, and the games played. The explanation names an early NFL draft round only in a player's first three seasons. |
+| REQ-NFL-05 | Yards and targets per route run are not shown, because no free source has them.                                                                                                             |
+| REQ-NFL-06 | NFL data never changes the draft score (REQ-WCS-01). Each script is tested with real sample rows in `scripts/fixtures/nflverse`.                                                            |
+
 ## Draft score and ranking (WCS, WB, NEED, TF)
 
 One ranking for the Draft page, Best Available, the AI assistant and mock drafts: tier first,

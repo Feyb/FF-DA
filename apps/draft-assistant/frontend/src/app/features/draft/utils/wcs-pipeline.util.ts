@@ -242,6 +242,15 @@ export function buildSchemeFitInputs(rows: readonly DraftPlayerRow[]): SchemeFit
   }));
 }
 
+/** NFL draft round for the explanation: only says something in a player's first three seasons. */
+export function recentNflRound(
+  row: Pick<DraftPlayerRow, "playerId" | "yearsExp">,
+  draftPicks: ReadonlyMap<string, { round: number | null }>,
+): number | null {
+  if (row.yearsExp === null || row.yearsExp > 2) return null;
+  return draftPicks.get(row.playerId)?.round ?? null;
+}
+
 /** RookieScore inputs from rows + nflverse draft round + CFBD college metrics. */
 export function buildRookieScoreInputs(
   rows: readonly DraftPlayerRow[],

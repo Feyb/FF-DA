@@ -4,7 +4,6 @@ import { ZardButtonComponent } from "@/shared/components/button";
 import { NgIcon } from "@ng-icons/core";
 import { ZardTooltipImports } from "@/shared/components/tooltip";
 import { DraftStore } from "../draft.store";
-import { normalizeCfbdName } from "../../../core/adapters/cfbd/cfbd.service";
 import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
 import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
 
@@ -27,18 +26,13 @@ export class PlayerDetailDrawerComponent {
     const row = this.store.enrichedRows().find((r) => r.playerId === id) ?? null;
     if (!row) return null;
 
-    const gsisId = this.store.nflverseGsisIdByName().get(normalizeCfbdName(row.fullName));
-    const nflStats = gsisId ? this.store.playerStatsMap().get(gsisId) : null;
-    const pfrStats = gsisId ? this.store.pfrStatsMap().get(gsisId) : null;
-    const ngsStats = gsisId ? this.store.ngsStatsMap().get(gsisId) : null;
-    const ffOpp = gsisId ? this.store.ffOppMap().get(gsisId) : null;
-
     return {
       row,
-      nflStats: nflStats ?? null,
-      pfrStats: pfrStats ?? null,
-      ngsStats: ngsStats ?? null,
-      ffOpp: ffOpp ?? null,
+      nflStats: this.store.playerStatsMap().get(id) ?? null,
+      pfrStats: this.store.pfrStatsMap().get(id) ?? null,
+      ngsStats: this.store.ngsStatsMap().get(id) ?? null,
+      ffOpp: this.store.ffOppMap().get(id) ?? null,
+      nflPick: this.store.draftPicksMap().get(id) ?? null,
       needMult: this.store.needMultiplierByPlayer().get(id) ?? null,
       mc: this.store.mcConfidenceByPlayer().get(id) ?? null,
       eff: this.store.effScoreByPlayer().get(id) ?? null,

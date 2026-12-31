@@ -1,0 +1,4 @@
+season,season_type,week,player_display_name,player_position,team_abbr,avg_cushion,avg_separation,avg_intended_air_yards,percent_share_of_intended_air_yards,receptions,targets,catch_percentage,yards,rec_touchdowns,avg_yac,avg_expected_yac,avg_yac_above_expectation,player_gsis_id,player_first_name,player_last_name,player_jersey_number,player_short_name
+2025,REG,0,Ja'Marr Chase,WR,CIN,5.74011428571429,3.13162897649697,8.42010810810811,34.08570221947,125,185,67.5675675675676,1412,8,5.22256,3.90278143508539,1.31977856491461,00-0036900,Ja'Marr,Chase,1,J.Chase
+2025,REG,1,Ja'Marr Chase,WR,CIN,6.296,1.90035076344412,16.91,49.2859224715826,2,5,40,26,0,6.55,2.44623499341844,4.10376500658155,00-0036900,Ja'Marr,Chase,1,J.Chase
+2026,REG,0,Ja'Marr Chase,WR,CIN,6.01413793103448,2.94060450287233,10.5832026143791,39.2793898610983,103,153,67.3202614379085,1327,9,4.87466019417476,3.37807841794228,1.49658177623248,00-0036900,Ja'Marr,Chase,1,J.Chase

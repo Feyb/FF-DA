@@ -57,6 +57,7 @@ import {
   buildSchemeFitInputs,
   computeNeedMultipliers,
   computeSmartNeeds,
+  recentNflRound,
   computeStarterSlotNeeds,
   positionStarterNeeds,
 } from "./utils/wcs-pipeline.util";
@@ -322,16 +323,7 @@ export const DraftStore = signalStore(
       const ngsStatsMap = toSignal(nflverse.ngsStats$, { initialValue: new Map() });
       const ffOppMap = toSignal(nflverse.ffOpportunity$, { initialValue: new Map() });
       const draftPicksMap = toSignal(nflverse.draftPicks$, { initialValue: new Map() });
-      const rostersMap = toSignal(nflverse.rosters$, { initialValue: new Map() });
 
-      // Bridge: normalized full_name → GSIS player_id (for player-detail drawer nflverse lookups).
-      const nflverseGsisIdByName = computed((): Map<string, string> => {
-        const m = new Map<string, string>();
-        for (const r of rostersMap().values()) {
-          if (r.full_name) m.set(normalizeCfbdName(r.full_name), r.player_id);
-        }
-        return m;
-      });
       /** Values, expected picks and tiers; constant while picks come in. */
       const preparedBoard = computed(() =>
         prepareBoard(store.rows(), store.draftMode(), { aggregator, myRanking: myRanking() }),
@@ -551,7 +543,7 @@ export const DraftStore = signalStore(
             positionRunWindow: POSITION_RUN_WINDOW,
             needMultiplier: needMap.get(row.playerId) ?? 1.0,
             draftMode: store.draftMode(),
-            nflRound: picksMap.get(row.playerId)?.round ?? null,
+            nflRound: recentNflRound(row, picksMap),
             effScore,
             effDisplayStats:
               effScore !== null
@@ -559,7 +551,6 @@ export const DraftStore = signalStore(
                     wopr: playerStats?.wopr,
                     cpoe: ngsStatsMap().get(row.playerId)?.cpoe,
                     weightedOpportunity: ffOppMap().get(row.playerId)?.weighted_opportunity,
-                    yprr: pfrStatsMap().get(row.playerId)?.yprr,
                   }
                 : null,
             breakoutAge: college?.breakoutAge ?? null,
@@ -674,7 +665,7 @@ export const DraftStore = signalStore(
         pfrStatsMap,
         ngsStatsMap,
         ffOppMap,
-        nflverseGsisIdByName,
+        draftPicksMap,
         /**
          * Player rows with WCS-pipeline fields back-filled. Drives the
          * weighted-composite sort and any UI surface that needs the new signals.

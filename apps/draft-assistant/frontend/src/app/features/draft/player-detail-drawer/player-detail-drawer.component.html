@@ -269,22 +269,39 @@
     <!-- ── Fantasy stats (shared panel: PPG, finishes, game log, usage, career) ── -->
     <section class="drawer-section">
       <h3 class="drawer-section-title">Fantasy Stats</h3>
-      <app-player-stats-panel
-        [playerId]="d.row.playerId"
-        [position]="d.row.position"
-        [fullName]="d.row.fullName"
-      />
+      <app-player-stats-panel [playerId]="d.row.playerId" [position]="d.row.position" />
     </section>
 
     <!-- ── Advanced Metrics ──────────────────────────────────────────── -->
     <section class="drawer-section">
-      <h3 class="drawer-section-title">Advanced Metrics</h3>
+      <h3 class="drawer-section-title">
+        Advanced Metrics
+        @if (d.nflStats; as nfl) {
+          ({{ nfl.season }})
+        }
+      </h3>
       <table class="stat-table">
         <tbody>
           <tr>
+            <td class="stat-label" zTooltip="NFL draft year, round and pick" zPosition="left">
+              NFL Draft
+            </td>
+            <td class="stat-val">
+              @if (d.nflPick; as pick) {
+                {{ pick.season }} R{{ pick.round }} #{{ pick.pick }}
+              } @else {
+                —
+              }
+            </td>
+            <td class="stat-label" zTooltip="Regular-season games played" zPosition="left">
+              Games
+            </td>
+            <td class="stat-val">{{ fmtNum(d.nflStats?.games) }}</td>
+          </tr>
+          <tr>
             <td
               class="stat-label"
-              zTooltip="Weighted Opportunity Rating: 1.5×target share + air yards share"
+              zTooltip="Weighted Opportunity Rating: 1.5×target share + 0.7×air yards share"
               zPosition="left"
             >
               WOPR
@@ -298,10 +315,14 @@
             </td>
           </tr>
           <tr>
-            <td class="stat-label" zTooltip="Yards per route run" zPosition="left">YPRR</td>
-            <td class="stat-val">{{ fmtNum(d.pfrStats?.yprr, 2) }}</td>
-            <td class="stat-label" zTooltip="Targets per route run" zPosition="left">TPRR</td>
-            <td class="stat-val">{{ fmtNum(d.pfrStats?.tprr, 3) }}</td>
+            <td class="stat-label" zTooltip="Share of the team's offensive snaps" zPosition="left">
+              Snap%
+            </td>
+            <td class="stat-val">{{ fmtPct(d.nflStats?.snap_pct) }}</td>
+            <td class="stat-label" zTooltip="Average depth of target in yards" zPosition="left">
+              aDOT
+            </td>
+            <td class="stat-val">{{ fmtNum(d.pfrStats?.adot, 1) }}</td>
           </tr>
           <tr>
             <td
@@ -314,7 +335,7 @@
             <td class="stat-val">{{ fmtNum(d.ngsStats?.cpoe, 1) }}</td>
             <td
               class="stat-label"
-              zTooltip="Weighted opportunity: 1.5×targets + rush attempts"
+              zTooltip="Weighted opportunity: targets + half of the rush attempts"
               zPosition="left"
             >
               Wtd Opp

@@ -2,7 +2,8 @@
  * sync-all.mjs — runs every data sync script and reports per source.
  *
  * - Independent sources run in parallel (limited concurrency).
- * - Dependent sources run afterwards (cfbd reads nflverse/combine.json).
+ * - Dependent sources run afterwards (the nflverse player files need the Sleeper IDs
+ *   in nflverse/rosters.json, cfbd reads nflverse/combine.json).
  * - A failing source never stops the others. Each script keeps its previous
  *   file on failure, so the build uses the last good data for that source.
  * - Writes a Markdown summary to $GITHUB_STEP_SUMMARY when running in Actions.
@@ -29,13 +30,13 @@ const SOURCES = [
   ["ffc", "fetch-ffc-adp.mjs"],
   ["sleeper-stats", "fetch-sleeper-stats.mjs"],
   ["espn-rosters", "fetch-espn-rosters.mjs"],
-  ["nflverse-player-stats", "fetch-nflverse-player-stats.mjs"],
-  ["nflverse-pfr", "fetch-nflverse-pfr-advstats.mjs"],
-  ["nflverse-ngs", "fetch-nflverse-ngs.mjs"],
-  ["nflverse-ff-opportunity", "fetch-nflverse-ff-opportunity.mjs"],
-  ["nflverse-draft-picks", "fetch-nflverse-draft-picks.mjs"],
-  ["nflverse-combine", "fetch-nflverse-combine.mjs"],
   ["nflverse-rosters", "fetch-nflverse-rosters.mjs"],
+  ["nflverse-player-stats", "fetch-nflverse-player-stats.mjs", ["nflverse-rosters"]],
+  ["nflverse-pfr", "fetch-nflverse-pfr-advstats.mjs", ["nflverse-rosters"]],
+  ["nflverse-ngs", "fetch-nflverse-ngs.mjs", ["nflverse-rosters"]],
+  ["nflverse-ff-opportunity", "fetch-nflverse-ff-opportunity.mjs", ["nflverse-rosters"]],
+  ["nflverse-draft-picks", "fetch-nflverse-draft-picks.mjs", ["nflverse-rosters"]],
+  ["nflverse-combine", "fetch-nflverse-combine.mjs", ["nflverse-rosters"]],
   ["nflverse-defense", "fetch-nflverse-defense-stats.mjs"],
   ["cfbd", "fetch-cfbd-rookies.mjs", ["nflverse-combine"]],
 ];

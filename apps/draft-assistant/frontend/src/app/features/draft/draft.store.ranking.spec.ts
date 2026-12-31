@@ -98,7 +98,6 @@ describe("draft ranking over a whole draft", () => {
             ngsStats$: nfl$,
             ffOpportunity$: nfl$,
             draftPicks$: nfl$,
-            rosters$: nfl$,
           },
         },
         { provide: CfbdService, useValue: { rookieMetricsByName$: of(new Map()) } },
@@ -170,7 +169,7 @@ describe("draft ranking over a whole draft", () => {
     const before = await run();
     rows = rows.map((r) => ({ ...r, age: 35 }));
     nflData = new Map(
-      rows.map((r) => [r.playerId, { round: 1, wopr: 0.9, yprr: 3, cpoe: 9, target_share: 0.4 }]),
+      rows.map((r) => [r.playerId, { round: 1, wopr: 0.9, adot: 12, cpoe: 9, target_share: 0.4 }]),
     );
     expect(await run()).toEqual(before);
   });
