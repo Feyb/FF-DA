@@ -1,4 +1,5 @@
 import { DraftPlayerRow } from "../../core/models";
+import { compareRanking } from "./utils/draft-score.util";
 
 export type DraftSortSource =
   | "combinedTier"
@@ -65,13 +66,8 @@ export function sortBySortSource(
       if (aRank !== bRank) return aRank - bRank;
       break;
     }
-    case "weightedComposite": {
-      // Descending: highest WCS first. Nulls (no consensus data) sort last.
-      const aWcs = a.weightedCompositeScore ?? -Infinity;
-      const bWcs = b.weightedCompositeScore ?? -Infinity;
-      if (aWcs !== bWcs) return bWcs - aWcs;
-      break;
-    }
+    case "weightedComposite":
+      return compareRanking(a, b);
   }
 
   // Tiebreak: sleeperRank

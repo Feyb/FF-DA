@@ -116,7 +116,7 @@
                 row.position
               }}</span>
               <span class="roster-name">{{ row.fullName }}</span>
-              <span class="roster-tier">Tier {{ row.combinedTier ?? "N/A" }}</span>
+              <span class="roster-tier">Tier {{ row.rankingTier ?? "N/A" }}</span>
               @if (row.adpDelta !== null) {
                 <span class="roster-adp" [ngClass]="adpDeltaClass(row.adpDelta)">{{
                   adpDeltaLabel(row.adpDelta)

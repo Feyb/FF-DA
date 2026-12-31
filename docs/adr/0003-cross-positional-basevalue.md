@@ -4,7 +4,8 @@ Date: 2026-12-04
 
 ## Status
 
-Accepted
+Accepted. The rules for need, cliff, VNP and the bracket are replaced by
+[ADR 0005](0005-tier-first-market-only-draft-score.md); the BaseValue scale still applies.
 
 ## Context
 

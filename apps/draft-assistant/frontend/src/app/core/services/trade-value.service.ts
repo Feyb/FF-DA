@@ -284,7 +284,7 @@ export class TradeValueService {
     const redraft = isRedraftLeague(league);
     const [rows, fcDynasty] = await Promise.all([
       this.playerNormalization.buildPlayerRows({
-        format: { isSuperflex, isRookie: false },
+        format: { isSuperflex, mode: "startup" },
         season: Number(league.season),
         sources: ["ktc", "flock", "fpAdp"],
       }),

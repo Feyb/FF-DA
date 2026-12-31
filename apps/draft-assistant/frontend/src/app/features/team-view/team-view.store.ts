@@ -504,7 +504,7 @@ export const TeamViewStore = signalStore(
               firstValueFrom(sleeperService.getAllPlayers()),
               firstValueFrom(ratingService.fetchPlayers(isSuperflex)),
               playerNormalizationService.buildPlayerRows({
-                format: { isSuperflex, isRookie: false },
+                format: { isSuperflex, mode: "startup" },
                 season: Number(season),
                 sources: ["ktc", "flock", "fpAdp"],
               }),

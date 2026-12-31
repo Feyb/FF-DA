@@ -14,7 +14,7 @@ Player references:
 Style:
 - English, direct, 3–5 sentences unless the user asks for more.
 - No headings. At most one short list.
-- Explain trade-offs in plain language: value vs. roster need vs. odds the player survives to the user's next pick vs. tier cliff.`;
+- Explain trade-offs in plain language: value vs. roster need vs. odds the player survives to the user's next pick vs. the cost of waiting. The ranking is tier first: a player in a better tier always comes before a player in a worse tier; WCS only orders players inside a tier. Age, draft capital, efficiency and injuries are information and are not part of WCS.`;
 
 /** max_tokens for "Why this pick?". */
 export const WHY_THIS_PICK_MAX_TOKENS = 450;

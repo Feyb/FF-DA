@@ -39,10 +39,7 @@ export class PlayerDetailDrawerComponent {
       pfrStats: pfrStats ?? null,
       ngsStats: ngsStats ?? null,
       ffOpp: ffOpp ?? null,
-      contextMod: this.store.contextModByPlayer().get(id) ?? null,
       needMult: this.store.needMultiplierByPlayer().get(id) ?? null,
-      runHeat: this.store.runHeatByPlayer().get(id) ?? null,
-      vnp: this.store.vnpByPlayer().get(id) ?? null,
       mc: this.store.mcConfidenceByPlayer().get(id) ?? null,
       eff: this.store.effScoreByPlayer().get(id) ?? null,
     };

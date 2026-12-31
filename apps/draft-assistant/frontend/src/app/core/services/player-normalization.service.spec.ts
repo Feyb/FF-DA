@@ -7,7 +7,7 @@ import { FlockRatingService } from "../adapters/flock/flock-rating.service";
 import { KtcRatingService } from "../adapters/ktc/ktc-rating.service";
 import { SleeperService } from "../adapters/sleeper/sleeper.service";
 import { FantasyCalcPlayer, FlockPlayer, KtcPlayer, SleeperCatalogPlayer } from "../models";
-import { PlayerNormalizationService } from "./player-normalization.service";
+import { LeagueFormat, PlayerNormalizationService } from "./player-normalization.service";
 
 const ktc = (playerName: string, over: Partial<KtcPlayer> = {}): KtcPlayer =>
   ({
@@ -61,7 +61,7 @@ describe("PlayerNormalizationService", () => {
 
   it("keeps the KTC value and rookie flag of a rookie whose name has a suffix", async () => {
     const rows = await TestBed.inject(PlayerNormalizationService).buildPlayerRows({
-      format: { isSuperflex: false, isRookie: false },
+      format: { isSuperflex: false, mode: "startup" },
       season: 2026,
     });
     const cooper = rows.find((r) => r.playerId === "13276");
@@ -69,5 +69,34 @@ describe("PlayerNormalizationService", () => {
     expect(cooper?.rookie).toBeTrue();
     expect(rows.find((r) => r.playerId === "8151")?.ktcValue).toBe(5000);
     expect(rows.find((r) => r.playerId === "13277")?.ktcValue).toBeNull();
+  });
+
+  const load = (format: LeagueFormat) =>
+    TestBed.inject(PlayerNormalizationService).buildPlayerRows({ format, season: 2026 });
+
+  it("loads dynasty values and dynasty ADP for a startup draft, and no redraft list", async () => {
+    await load({ isSuperflex: false, mode: "startup" });
+    expect(getValues.calls.allArgs()).toEqual([["1qb-dynasty"]]);
+    expect(getAdp.calls.allArgs()).toEqual([["dynasty"]]);
+  });
+
+  it("loads redraft values and the ADP list of the league's scoring", async () => {
+    await load({ isSuperflex: false, mode: "redraft", receptionPoints: 0.5 });
+    await load({ isSuperflex: false, mode: "redraft", receptionPoints: 1 });
+    await load({ isSuperflex: false, mode: "redraft", receptionPoints: 0 });
+    await load({ isSuperflex: true, mode: "redraft", receptionPoints: 0.5 });
+    expect(getAdp.calls.allArgs()).toEqual([["half-ppr"], ["ppr"], ["standard"], ["superflex"]]);
+    expect(getValues.calls.allArgs()).toEqual([
+      ["1qb-redraft"],
+      ["1qb-redraft"],
+      ["1qb-redraft"],
+      ["superflex-redraft"],
+    ]);
+  });
+
+  it("does not use a 1QB dynasty ADP list for superflex", async () => {
+    await load({ isSuperflex: true, mode: "startup" });
+    await load({ isSuperflex: true, mode: "rookie" });
+    expect(getAdp).not.toHaveBeenCalled();
   });
 });

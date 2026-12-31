@@ -114,7 +114,7 @@ export const PlayersStore = signalStore(
 
             const [rows, ktcPlayers, metadata, rosters] = await Promise.all([
               playerNorm.buildPlayerRows({
-                format: { isSuperflex, isRookie: false },
+                format: { isSuperflex, mode: "startup" },
                 season: currentSeason,
                 sources: ["ktc", "flock"],
               }),

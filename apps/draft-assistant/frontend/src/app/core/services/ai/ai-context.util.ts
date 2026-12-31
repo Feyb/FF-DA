@@ -37,7 +37,7 @@ export interface AiDraftContextInput {
     teams: number;
     isNeed: boolean;
   }[];
-  /** Player ids in rank order (rankAiCandidates: recommendations, then WCS). */
+  /** Player ids in the order of the main list (DraftStore.recommendations()). */
   recommendedIds: readonly string[];
   /** Enriched rows by player id (for WCS, pAvail, ADP, …). */
   rowsById: ReadonlyMap<string, DraftPlayerRow>;
@@ -47,42 +47,6 @@ export interface AiDraftContextInput {
   explanationsByPlayer: ReadonlyMap<string, string>;
   /** Set for "Why this pick?". */
   focusPlayerId?: string;
-}
-
-/**
- * Candidate ids for the AI context, in rank order: the Best Available
- * recommendations first (so everything the user sees is included), then every
- * other undrafted player by Weighted Composite Score (desc). UI position
- * filters are ignored so the AI sees the whole board; rookies-only is kept.
- * The result is capped at AI_CONTEXT_MAX_AVAILABLE.
- */
-export function rankAiCandidates(input: {
-  recommendedIds: readonly string[];
-  rows: readonly DraftPlayerRow[];
-  pickedIds: ReadonlySet<string>;
-  rookiesOnly: boolean;
-}): string[] {
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const id of input.recommendedIds) {
-    if (out.length >= AI_CONTEXT_MAX_AVAILABLE) return out;
-    if (seen.has(id) || input.pickedIds.has(id)) continue;
-    out.push(id);
-    seen.add(id);
-  }
-  const rest = input.rows
-    .filter((r) => !seen.has(r.playerId) && !input.pickedIds.has(r.playerId))
-    .filter((r) => !input.rookiesOnly || r.rookie)
-    .sort(
-      (a, b) =>
-        (b.weightedCompositeScore ?? Number.NEGATIVE_INFINITY) -
-        (a.weightedCompositeScore ?? Number.NEGATIVE_INFINITY),
-    );
-  for (const r of rest) {
-    if (out.length >= AI_CONTEXT_MAX_AVAILABLE) break;
-    out.push(r.playerId);
-  }
-  return out;
 }
 
 /** Round to 2 decimals. */
@@ -124,7 +88,7 @@ function toAiPlayer(row: DraftPlayerRow, rank: number, input: AiDraftContextInpu
     pos: row.position,
     team: row.team,
     age: row.age,
-    tier: row.combinedTier,
+    tier: row.rankingTier,
     wcs: row.weightedCompositeScore,
     rank,
     pAvailAtNext: row.pAvailAtNext,

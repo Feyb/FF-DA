@@ -1,4 +1,5 @@
 import { computed, effect, inject, untracked } from "@angular/core";
+import { resolveDraftMode } from "../utils/draft-format.util";
 import {
   patchState,
   signalStore,
@@ -13,7 +14,6 @@ import { AiSettingsStore } from "../../../core/services/ai/ai-settings.store";
 import { AiUsageStore } from "../../../core/services/ai/ai-usage.store";
 import {
   buildDraftContext,
-  rankAiCandidates,
   contextPlayerIds,
   serializeDraftContext,
 } from "../../../core/services/ai/ai-context.util";
@@ -25,10 +25,7 @@ import {
   WHY_THIS_PICK_MAX_TOKENS,
 } from "../../../core/services/ai/ai-prompts";
 import type { AiDraftContext, AiError } from "../../../core/services/ai/ai.types";
-import {
-  getSleeperDraftNameLabel,
-  isSleeperRookieDraft,
-} from "../../../core/adapters/sleeper/sleeper-draft.util";
+import { getSleeperDraftNameLabel } from "../../../core/adapters/sleeper/sleeper-draft.util";
 import { DraftStore } from "../draft.store";
 
 export interface AiMessage {
@@ -114,13 +111,7 @@ export const AiAssistantStore = signalStore(
           Number.isFinite(teamsSetting) && teamsSetting > 0
             ? teamsSetting
             : (league?.total_rosters ?? 12);
-        const leagueType = Number(league?.settings?.["type"]);
-        const draftType =
-          draft && isSleeperRookieDraft(draft)
-            ? "rookie"
-            : leagueType === 2
-              ? "startup"
-              : "redraft";
+        const draftType = resolveDraftMode(draft, league);
         const rows = draftStore.enrichedRows();
         return buildDraftContext({
           league: {
@@ -137,12 +128,7 @@ export const AiAssistantStore = signalStore(
           myRoster: draftStore.myRosterRows(),
           needs: draftStore.positionalNeeds(),
           positionRanks: draftStore.smartNeeds().active ? draftStore.smartNeeds().needs : undefined,
-          recommendedIds: rankAiCandidates({
-            recommendedIds: draftStore.recommendations().map((r) => r.playerId),
-            rows,
-            pickedIds: draftStore.pickedPlayerIds(),
-            rookiesOnly: draftStore.rookiesOnly(),
-          }),
+          recommendedIds: draftStore.recommendations().map((r) => r.playerId),
           rowsById: new Map(rows.map((r) => [r.playerId, r] as const)),
           signalsByPlayer: draftStore.wcsSignalsByPlayer(),
           explanationsByPlayer: draftStore.wcsExplanationByPlayer(),

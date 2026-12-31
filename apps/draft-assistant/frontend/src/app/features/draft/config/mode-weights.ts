@@ -1,9 +1,9 @@
 /**
  * Draft mode determines which weight set is applied to the consensus aggregator,
- * NeedMultiplier, and ContextMod. Three modes are supported:
- *   - startup:  dynasty startup draft (long-horizon, age matters most)
- *   - rookie:   rookie-only draft (NFL draft capital dominant)
- *   - redraft:  single-season redraft (in-season production dominant)
+ * and the NeedMultiplier. Three modes are supported:
+ *   - startup:  dynasty startup draft (dynasty values)
+ *   - rookie:   rookie-only draft (rookie rankings)
+ *   - redraft:  single-season redraft (redraft values and ADP)
  */
 export type DraftMode = "startup" | "rookie" | "redraft";
 
@@ -21,7 +21,6 @@ export const SOURCE_WEIGHTS: Record<DraftMode, Record<string, number>> = {
     fantasycalc: 0.25,
     fpAdp: 0.2,
     ffcAdp: 0.0,
-    projection: 0.05,
   },
   rookie: {
     ktc: 0.2,
@@ -30,16 +29,11 @@ export const SOURCE_WEIGHTS: Record<DraftMode, Record<string, number>> = {
     fantasycalc: 0.15,
     fpAdp: 0.1,
     ffcAdp: 0.0,
-    projection: 0.1,
   },
   redraft: {
-    ktc: 0.05,
-    flock: 0.2,
-    flockRookie: 0.05,
-    fantasycalc: 0.15,
-    fpAdp: 0.05,
-    ffcAdp: 0.0,
-    projection: 0.5,
+    // KTC, Flock and FantasyPros are dynasty rankings and say nothing about one season.
+    fantasycalc: 0.5,
+    ffcAdp: 0.5,
   },
 };
 
@@ -59,71 +53,11 @@ export const NEED_WEIGHTS: Record<
   redraft: { alpha: 0.35, beta: 0.2, gamma: 0.08, delta: 0.05 },
 };
 
-/**
- * Per-mode guard rails for the WCS. BaseValue (consensus) is the anchor; every
- * other signal may only nudge it. Without these limits a mid-tier TE could
- * overtake an elite RB through stacked scarcity/need bonuses.
- *
- *   needMin/needMax: NeedMultiplier clamp
- *   cliffMax:        max tier-cliff bonus inside the bracket
- *   vnpMax:          |VNP| clamp inside the bracket
- *   bracketMin/Max:  clamp of (1 + cliff + valueDelta + runHeat + vnp)
- *   effMax:          max ± effect of EffMult (efficiency / rookie score)
- *
- * Startup is tightest (consensus value dominates). Redraft is loosest
- * (roster construction matters more in a single season).
- */
-export const WCS_LIMITS: Record<
-  DraftMode,
-  {
-    needMin: number;
-    needMax: number;
-    cliffMax: number;
-    vnpMax: number;
-    bracketMin: number;
-    bracketMax: number;
-    effMax: number;
-  }
-> = {
-  startup: {
-    needMin: 0.85,
-    needMax: 1.15,
-    cliffMax: 0.15,
-    vnpMax: 0.15,
-    bracketMin: 0.85,
-    bracketMax: 1.25,
-    effMax: 0.08,
-  },
-  rookie: {
-    needMin: 0.9,
-    needMax: 1.1,
-    cliffMax: 0.15,
-    vnpMax: 0.15,
-    bracketMin: 0.85,
-    bracketMax: 1.25,
-    effMax: 0.15,
-  },
-  redraft: {
-    needMin: 0.8,
-    needMax: 1.3,
-    cliffMax: 0.2,
-    vnpMax: 0.2,
-    bracketMin: 0.85,
-    bracketMax: 1.3,
-    effMax: 0.15,
-  },
-};
-
-/**
- * ContextMod exponents applied to AgeMult per mode:
- *   startup → full curve (^1.0)
- *   rookie  → attenuated (^0.5), most prospects are 21-23
- *   redraft → minimal (^0.25), year-one production barely drops 27→28
- */
-export const AGE_MULT_EXPONENT: Record<DraftMode, number> = {
-  startup: 1.0,
-  rookie: 0.5,
-  redraft: 0.25,
+/** Clamp of the need multiplier per mode; redraft allows most, startup least. */
+export const NEED_LIMITS: Record<DraftMode, { needMin: number; needMax: number }> = {
+  startup: { needMin: 0.85, needMax: 1.15 },
+  rookie: { needMin: 0.9, needMax: 1.1 },
+  redraft: { needMin: 0.8, needMax: 1.3 },
 };
 
 /** Human-readable labels for the mode selector UI. */

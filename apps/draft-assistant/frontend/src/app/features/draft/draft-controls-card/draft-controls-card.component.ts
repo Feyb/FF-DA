@@ -101,7 +101,7 @@ export class DraftControlsCardComponent implements OnInit {
     value: DraftSortSource;
     label: string;
   }> = [
-    { value: "weightedComposite", label: "WCS" },
+    { value: "weightedComposite", label: "Draft ranking" },
     { value: "combinedTier", label: "Combined Tier" },
     { value: "ktcRank", label: "KTC Rank" },
     { value: "flockRank", label: "Flock Rank" },

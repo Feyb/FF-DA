@@ -1,8 +1,8 @@
 import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
-import type { McSimRequest, McSimResult } from "../workers/draft-mc.worker";
+import type { McSimRequest, McSimResult } from "../utils/draft-simulation.util";
 
-export type { McSimRequest, McSimResult } from "../workers/draft-mc.worker";
+export type { McSimRequest, McSimResult } from "../utils/draft-simulation.util";
 
 /**
  * Manages the Monte Carlo simulation Web Worker for draft tie-break analysis.

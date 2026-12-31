@@ -13,33 +13,25 @@ import { AppStore } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
-import { SurvivalService } from "../../core/services/survival.service";
 import { NflverseService } from "../../core/adapters/nflverse/nflverse.service";
-import { CfbdService } from "../../core/adapters/cfbd/cfbd.service";
+import { CfbdService, normalizeCfbdName } from "../../core/adapters/cfbd/cfbd.service";
 import { nflSeason } from "../../core/utils/season.util";
 import { toErrorMessage } from "../../core/utils/error.util";
-import { SOURCE_WEIGHTS } from "../draft/config/mode-weights";
-import { buildRookieScoreMap } from "../draft/utils/rookie-score.util";
-import { buildEffScoreInputs, computeEffScores } from "../draft/utils/efficiency-score.util";
-import { buildContextModMap } from "../draft/utils/context-mod.util";
-import { buildSchemeFitMap } from "../draft/utils/scheme-fit.util";
-import { computeVnp, VnpPlayer } from "../draft/utils/vnp.util";
+import { receptionPoints } from "../draft/utils/draft-format.util";
 import {
-  computeRunHeat,
   countRecentPositionPicks,
   POSITION_RUN_WINDOW,
+  runHazardFactors,
 } from "../draft/utils/board-state.util";
 import { generateExplanation } from "../draft/score-explanation.util";
+import { prepareBoard, scoreBoard, sortByRanking } from "../draft/utils/draft-score.util";
 import {
-  buildConsensusInputs,
-  buildContextModInputs,
-  buildRookieScoreInputs,
   buildRosterFillInfo,
-  buildSchemeFitInputs,
-  buildTierCliffInfo,
-  combineWcs,
   computeNeedMultipliers,
+  computeSmartNeeds,
 } from "../draft/utils/wcs-pipeline.util";
+import { MyRankingsRepository } from "../my-rankings/my-rankings.repository";
+import { MyRankingContext } from "../my-rankings/my-rankings.util";
 import {
   buildMarketPool,
   chooseCpuPick,
@@ -95,6 +87,8 @@ interface MockDraftState {
   /** Resolved user slot for the running draft. */
   userSlot: number;
   seed: number;
+  /** Every loaded player; the values are calculated over all of them. */
+  allRows: DraftPlayerRow[];
   /** Market-ordered player pool for the running draft. */
   rows: DraftPlayerRow[];
   picks: MockPick[];
@@ -109,6 +103,7 @@ export const MockDraftStore = signalStore(
     settings: defaultSettingsFromLeague(null),
     userSlot: 1,
     seed: 1,
+    allRows: [],
     rows: [],
     picks: [],
     searchQuery: "",
@@ -154,181 +149,139 @@ export const MockDraftStore = signalStore(
     };
   }),
 
-  // WCS pipeline — same building blocks as DraftStore (REQ-MD-08).
+  // Same ranking as the Draft page (REQ-MD-08, utils/draft-score.util.ts).
   withComputed(
     (
       store,
       aggregator = inject(ConsensusAggregatorService),
-      survival = inject(SurvivalService),
       nflverse = inject(NflverseService),
       cfbd = inject(CfbdService),
+      myRankingsRepo = inject(MyRankingsRepository),
     ) => {
-      const playerStatsMap = toSignal(nflverse.playerStats$, { initialValue: new Map() });
-      const pfrStatsMap = toSignal(nflverse.pfrAdvStats$, { initialValue: new Map() });
-      const ngsStatsMap = toSignal(nflverse.ngsStats$, { initialValue: new Map() });
-      const ffOppMap = toSignal(nflverse.ffOpportunity$, { initialValue: new Map() });
       const draftPicksMap = toSignal(nflverse.draftPicks$, { initialValue: new Map() });
       const cfbdMetricsByName = toSignal(cfbd.rookieMetricsByName$, { initialValue: new Map() });
 
-      const baseValueByPlayer = computed(() => {
-        const consensus = aggregator.aggregate(buildConsensusInputs(store.rows()), {
-          weights: SOURCE_WEIGHTS[store.settings().mode],
+      const myRanking = computed((): MyRankingContext | null => {
+        const settings = store.settings();
+        return myRankingsRepo.contextFor({
+          mode: settings.mode,
+          superflex: settings.format === "sf",
         });
-        const out = new Map<string, { baseValue: number | null; divergence: number | null }>();
-        for (const [pid, c] of consensus) {
-          out.set(pid, { baseValue: c.baseValue, divergence: c.divergence });
-        }
-        return out;
       });
 
-      // Static per-draft context (does not change per pick).
-      const effScoreByPlayer = computed(() => {
-        const rows = store.rows();
-        if (rows.length === 0) return new Map<string, number | null>();
-        return computeEffScores(
-          buildEffScoreInputs(
-            rows.map((r) => r.playerId),
-            new Map(rows.map((r) => [r.playerId, r.position])),
-            playerStatsMap(),
-            pfrStatsMap(),
-            ngsStatsMap(),
-            ffOppMap(),
-          ),
-        );
-      });
-      const contextModByPlayer = computed(() => {
-        const rows = store.rows();
-        const schemeMap = buildSchemeFitMap(buildSchemeFitInputs(rows));
-        const rookieMap = buildRookieScoreMap(
-          buildRookieScoreInputs(rows, draftPicksMap(), cfbdMetricsByName()),
-        );
-        return buildContextModMap(
-          buildContextModInputs(rows, effScoreByPlayer(), schemeMap, rookieMap, draftPicksMap()),
-          store.settings().mode,
-        );
-      });
+      /** Uses every row, not only the pool, so values match the Draft page. */
+      const preparedBoard = computed(() =>
+        prepareBoard(store.allRows(), store.settings().mode, {
+          aggregator,
+          myRanking: myRanking(),
+        }),
+      );
+      const baseValueByPlayer = computed(() => preparedBoard().base);
 
-      /** WCS + explanation for available players; only evaluated on the user's turn. */
+      /** Ranking + explanation for available players; only evaluated on the user's turn. */
       const wcsBoard = computed((): Map<string, { wcs: number; explanation: string }> => {
         const out = new Map<string, { wcs: number; explanation: string }>();
         if (!store.isUserTurn()) return out;
         const rows = store.rows();
         const mode = store.settings().mode;
-        const userSlot = store.userSlot();
-        const picks = store.picks();
         const nextPick = store.userNextPickNumber();
-        const baseMap = baseValueByPlayer();
-        const ctxMap = contextModByPlayer();
+        const currentPick = store.currentPickNo();
+        const board = preparedBoard();
 
-        const pAvailMap = new Map<string, number>();
-        if (nextPick !== null) {
-          for (const r of rows) {
-            if (r.adpMean === null) continue;
-            const std = r.adpStd ?? survival.estimateSigma(r.adpMean);
-            pAvailMap.set(r.playerId, survival.pAvailableAt(nextPick, r.adpMean, std));
-          }
-        }
-        const cliffMap = buildTierCliffInfo(rows, baseMap, pAvailMap);
-
-        const sleeperPicks = picks.map((p) => ({
+        const picks = store.picks().map((p) => ({
           roster_id: p.slot,
           player_id: p.playerId,
           pick_no: p.pickNo,
         }));
         const { configuredByPos, filledByPos } = buildRosterFillInfo(
           store.rosterTemplate(),
-          sleeperPicks,
-          userSlot,
+          picks,
+          store.userSlot(),
           rows,
           [],
         );
         const rowById = store.rowById();
         const qbByTeam = new Map<string, string>();
         const byeCounts = new Map<number, number>();
-        for (const p of picks) {
+        for (const p of store.picks()) {
           if (!p.isUser) continue;
           const r = rowById.get(p.playerId);
           if (r?.position === "QB" && r.team) qbByTeam.set(r.team, r.fullName);
           if (r?.byeWeek != null) byeCounts.set(r.byeWeek, (byeCounts.get(r.byeWeek) ?? 0) + 1);
         }
         const available = store.availableRows();
-        const needMap = computeNeedMultipliers(
+        // Same needs as in a real league, where every mock team starts with an empty roster.
+        const smart = computeSmartNeeds({
+          mode,
+          rosterPositions: store.rosterTemplate(),
+          leagueRosters: Array.from({ length: store.settings().teams }, (_, i) => ({
+            rosterId: i + 1,
+            playerIds: [],
+          })),
+          picks,
+          userRosterId: store.userSlot(),
+          existingRosterPlayerIds: [],
+          rows,
+          base: board.base,
+        });
+        const needMultipliers = computeNeedMultipliers(
           available,
           mode,
           configuredByPos,
           filledByPos,
           qbByTeam,
           byeCounts,
+          smart.active ? new Map(smart.needs.map((n) => [n.position, n])) : null,
         );
-        const posById = new Map(rows.map((r) => [r.playerId, r.position as string]));
-        const runMap = computeRunHeat(
-          sleeperPicks,
-          posById,
-          available.map((r) => r.playerId),
-        );
-        const recent = countRecentPositionPicks(sleeperPicks, posById);
-        const vnpMap =
-          nextPick === null
-            ? new Map<string, number>()
-            : computeVnp(
-                available.map(
-                  (r): VnpPlayer => ({
-                    playerId: r.playerId,
-                    position: r.position,
-                    projection: baseMap.get(r.playerId)?.baseValue ?? null,
-                    adpMean: r.adpMean,
-                    adpStd: r.adpStd,
-                  }),
-                ),
-                nextPick,
-                (n, m, s) => survival.pAvailableAt(n, m, s),
-              );
-        const effMap = effScoreByPlayer();
-        const currentPickNumber = store.currentPickNo();
+        const positionById = new Map(rows.map((r) => [r.playerId, r.position as string]));
+        const scores = scoreBoard({
+          rows,
+          board,
+          pickedIds: store.pickedIds(),
+          opponentPicks:
+            nextPick === null
+              ? null
+              : Array.from({ length: nextPick - currentPick - 1 }, (_, i) => currentPick + 1 + i),
+          needMultipliers,
+          hazardFactors: runHazardFactors(picks, positionById),
+          avoidIds: myRanking()?.avoidIds ?? null,
+        });
+        const ranked = sortByRanking(available, board.tiers, scores);
+        const recent = countRecentPositionPicks(picks, positionById);
+        const leftInTier = new Map<string, number>();
+        const tierKey = (r: DraftPlayerRow) => `${r.position}:${board.tiers.get(r.playerId)}`;
+        for (const r of ranked) leftInTier.set(tierKey(r), (leftInTier.get(tierKey(r)) ?? 0) + 1);
 
-        for (const row of available) {
-          const base = baseMap.get(row.playerId);
-          if (!base || base.baseValue === null) continue;
-          const tierInfo = cliffMap.get(row.playerId);
-          const needMult = needMap.get(row.playerId) ?? 1.0;
-          const vnp = vnpMap.get(row.playerId) ?? 0;
-          const wcs = combineWcs(
-            {
-              baseValue: base.baseValue,
-              cliffRaw: tierInfo?.cliff ?? 0,
-              pAvail: pAvailMap.get(row.playerId),
-              runHeat: runMap.get(row.playerId) ?? 0,
-              vnp,
-              needMult,
-              contextMod: ctxMap.get(row.playerId) ?? 1.0,
-            },
-            mode,
-          );
+        // Insertion order is the ranking order.
+        for (const row of ranked) {
+          const base = board.base.get(row.playerId);
+          const score = scores.get(row.playerId);
+          if (!score || !base) continue;
+          const college = cfbdMetricsByName().get(normalizeCfbdName(row.fullName));
           const explanation = generateExplanation({
             baseValue: base.baseValue,
             baseValueDivergence: base.divergence,
-            pAvailAtNext: pAvailMap.get(row.playerId) ?? null,
-            tierCliffScore: tierInfo?.cliff ?? null,
-            nextTierMeanBaseValue: tierInfo?.nextMean ?? null,
-            thisTierMeanBaseValue: tierInfo?.thisMean ?? null,
-            tier: tierInfo?.tier ?? null,
-            adpDelta: row.adpDelta,
-            adpMean: row.adpMean,
-            currentPickNumber,
+            pAvailAtNext: score.pAvailAtNext,
+            waitingBonus: score.waitingBonus,
+            valueIfWaiting: score.valueIfWaiting,
+            tier: board.tiers.get(row.playerId) ?? null,
+            lastInTier: leftInTier.get(tierKey(row)) === 1,
+            expectedPick: board.expected.get(row.playerId)?.mean ?? null,
+            currentPickNumber: currentPick,
             age: row.age,
             position: row.position,
             positionRunCount: recent[row.position] ?? 0,
             positionRunWindow: POSITION_RUN_WINDOW,
-            needMultiplier: needMult,
+            needMultiplier: needMultipliers.get(row.playerId) ?? 1,
             draftMode: mode,
             nflRound: draftPicksMap().get(row.playerId)?.round ?? null,
-            effScore: effMap.get(row.playerId) ?? null,
-            vnp,
+            breakoutAge: college?.breakoutAge ?? null,
+            ras: college?.ras ?? null,
             stackSynergyQbName:
               row.position !== "QB" && row.team ? (qbByTeam.get(row.team) ?? null) : null,
             injuryStatus: row.injuryStatus,
           });
-          out.set(row.playerId, { wcs, explanation });
+          out.set(row.playerId, { wcs: score.score, explanation });
         }
         return out;
       });
@@ -338,12 +291,11 @@ export const MockDraftStore = signalStore(
   ),
 
   withComputed((store, appStore = inject(AppStore)) => ({
-    /** Top WCS picks with explanations (REQ-MD-14). */
+    /** Top picks in ranking order with explanations (REQ-MD-14). */
     recommendations: computed((): MockRecommendation[] => {
       const board = store.wcsBoard();
       const rowById = store.rowById();
       return [...board.entries()]
-        .sort((a, b) => b[1].wcs - a[1].wcs)
         .slice(0, RECOMMENDATION_COUNT)
         .map(([pid, v]) => ({ row: rowById.get(pid)!, wcs: v.wcs, explanation: v.explanation }))
         .filter((r) => !!r.row);
@@ -360,7 +312,9 @@ export const MockDraftStore = signalStore(
         .filter((r) => !q || r.fullName.toLowerCase().includes(q))
         .map((row) => ({ row, wcs: board.get(row.playerId)?.wcs ?? null }));
       if (board.size > 0) {
-        list.sort((a, b) => (b.wcs ?? -Infinity) - (a.wcs ?? -Infinity));
+        const place = new Map([...board.keys()].map((id, i) => [id, i]));
+        const placeOf = (r: MockListRow): number => place.get(r.row.playerId) ?? place.size;
+        list.sort((a, b) => placeOf(a) - placeOf(b));
       }
       return list.slice(0, MAX_LIST_ROWS);
     }),
@@ -425,7 +379,6 @@ export const MockDraftStore = signalStore(
       appStore = inject(AppStore),
       storage = inject(StorageService),
       playerNorm = inject(PlayerNormalizationService),
-      survival = inject(SurvivalService),
     ) => {
       let timer: ReturnType<typeof setTimeout> | null = null;
       const rowsCache = new Map<string, DraftPlayerRow[]>();
@@ -451,14 +404,16 @@ export const MockDraftStore = signalStore(
           teamPicks.map((p) => rowById.get(p.playerId)?.position ?? ""),
         );
         const playerId = chooseCpuPick(
-          store.availableRows(),
+          store
+            .rows()
+            .map((r, i) => ({ playerId: r.playerId, position: r.position, marketRank: i + 1 }))
+            .filter((r) => !store.pickedIds().has(r.playerId)),
           {
             pickNo,
             counts,
             slots: store.rosterSlots(),
             format,
             picksLeftIncludingThis: Math.max(1, rounds - teamPicks.length),
-            sigmaFn: (m) => survival.estimateSigma(m),
           },
           createRng(mixSeed(store.seed(), pickNo)),
         );
@@ -515,16 +470,19 @@ export const MockDraftStore = signalStore(
       };
 
       const loadRows = async (settings: MockDraftSettings): Promise<DraftPlayerRow[]> => {
-        const isRookie = settings.mode === "rookie";
         const isSuperflex = settings.format === "sf";
-        const key = `${isSuperflex}|${isRookie}`;
+        const rec = receptionPoints(null, appStore.selectedLeague());
+        const key = `${isSuperflex}|${settings.mode}|${rec}`;
         let rows = rowsCache.get(key);
         if (!rows) {
           const season = Number(appStore.selectedLeague()?.season ?? nflSeason());
-          rows = await playerNorm.buildPlayerRows({ format: { isSuperflex, isRookie }, season });
+          rows = await playerNorm.buildPlayerRows({
+            format: { isSuperflex, mode: settings.mode, receptionPoints: rec },
+            season,
+          });
           rowsCache.set(key, rows);
         }
-        return buildMarketPool(rows, settings.mode);
+        return rows;
       };
 
       return {
@@ -545,12 +503,14 @@ export const MockDraftStore = signalStore(
           const resolvedSeed = (seed ?? Date.now()) >>> 0;
           patchState(store, { phase: "loading", error: null, picks: [], searchQuery: "" });
           try {
-            const rows = await loadRows(settings);
+            const allRows = await loadRows(settings);
+            const rows = buildMarketPool(allRows, settings.mode);
             if (rows.length === 0) throw new Error("No players with rankings available.");
             const userSlot =
               settings.userSlot ??
               1 + Math.floor(createRng(mixSeed(resolvedSeed, -1))() * settings.teams);
             patchState(store, {
+              allRows,
               rows,
               userSlot,
               seed: resolvedSeed,

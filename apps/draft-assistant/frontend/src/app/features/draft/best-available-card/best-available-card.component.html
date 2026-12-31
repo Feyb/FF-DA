@@ -10,7 +10,7 @@
       @for (entry of store.bestAvailableByPosition(); track entry.position) {
         <div
           class="best-available-entry"
-          [ngClass]="entry.player?.combinedTier ?? null | tierColor"
+          [ngClass]="entry.player?.rankingTier ?? null | tierColor"
           [class.ba-entry--clickable]="!!entry.player"
           [attr.role]="entry.player ? 'button' : null"
           [attr.tabindex]="entry.player ? 0 : null"
@@ -55,10 +55,10 @@
                     <span class="ba-pill-val">#{{ rank }}</span>
                   </span>
                 }
-                @if (entry.player.combinedTier !== null) {
+                @if (entry.player.rankingTier !== null) {
                   <span class="ba-pill">
                     <span class="ba-pill-label">Tier</span>
-                    <span class="ba-pill-val">T{{ entry.player.combinedTier }}</span>
+                    <span class="ba-pill-val">T{{ entry.player.rankingTier }}</span>
                   </span>
                 }
                 @let effGrade = effGradeForPlayer(entry);

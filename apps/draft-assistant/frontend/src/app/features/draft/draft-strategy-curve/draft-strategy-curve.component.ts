@@ -24,17 +24,14 @@ export class DraftStrategyCurveComponent {
   protected readonly curveEntries = computed((): CurveEntry[] => {
     const wcsMap = this.store.weightedCompositeByPlayer();
     const mcMap = this.store.mcConfidenceByPlayer();
-    const draftedIds = new Set(this.store.picks().map((p) => p.player_id));
-    const rows = this.store.enrichedRows();
-
-    const undrafted = rows
-      .filter((r) => !draftedIds.has(r.playerId) && (wcsMap.get(r.playerId) ?? null) !== null)
-      .sort((a, b) => (wcsMap.get(b.playerId) ?? 0) - (wcsMap.get(a.playerId) ?? 0))
+    const undrafted = this.store
+      .rankedAvailable()
+      .filter((r) => wcsMap.has(r.playerId))
       .slice(0, 12);
 
     if (undrafted.length === 0) return [];
 
-    const maxWcs = wcsMap.get(undrafted[0].playerId) ?? 1;
+    const maxWcs = Math.max(...undrafted.map((r) => wcsMap.get(r.playerId) ?? 0));
 
     return undrafted.map((row) => {
       const wcs = wcsMap.get(row.playerId) ?? 0;

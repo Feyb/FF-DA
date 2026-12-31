@@ -2,6 +2,7 @@
  * Pure, deterministic logic for the Mock Draft Simulator (REQ-MD-*).
  * No Angular, no I/O — everything here is unit-tested.
  */
+import { estimateSigma } from "../../core/utils/survival.util";
 import type { DraftPlayerRow } from "../../core/models";
 import type { DraftMode } from "../draft/config/mode-weights";
 
@@ -150,12 +151,17 @@ export function nextPickForSlot(
 // ── Player pool / market ranks ───────────────────────────────────────────────
 
 /** Market ordering key per mode (lower = drafted earlier). Null = not draftable. */
-export function marketKey(row: DraftPlayerRow, mode: DraftMode): number | null {
+export function marketKey(
+  row: DraftPlayerRow,
+  mode: DraftMode,
+  redraftRank: number | null = null,
+): number | null {
   const chain =
     mode === "rookie"
       ? [row.flockRookieRank, row.ktcRank, row.fpAdpRank, row.averageRank]
       : mode === "redraft"
-        ? [row.adpMean, row.fpAdpRank, row.averageRank, row.ktcRank]
+        ? // KTC, Flock and FantasyPros are dynasty rankings and do not count here.
+          [row.adpMean, redraftRank]
         : [row.fpAdpRank, row.ktcRank, row.averageRank, row.adpMean];
   for (const v of chain) {
     if (v !== null && v !== undefined && Number.isFinite(v)) return v;
@@ -164,21 +170,25 @@ export function marketKey(row: DraftPlayerRow, mode: DraftMode): number | null {
 }
 
 /**
- * Build the mock player pool: rookies only in rookie mode, ordered by market
- * key, with `adpMean` re-expressed as the 1-based market rank inside this pool
- * (and `adpStd` cleared so the survival model falls back to estimateSigma).
- * This keeps CPU picks, pAvailAtNext and VNP consistent for every mode (REQ-MD-06).
+ * The players a mock draft offers, in market order: rookies only in rookie mode,
+ * ordered by market key (REQ-MD-06). CPU drafters use the place in this list as ADP.
  */
 export function buildMarketPool(
   rows: readonly DraftPlayerRow[],
   mode: DraftMode,
 ): DraftPlayerRow[] {
+  const redraftRank = new Map(
+    rows
+      .filter((r) => r.fantasyCalcValue !== null)
+      .sort((a, b) => b.fantasyCalcValue! - a.fantasyCalcValue!)
+      .map((r, i) => [r.playerId, i + 1]),
+  );
   return rows
     .filter((r) => mode !== "rookie" || r.rookie)
-    .map((r) => ({ row: r, key: marketKey(r, mode) }))
+    .map((r) => ({ row: r, key: marketKey(r, mode, redraftRank.get(r.playerId) ?? null) }))
     .filter((x): x is { row: DraftPlayerRow; key: number } => x.key !== null)
     .sort((a, b) => a.key - b.key || a.row.sleeperRank - b.row.sleeperRank)
-    .map((x, i) => ({ ...x.row, adpMean: i + 1, adpStd: null }));
+    .map((x) => x.row);
 }
 
 // ── Roster template / needs ──────────────────────────────────────────────────
@@ -268,8 +278,6 @@ export interface CpuPickContext {
   slots: Record<string, number>;
   format: MockFormat;
   picksLeftIncludingThis: number;
-  /** ADP sigma model — pass SurvivalService.estimateSigma. */
-  sigmaFn: (adpMean: number) => number;
 }
 
 /**
@@ -277,15 +285,14 @@ export interface CpuPickContext {
  * weighted by ADP proximity × roster need. `available` must be market-ordered.
  */
 export function chooseCpuPick(
-  available: readonly Pick<DraftPlayerRow, "playerId" | "position" | "adpMean">[],
+  available: readonly { playerId: string; position: string; marketRank: number }[],
   ctx: CpuPickContext,
   rng: () => number,
 ): string | null {
   const candidates = available.slice(0, CPU_CANDIDATE_POOL);
   if (candidates.length === 0) return null;
-  const sigma = ctx.sigmaFn(ctx.pickNo);
-  const weights = candidates.map((c, i) => {
-    const rank = c.adpMean ?? ctx.pickNo + i;
+  const sigma = estimateSigma(ctx.pickNo);
+  const weights = candidates.map((c) => {
     const need = cpuNeedFactor(
       c.position as MockPosition,
       ctx.counts,
@@ -293,7 +300,7 @@ export function chooseCpuPick(
       ctx.format,
       ctx.picksLeftIncludingThis,
     );
-    return Math.max(1e-9, adpProximityWeight(rank, ctx.pickNo, sigma) * need);
+    return Math.max(1e-9, adpProximityWeight(c.marketRank, ctx.pickNo, sigma) * need);
   });
   const total = weights.reduce((a, b) => a + b, 0);
   let r = rng() * total;

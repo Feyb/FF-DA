@@ -1,6 +1,6 @@
 /// <reference types="jasmine" />
 
-import { SurvivalService } from "../../core/services/survival.service";
+import type { DraftPlayerRow } from "../../core/models";
 import {
   adpProximityWeight,
   buildMarketPool,
@@ -26,7 +26,8 @@ import {
 } from "./mock-draft-engine.util";
 import { buildMockPool, buildMockRow } from "./mock-draft.testing";
 
-const sigma = (m: number): number => new SurvivalService().estimateSigma(m);
+/** Adds the place in the market order that CPU drafters go by. */
+const ranked = (rows: DraftPlayerRow[]) => rows.map((r, i) => ({ ...r, marketRank: i + 1 }));
 
 describe("mock-draft-engine.util", () => {
   describe("createRng / mixSeed", () => {
@@ -138,19 +139,20 @@ describe("mock-draft-engine.util", () => {
         averageRank: null,
       });
       expect(marketKey(none, "startup")).toBeNull();
+      // Redraft: dynasty rankings never decide; without ADP the redraft value rank does.
+      const noAdp = buildMockRow({ adpMean: null, fpAdpRank: 1, ktcRank: 1, averageRank: 1 });
+      expect(marketKey(noAdp, "redraft")).toBeNull();
+      expect(marketKey(noAdp, "redraft", 7)).toBe(7);
     });
 
-    it("orders the pool and rewrites adpMean as 1-based market rank", () => {
+    it("orders the pool by market key and keeps the rows as they are", () => {
       const rows = [
         buildMockRow({ playerId: "b", fpAdpRank: 5 }),
         buildMockRow({ playerId: "a", fpAdpRank: 2 }),
         buildMockRow({ playerId: "x", fpAdpRank: null, ktcRank: null, averageRank: null }),
       ];
       const pool = buildMarketPool(rows, "startup");
-      expect(pool.map((r) => [r.playerId, r.adpMean, r.adpStd])).toEqual([
-        ["a", 1, null],
-        ["b", 2, null],
-      ]);
+      expect(pool).toEqual([rows[1], rows[0]]);
     });
 
     it("keeps only rookies in rookie mode", () => {
@@ -201,14 +203,13 @@ describe("mock-draft-engine.util", () => {
     });
 
     it("is deterministic with a seeded rng and picks near ADP", () => {
-      const pool = buildMarketPool(buildMockPool(40), "startup");
+      const pool = ranked(buildMarketPool(buildMockPool(40), "startup"));
       const ctx = {
         pickNo: 1,
         counts: countPositions([]),
         slots: countSlots(starterTemplate("1qb")),
         format: "1qb" as const,
         picksLeftIncludingThis: 15,
-        sigmaFn: sigma,
       };
       const a = chooseCpuPick(pool, ctx, createRng(mixSeed(9, 1)));
       const b = chooseCpuPick(pool, ctx, createRng(mixSeed(9, 1)));
@@ -228,11 +229,10 @@ describe("mock-draft-engine.util", () => {
         slots: countSlots(starterTemplate("1qb")),
         format: "1qb" as const,
         picksLeftIncludingThis: 12,
-        sigmaFn: sigma,
       };
       let wrCount = 0;
       for (let s = 0; s < 50; s++) {
-        if (chooseCpuPick([...qbs, wr], ctx, createRng(s)) === "wr") wrCount++;
+        if (chooseCpuPick(ranked([...qbs, wr]), ctx, createRng(s)) === "wr") wrCount++;
       }
       expect(wrCount).toBeGreaterThan(30);
     });
@@ -247,7 +247,6 @@ describe("mock-draft-engine.util", () => {
             slots: {},
             format: "1qb",
             picksLeftIncludingThis: 1,
-            sigmaFn: sigma,
           },
           createRng(1),
         ),

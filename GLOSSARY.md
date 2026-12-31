@@ -18,9 +18,13 @@ An external feed of player rankings/values that contributes fields to
 Callers ask `PlayerNormalizationService` for a subset via the `sources` input.
 
 **LeagueFormat**
-The pair of facts that drive format-specific adapter fetches:
-`{ isSuperflex, isRookie }`. 1QB vs Superflex affects which KTC/Flock/FantasyPros
-file ships; rookie vs redraft affects which FantasyCalc/FFC variant applies.
+The facts that decide which list of each source is loaded:
+`{ isSuperflex, mode, receptionPoints }`. Mode is the **Draft mode**; reception points
+choose the redraft ADP list (Standard, Half-PPR, PPR).
+
+**Draft mode**
+What a draft is about: `startup` (dynasty values), `rookie` (rookies only) or `redraft`
+(one season). Follows the opened draft; the user can change it per draft.
 
 **PlayerNormalizationService**
 The single module that owns the pipeline external sources →
@@ -38,7 +42,7 @@ this browser (`ffda.ai.settings` in localStorage) and sent only to
 The compact JSON snapshot of the live draft sent with every AI request
 (`AiDraftContext`, built by `buildDraftContext()` in `core/services/ai/ai-context.util.ts`):
 league settings, pick state, my roster, positional needs and the top recommended
-players with their WCS, explanation signals and rule-based explanation. Rebuilt on
+players with their Draft score, explanation signals and rule-based explanation. Rebuilt on
 every send; null fields dropped, numbers rounded to 2 decimals.
 
 **Player reference**
@@ -58,21 +62,39 @@ top-N available players by market rank, weighted by ADP proximity × roster need
 using a seeded RNG.
 
 **Market key / market rank**
-The mode-specific ordering used as ADP in a mock draft (`marketKey()`):
-rookie → Flock rookie rank, redraft → FFC `adpMean`, startup → FantasyPros
-dynasty ADP, each with fallbacks. The market rank is the player's 1-based
-position in the mock pool and replaces `adpMean` for that draft.
+The mode-specific order CPU drafters go by (`marketKey()`): rookie → Flock rookie rank,
+redraft → redraft ADP, then redraft value rank, startup → FantasyPros dynasty ADP, each with
+fallbacks. The market rank is the player's 1-based place in that order.
+
+## Draft ranking terms
+
+**Draft score**
+BaseValue × roster need × (1 + **Waiting bonus**). Orders players inside a **Ranking tier**.
+Code names: `weightedCompositeScore`, WCS.
+_Avoid_: composite score in the UI
+
+**Waiting bonus**
+Up to 15 % for a position that is expected to be weaker at the user's next pick: half the
+relative loss in value.
+_Avoid_: tier cliff, value over next pick, run bonus
+
+**Ranking tier**
+The overall tier that orders the draft ranking before any score: Flock tiers in startup and
+rookie drafts, tiers calculated from redraft values in redraft, or the user's own tiers.
+
+**Expected pick**
+The pick number at which a player is usually drafted (ADP), or his place in the ranking when
+no usable ADP list exists.
 
 **BaseValue**
 Consensus 0–100 player value from `ConsensusAggregatorService`, on one
 cross-positional scale (overall rank → `exp(-(rank − 1)/100)`, FantasyCalc value /
-max; best player in the pool = 100). The anchor of the WCS; other signals are
-capped by `WCS_LIMITS` so they can only nudge it.
+max; best player in the pool = 100). The basis of the Draft score.
 
-**WCS pipeline utils**
-The pure WCS building blocks in `features/draft/utils/wcs-pipeline.util.ts`
-(`buildConsensusInputs`, `buildTierCliffInfo`, `computeNeedMultipliers`,
-`combineWcs`, …) shared by `DraftStore` and `MockDraftStore`.
+**Draft ranking utils**
+The pure functions behind the ranking, shared by `DraftStore` and `MockDraftStore`:
+`draft-score.util.ts` (`prepareBoard`, `scoreBoard`, `sortByRanking`) and
+`wcs-pipeline.util.ts` (consensus inputs, roster needs).
 
 **Team grade**
 End-of-mock grade: a team's summed BaseValue divided by the league average,
@@ -284,5 +306,5 @@ A player's 1-based position on the user's ranking board. On the Draft page (togg
 it is blended into BaseValue with the **My Rank weight** (0–100 %).
 
 **Avoid flag**
-A per-player mark on a ranking board. On the Draft page it lowers WCS (× 0.85), moves
+A per-player mark on a ranking board. On the Draft page it lowers the Draft score (× 0.85), moves
 the player behind others in recommendations and shows an "Avoid" badge.

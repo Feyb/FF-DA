@@ -5,7 +5,6 @@ import {
   AiDraftContextInput,
   buildDraftContext,
   contextPlayerIds,
-  rankAiCandidates,
   serializeDraftContext,
 } from "./ai-context.util";
 
@@ -16,7 +15,7 @@ function row(id: string, overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRo
     position: "WR",
     team: "KC",
     age: 24,
-    combinedTier: 2,
+    rankingTier: 2,
     weightedCompositeScore: 71.23456,
     pAvailAtNext: 0.456789,
     adpMean: 12.3456,
@@ -30,12 +29,11 @@ function signals(overrides: Partial<ExplanationSignals> = {}): ExplanationSignal
     baseValue: 80.12345,
     baseValueDivergence: null,
     pAvailAtNext: 0.3333,
-    tierCliffScore: null,
-    nextTierMeanBaseValue: null,
-    thisTierMeanBaseValue: null,
+    waitingBonus: 0.05,
+    valueIfWaiting: 72,
     tier: 2,
-    adpDelta: null,
-    adpMean: 12.3456,
+    lastInTier: false,
+    expectedPick: 12.3456,
     currentPickNumber: 15,
     age: 24,
     position: "WR",
@@ -167,42 +165,5 @@ describe("buildDraftContext", () => {
   it("lists roster + available ids as known Player reference ids", () => {
     const ctx = buildDraftContext(makeInput(2));
     expect(contextPlayerIds(ctx)).toEqual(["900", "1", "2"]);
-  });
-});
-
-describe("rankAiCandidates", () => {
-  it("puts recommendations first, then fills by WCS desc, skipping picked", () => {
-    const rows = [
-      row("a", { weightedCompositeScore: 50 }),
-      row("b", { weightedCompositeScore: 90 }),
-      row("c", { weightedCompositeScore: 70 }),
-      row("d", { weightedCompositeScore: 95 }),
-      row("e", { weightedCompositeScore: null as unknown as number }),
-    ];
-    const ids = rankAiCandidates({
-      recommendedIds: ["a", "x"],
-      rows,
-      pickedIds: new Set(["d", "x"]),
-      rookiesOnly: false,
-    });
-    expect(ids).toEqual(["a", "b", "c", "e"]);
-  });
-
-  it("caps at the context limit and respects rookies-only", () => {
-    const rows = Array.from({ length: 50 }, (_, i) =>
-      row(String(i), { weightedCompositeScore: i, rookie: i % 2 === 0 } as Partial<DraftPlayerRow>),
-    );
-    expect(
-      rankAiCandidates({ recommendedIds: [], rows, pickedIds: new Set(), rookiesOnly: false })
-        .length,
-    ).toBe(AI_CONTEXT_MAX_AVAILABLE);
-    const rookies = rankAiCandidates({
-      recommendedIds: [],
-      rows,
-      pickedIds: new Set(),
-      rookiesOnly: true,
-    });
-    expect(rookies.length).toBe(25);
-    expect(rookies[0]).toBe("48");
   });
 });

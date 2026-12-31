@@ -11,16 +11,18 @@
  *   FFC_SYNC_STRICT   – "true" to fail on errors (default: false).
  *
  * API endpoint: https://fantasyfootballcalculator.com/api/v1/adp/{format}
- *   format: half-ppr | ppr | standard | dynasty | rookie | superflex | 2qb
+ *   format: half-ppr | ppr | standard | dynasty | rookie | 2qb
  *   query : ?teams=12&year={Y}
  *
  * The API is keyless and free; we mirror it nightly into bundled JSON to avoid
  * runtime CORS issues and keep the SPA fully static.
  */
 
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isCurrentAdp } from "./lib/adp.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -36,7 +38,8 @@ const FORMATS = [
   { key: "half-ppr", output: "adp-half-ppr-12team.json", path: "half-ppr" },
   { key: "ppr", output: "adp-ppr-12team.json", path: "ppr" },
   { key: "standard", output: "adp-standard-12team.json", path: "standard" },
-  { key: "superflex", output: "adp-superflex-12team.json", path: "superflex" },
+  // FFC has no superflex list; its 2QB list values quarterbacks the same way.
+  { key: "superflex", output: "adp-superflex-12team.json", path: "2qb" },
   { key: "dynasty", output: "adp-dynasty-12team.json", path: "dynasty" },
   { key: "rookie", output: "adp-rookie-12team.json", path: "rookie" },
 ];
@@ -124,13 +127,22 @@ async function run() {
 
   for (const formatConfig of FORMATS) {
     try {
-      const { players, meta, url } = await fetchFormat(formatConfig);
+      const { players: fetched, meta, url } = await fetchFormat(formatConfig);
+      // An outdated list is written as empty, and the app uses the ranking order instead.
+      const outdated = !isCurrentAdp(meta);
+      const players = outdated ? [] : fetched;
+      if (outdated) {
+        console.warn(
+          `[ffc-sync] "${formatConfig.key}" ADP is from ${meta?.end_date}; ignored as outdated`,
+        );
+      }
       const outputPath = resolve(OUTPUT_DIR, formatConfig.output);
       await writeJsonFile(outputPath, players);
 
       metadata.formats[formatConfig.key] = {
         output: formatConfig.output,
         count: players.length,
+        outdated,
         url,
         meta,
       };
@@ -142,8 +154,9 @@ async function run() {
       errors.push({ key: formatConfig.key, error: message });
       if (STRICT) throw error;
 
+      // Keep the last good list; write an empty one only when there is none.
       const outputPath = resolve(OUTPUT_DIR, formatConfig.output);
-      await writeJsonFile(outputPath, []);
+      if (!existsSync(outputPath)) await writeJsonFile(outputPath, []);
     }
   }
 

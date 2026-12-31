@@ -3,15 +3,14 @@
 import { buildMockRow } from "../../mock-draft/mock-draft.testing";
 import {
   buildConsensusInputs,
-  buildContextModInputs,
   buildRosterFillInfo,
   buildSchemeFitInputs,
-  buildTierCliffInfo,
-  combineWcs,
   computeNeedMultipliers,
+  computeStarterSlotNeeds,
+  positionStarterNeeds,
 } from "./wcs-pipeline.util";
-import { WCS_LIMITS, type DraftMode } from "../config/mode-weights";
-import { contextModFor } from "./context-mod.util";
+import type { DraftPlayerRow } from "../../../core/models";
+import { SOURCE_WEIGHTS, NEED_LIMITS } from "../config/mode-weights";
 import { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";
 
 describe("wcs-pipeline.util", () => {
@@ -36,15 +35,18 @@ describe("wcs-pipeline.util", () => {
   });
 
   it("buildConsensusInputs skips rows without sources", () => {
-    const inputs = buildConsensusInputs([
-      buildMockRow({ playerId: "a", fantasyCalcValue: 50, adpMean: 3 }),
-      buildMockRow({
-        playerId: "b",
-        ktcRank: null,
-        averageRank: null,
-        fpAdpRank: null,
-      }),
-    ]);
+    const inputs = buildConsensusInputs(
+      [
+        buildMockRow({ playerId: "a", fantasyCalcValue: 50, adpMean: 3 }),
+        buildMockRow({
+          playerId: "b",
+          ktcRank: null,
+          averageRank: null,
+          fpAdpRank: null,
+        }),
+      ],
+      "startup",
+    );
     expect(inputs.length).toBe(1);
     expect(inputs[0].sources.map((s) => s.source)).toEqual([
       "ktc",
@@ -53,6 +55,37 @@ describe("wcs-pipeline.util", () => {
       "fpAdp",
       "ffcAdp",
     ]);
+  });
+
+  it("values redraft ADP like the FantasyCalc player drafted at that place", () => {
+    const inputs = buildConsensusInputs(
+      [
+        buildMockRow({ playerId: "a", fantasyCalcValue: 1000, adpMean: 2 }),
+        buildMockRow({ playerId: "b", fantasyCalcValue: 600, adpMean: 1.5 }),
+        buildMockRow({ playerId: "c", fantasyCalcValue: 100, adpMean: 99 }),
+      ],
+      "redraft",
+    );
+    const adp = inputs.map((i) => i.sources.find((s) => s.source === "ffcAdp")?.value);
+    // 2nd pick = 600, halfway between the 1st and 2nd = 800, past the list = the last value.
+    expect(adp).toEqual([600, 800, 100]);
+  });
+
+  it("KTC, Flock and dynasty ADP do not change a redraft value", () => {
+    const aggregate = (over: Partial<DraftPlayerRow>) => {
+      const rows = [
+        buildMockRow({ playerId: "a", fantasyCalcValue: 1000, adpMean: 1 }),
+        buildMockRow({ playerId: "b", fantasyCalcValue: 600, adpMean: 2, ...over }),
+      ];
+      return new ConsensusAggregatorService()
+        .aggregate(buildConsensusInputs(rows, "redraft"), { weights: SOURCE_WEIGHTS.redraft })
+        .get("b")!.baseValue;
+    };
+    const base = aggregate({});
+    expect(base).toBeCloseTo(60, 5);
+    expect(aggregate({ ktcRank: 300, averageRank: 300, fpAdpRank: 1, flockRookieRank: 1 })).toBe(
+      base,
+    );
   });
 
   it("computeNeedMultipliers boosts empty starters and clamps", () => {
@@ -70,9 +103,9 @@ describe("wcs-pipeline.util", () => {
       new Map(),
     );
     // Raw 1.25 is clamped to the startup needMax.
-    expect(out.get("qb")).toBeCloseTo(WCS_LIMITS.startup.needMax);
+    expect(out.get("qb")).toBeCloseTo(NEED_LIMITS.startup.needMax);
     expect(out.get("rb")).toBeLessThan(1);
-    expect(out.get("rb")).toBeGreaterThanOrEqual(WCS_LIMITS.startup.needMin);
+    expect(out.get("rb")).toBeGreaterThanOrEqual(NEED_LIMITS.startup.needMin);
     expect(out.get("k")).toBe(1);
   });
 
@@ -109,157 +142,52 @@ describe("wcs-pipeline.util", () => {
     expect(out.get("te")).toBe(1);
   });
 
-  it("combineWcs matches the documented formula", () => {
-    const wcs = combineWcs({
-      baseValue: 50,
-      cliffRaw: 10,
-      pAvail: 0.5,
-      runHeat: 0.1,
-      vnp: 0.2,
-      needMult: 1.2,
-      contextMod: 0.9,
+  describe("flex spots in the roster need", () => {
+    const need = (configured: Record<string, number>, filled: Record<string, number>) =>
+      positionStarterNeeds(configured, filled);
+
+    it("an open FLEX keeps the need for every position it accepts", () => {
+      const out = need({ QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1 }, { QB: 1, RB: 2, WR: 2, TE: 1 });
+      expect(out.RB).toEqual({ open: 1, capacity: 3, extra: 0 });
+      expect(out.TE.open).toBe(1);
+      expect(out.QB.open).toBe(0);
     });
-    // cliff 10/50 = 0.2 → capped 0.15; vnp 0.2 → capped 0.15; valueDelta 0.1; runHeat 0.1.
-    // Bracket 1.5 → capped at bracketMax 1.25.
-    expect(wcs).toBeCloseTo(50 * 0.9 * 1.2 * 1.25);
-    const small = combineWcs({
-      baseValue: 50,
-      cliffRaw: 2,
-      pAvail: undefined,
-      runHeat: 0,
-      vnp: 0.05,
-      needMult: 1,
-      contextMod: 1,
+
+    it("a filled FLEX closes it for everybody", () => {
+      const out = need({ QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1 }, { QB: 1, RB: 3, WR: 2, TE: 1 });
+      expect(out.RB.open).toBe(0);
+      expect(out.WR.open).toBe(0);
+      expect(out.RB.extra).toBe(0);
     });
-    expect(small).toBeCloseTo(50 * (1 + 0.04 + 0.05));
-    expect(
-      combineWcs({
-        baseValue: 0,
-        cliffRaw: 5,
-        pAvail: undefined,
-        runHeat: 0,
-        vnp: 0,
-        needMult: 1,
-        contextMod: 1,
-      }),
-    ).toBe(0);
+
+    it("a superflex league needs a second QB, a normal one does not", () => {
+      const rows = [buildMockRow({ playerId: "qb", position: "QB" })];
+      const mult = (configured: Record<string, number>) =>
+        computeNeedMultipliers(rows, "startup", configured, { QB: 1 }, new Map(), new Map()).get(
+          "qb",
+        )!;
+      expect(mult({ QB: 1, SUPER_FLEX: 1 })).toBeGreaterThan(1);
+      expect(mult({ QB: 1 })).toBe(1);
+    });
+
+    it("lowers the need only beyond the starters plus one backup", () => {
+      const league = { RB: 2, FLEX: 1 };
+      expect(need(league, { RB: 4 }).RB.extra).toBe(0);
+      expect(need(league, { RB: 6 }).RB.extra).toBe(2);
+    });
+
+    it("supports the narrow flex types", () => {
+      const slots = computeStarterSlotNeeds({ RB: 1, WR: 1, WRRB_FLEX: 1, REC_FLEX: 1 }, { WR: 3 });
+      expect(slots.map((n) => [n.position, n.remaining])).toEqual([
+        ["RB", 1],
+        ["WR", 0],
+        ["WRRB_FLEX", 0],
+        ["REC_FLEX", 0],
+      ]);
+    });
   });
 
-  it("buildTierCliffInfo assigns tiers to rows with a base value", () => {
-    const rows = Array.from({ length: 6 }, (_, i) =>
-      buildMockRow({ playerId: `p${i}`, position: "WR" }),
-    );
-    const base = new Map(rows.map((r, i) => [r.playerId, { baseValue: 100 - i * 15 }]));
-    base.set("p5", { baseValue: null as unknown as number });
-    const info = buildTierCliffInfo(rows, base, new Map());
-    expect(info.has("p0")).toBeTrue();
-    expect(info.has("p5")).toBeFalse();
-    expect(info.get("p0")!.tier).toBe(1);
-  });
-
-  it("builds scheme-fit and context-mod inputs per row", () => {
-    const rows = [buildMockRow({ playerId: "a", age: 23 })];
-    expect(buildSchemeFitInputs(rows)[0].aDot).toBeNull();
-    const ctx = buildContextModInputs(
-      rows,
-      new Map([["a", 0.5]]),
-      new Map([["a", 0.1]]),
-      new Map(),
-      new Map([["a", { round: 1 }]]),
-    );
-    expect(ctx[0]).toEqual(
-      jasmine.objectContaining({
-        age: 23,
-        effScore: 0.5,
-        schemeFit: 0.1,
-        nflRound: 1,
-      }),
-    );
-  });
-  describe("guardrail: elite RB vs. mid-tier TE", () => {
-    // Gibbs-like RB1 (overall #2, age 24.8) vs. a TE9-type (overall #110, age 26.5).
-    const consensus = new ConsensusAggregatorService().aggregate(
-      [
-        {
-          playerId: "rb1",
-          position: "RB",
-          sources: [
-            { source: "ktc", rank: 2 },
-            { source: "flock", rank: 3 },
-            { source: "fpAdp", rank: 2 },
-            { source: "fantasycalc", value: 9500 },
-          ],
-        },
-        {
-          playerId: "te",
-          position: "TE",
-          sources: [
-            { source: "ktc", rank: 110 },
-            { source: "flock", rank: 105 },
-            { source: "fpAdp", rank: 120 },
-            { source: "fantasycalc", value: 3200 },
-          ],
-        },
-        // Pool anchor so FantasyCalc's max is a real #1 asset.
-        {
-          playerId: "anchor",
-          position: "WR",
-          sources: [
-            { source: "ktc", rank: 1 },
-            { source: "flock", rank: 1 },
-            { source: "fpAdp", rank: 1 },
-            { source: "fantasycalc", value: 10000 },
-          ],
-        },
-      ],
-      { weights: { ktc: 0.3, flock: 0.2, fpAdp: 0.2, fantasycalc: 0.25 } },
-    );
-
-    for (const mode of ["startup", "rookie", "redraft"] as DraftMode[]) {
-      it(`RB1 still outscores the TE in ${mode} mode with every board signal favouring the TE`, () => {
-        const lim = WCS_LIMITS[mode];
-        const ctx = (position: string, age: number): number =>
-          contextModFor(
-            {
-              playerId: "x",
-              position,
-              age,
-              nflRound: null,
-              yearsExp: 5,
-              effScore: null,
-            },
-            mode,
-          );
-        const rbBase = consensus.get("rb1")!.baseValue!;
-        const teBase = consensus.get("te")!.baseValue!;
-        // RB: stacked roster (needMin), position run going the other way, negative VNP.
-        const rb = combineWcs(
-          {
-            baseValue: rbBase,
-            cliffRaw: 0,
-            pAvail: 1,
-            runHeat: -0.1,
-            vnp: -1,
-            needMult: lim.needMin,
-            contextMod: ctx("RB", 24.8),
-          },
-          mode,
-        );
-        // TE: empty TE slot (needMax), huge cliff, TE run, big VNP, will be gone.
-        const te = combineWcs(
-          {
-            baseValue: teBase,
-            cliffRaw: teBase,
-            pAvail: 0,
-            runHeat: 0.2,
-            vnp: 5,
-            needMult: lim.needMax,
-            contextMod: ctx("TE", 26.5),
-          },
-          mode,
-        );
-        expect(rb).toBeGreaterThan(te);
-      });
-    }
+  it("builds scheme-fit inputs per row", () => {
+    expect(buildSchemeFitInputs([buildMockRow({ playerId: "a" })])[0].aDot).toBeNull();
   });
 });
