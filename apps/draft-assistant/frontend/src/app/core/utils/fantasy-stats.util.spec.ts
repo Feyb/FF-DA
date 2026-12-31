@@ -3,7 +3,9 @@ import {
   buildSeasonSummaries,
   minGamesForPpgRank,
   primaryTeam,
+  projectedPoints,
   scoreStatLine,
+  scoringLabel,
   sleeperPointsKey,
   summarizeConsistency,
   toScoringSettings,
@@ -38,6 +40,39 @@ describe("fantasy-stats.util", () => {
 
     it("returns 0 for a missing stat line", () => {
       expect(scoreStatLine(undefined, STANDARD)).toBe(0);
+    });
+  });
+
+  describe("projectedPoints", () => {
+    const te = { rec: 6, rec_yd: 60, rec_td: 0.5, pts_ppr: 15, pts_half_ppr: 12, pts_std: 9 };
+    const league = { rec: 0.5, rec_yd: 0.1, rec_td: 6, pass_td: 4, pass_yd: 0.04 };
+
+    it("uses the league's settings, e.g. 6 points per passing touchdown", () => {
+      const qb = { pass_yd: 250, pass_td: 2, pts_half_ppr: 18 };
+      expect(projectedPoints(qb, league, "QB")).toBe(18);
+      expect(projectedPoints(qb, { ...league, pass_td: 6 }, "QB")).toBe(22);
+    });
+
+    it("adds the TE premium for tight ends only", () => {
+      const premium = { ...league, bonus_rec_te: 0.5 };
+      expect(projectedPoints(te, league, "TE")).toBe(12);
+      expect(projectedPoints(te, premium, "TE")).toBe(15);
+      expect(projectedPoints(te, premium, "WR")).toBe(12);
+    });
+
+    it("falls back to Sleeper's points without raw stats, for kickers and without a league", () => {
+      const pointsOnly = { pts_ppr: 11, pts_half_ppr: 9, pts_std: 7 };
+      expect(projectedPoints(pointsOnly, league, "WR")).toBe(9);
+      expect(projectedPoints({ ...pointsOnly, fgm: 2 }, { fgm: 3 }, "K")).toBe(7);
+      expect(projectedPoints(te, null, "TE")).toBe(12);
+      expect(projectedPoints(undefined, league, "WR")).toBeNull();
+      expect(projectedPoints({ gp: 1 }, league, "WR")).toBeNull();
+    });
+
+    it("treats a missing reception setting as 0", () => {
+      const scoring = toScoringSettings({ pass_td: 4 });
+      expect(projectedPoints({ pts_ppr: 3, pts_std: 1 }, scoring, "WR")).toBe(1);
+      expect(scoringLabel(scoring)).toBe("League · Standard");
     });
   });
 

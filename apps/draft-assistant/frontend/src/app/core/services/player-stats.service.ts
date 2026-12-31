@@ -14,6 +14,7 @@ import {
   StatLine,
   buildGameLog,
   buildSeasonSummaries,
+  scoringLabel,
   toScoringSettings,
 } from "../utils/fantasy-stats.util";
 
@@ -45,16 +46,7 @@ export class PlayerStatsService {
     toScoringSettings(this.appStore.selectedLeague()?.scoring_settings),
   );
 
-  readonly scoringLabel = computed(() => {
-    const s = this.scoring();
-    if (!s) return "Half-PPR";
-    const rec = s["rec"] ?? 0;
-    const recLabel = rec >= 1 ? "PPR" : rec > 0 ? "Half-PPR" : "Standard";
-    const passTd = s["pass_td"];
-    return passTd && passTd !== 4
-      ? `League · ${recLabel} · ${passTd}pt pass TD`
-      : `League · ${recLabel}`;
-  });
+  readonly scoringLabel = computed(() => scoringLabel(this.scoring()));
 
   /**
    * The season whose stats the lists show: the league's season once games have

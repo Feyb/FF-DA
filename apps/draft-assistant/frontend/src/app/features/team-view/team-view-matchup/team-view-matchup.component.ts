@@ -42,7 +42,8 @@ import {
 } from "../../../core/utils/matchup.util";
 import { StartSitPlan } from "../../../core/utils/start-sit.util";
 import { buildFullName } from "../../../core/utils/player-name.util";
-import { projectionKey, START_SIT_MAX_WEEK } from "../team-view.store";
+import { projectedPoints, toScoringSettings } from "../../../core/utils/fantasy-stats.util";
+import { START_SIT_MAX_WEEK } from "../team-view.store";
 
 interface MatchupTeam {
   rosterId: number;
@@ -250,7 +251,7 @@ export class TeamViewMatchupComponent {
     if (!pair) return null;
 
     const league = this.appStore.selectedLeague();
-    const ptsKey = projectionKey(league?.scoring_settings);
+    const scoring = toScoringSettings(league?.scoring_settings);
     const rosterPositions = league?.roster_positions ?? [];
     const phase = matchupPhase(
       week,
@@ -264,7 +265,7 @@ export class TeamViewMatchupComponent {
         if (!id) return null;
         const p = players[id];
         const team = p?.team ?? null;
-        const projection = projections?.[id]?.[ptsKey];
+        const projection = projectedPoints(projections?.[id], scoring, p?.position);
         return scoreMatchupPlayer(
           {
             playerId: id,
@@ -274,7 +275,7 @@ export class TeamViewMatchupComponent {
             team,
             injuryStatus: p?.injury_status ?? null,
             onBye: !!team && (defense?.byeWeeks[team]?.includes(String(week)) ?? false),
-            projection: typeof projection === "number" ? projection : null,
+            projection,
             actual: entry.players_points?.[id] ?? null,
           },
           phase,

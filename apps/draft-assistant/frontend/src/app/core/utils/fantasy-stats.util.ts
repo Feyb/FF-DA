@@ -95,6 +95,41 @@ export function scoreStatLine(
   return round2(pts);
 }
 
+/** Stats that show a projection has raw numbers for an offensive player. */
+const OFFENSIVE_STATS = ["pass_yd", "rush_yd", "rec_yd", "rec"];
+
+/**
+ * Projected points of one week in the league's own scoring (REQ-WP-01, REQ-WP-02).
+ * Kickers, defenses and projections without raw stats use Sleeper's points for the
+ * league's reception scoring. Null = no projection.
+ */
+export function projectedPoints(
+  projection: Partial<StatLine> | null | undefined,
+  scoring: ScoringSettings | null,
+  position: string | null | undefined,
+): number | null {
+  if (!projection) return null;
+  const hasRawStats = OFFENSIVE_STATS.some((key) => typeof projection[key] === "number");
+  if (!scoring || !hasRawStats || !isFantasyPosition(position)) {
+    return projection[sleeperPointsKey(scoring)] ?? null;
+  }
+  const stats = { ...projection } as StatLine;
+  // The bonus per reception (TE premium) needs only the projected receptions.
+  stats[`bonus_rec_${position.toLowerCase()}`] ??= stats["rec"] ?? 0;
+  return scoreStatLine(stats, scoring);
+}
+
+/** Label of the scoring behind a points value, e.g. "League · PPR · 6pt pass TD". */
+export function scoringLabel(scoring: ScoringSettings | null): string {
+  if (!scoring) return "Half-PPR";
+  const rec = scoring["rec"] ?? 0;
+  const recLabel = rec >= 1 ? "PPR" : rec > 0 ? "Half-PPR" : "Standard";
+  const passTd = scoring["pass_td"];
+  return passTd && passTd !== 4
+    ? `League · ${recLabel} · ${passTd}pt pass TD`
+    : `League · ${recLabel}`;
+}
+
 /** Minimum games for a PPG rank: 4, or half the season so far early in the year. */
 export function minGamesForPpgRank(maxGames: number): number {
   return Math.max(1, Math.min(4, Math.ceil(maxGames / 2)));
