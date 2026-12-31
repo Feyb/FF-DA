@@ -24,6 +24,8 @@ export interface AiDraftContextInput {
   currentPick: number;
   /** User's next pick number (DraftStore.userNextPickNumber()). */
   userNextPick: number | null;
+  /** True while the user is on the clock; userNextPick is then the following pick. */
+  userOnClock: boolean;
   /** DraftStore.myRosterRows(). */
   myRoster: readonly DraftPlayerRow[];
   /** DraftStore.positionalNeeds(). */
@@ -175,7 +177,11 @@ export function buildDraftContext(input: AiDraftContextInput): AiDraftContext {
     pick: {
       current: input.currentPick,
       userNext: input.userNextPick,
-      picksUntilUser: input.userNextPick !== null ? input.userNextPick - input.currentPick : null,
+      picksUntilUser: input.userOnClock
+        ? 0
+        : input.userNextPick !== null
+          ? input.userNextPick - input.currentPick
+          : null,
       round: Math.ceil(input.currentPick / teams),
     },
     myRoster: input.myRoster.map(toRosterPlayer),

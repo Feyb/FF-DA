@@ -31,23 +31,6 @@ export interface TierCliffInfo {
   nextMean: number | null;
 }
 
-/** Compute how many picks until the user's turn in a snake draft (0 = user's pick now). */
-export function calcPicksUntilMyTurn(
-  currentPickNumber: number,
-  userSlot: number,
-  teams: number,
-): number {
-  const currentRound = Math.floor((currentPickNumber - 1) / teams);
-  const pickInRound = ((currentPickNumber - 1) % teams) + 1;
-  const userPickInRound = currentRound % 2 === 0 ? userSlot : teams - userSlot + 1;
-  if (pickInRound <= userPickInRound) {
-    return userPickInRound - pickInRound;
-  }
-  const nextRound = currentRound + 1;
-  const nextRoundUserPick = nextRound % 2 === 0 ? userSlot : teams - userSlot + 1;
-  return teams - pickInRound + nextRoundUserPick;
-}
-
 /** Count configured and filled roster slots from existing dynasty players + current draft picks. */
 export function buildRosterFillInfo(
   rosterPositions: string[],

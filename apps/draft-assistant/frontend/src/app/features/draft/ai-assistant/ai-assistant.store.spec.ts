@@ -102,6 +102,7 @@ describe("AiAssistantStore", () => {
       rows: signal(rows),
       nextPickNumber: signal(7),
       userNextPickNumber: signal(10),
+      isUserOnClock: signal(false),
       myRosterRows: signal([]),
       positionalNeeds: signal([{ position: "RB", configured: 2, filled: 0, remaining: 2 }]),
       smartNeeds: signal({ active: false, needs: [], beforeDraft: [] }),

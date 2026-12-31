@@ -34,6 +34,7 @@ import { AiAssistantSheetComponent } from "./ai-assistant/ai-assistant-sheet.com
 import { DraftReportComponent } from "./draft-report/draft-report.component";
 import { injectIsAiDesktop } from "./ai-assistant/ai-layout.util";
 import { isDraftReportAvailable } from "./draft-report/draft-grade.util";
+import { openPicksBefore } from "./utils/pick-order.util";
 import { draftTeamsCount } from "./draft-report/draft-report-input.util";
 
 @Component({
@@ -134,10 +135,9 @@ export class DraftComponent {
 
   protected picksUntilMyTurnLabel(): string {
     const nextPick = this.store.userNextPickNumber();
+    if (this.store.isUserOnClock()) return "Your pick now!";
     if (!nextPick) return "";
-    const currentPick = this.store.picks().length + 1;
-    const picks = nextPick - currentPick;
-    if (picks === 0) return "Your pick now!";
+    const picks = openPicksBefore(this.store.picks(), nextPick).length;
     if (picks === 1) return "1 pick until your turn";
     return `${picks} picks until your turn`;
   }

@@ -7,7 +7,6 @@ import {
   buildRosterFillInfo,
   buildSchemeFitInputs,
   buildTierCliffInfo,
-  calcPicksUntilMyTurn,
   combineWcs,
   computeNeedMultipliers,
 } from "./wcs-pipeline.util";
@@ -16,13 +15,6 @@ import { contextModFor } from "./context-mod.util";
 import { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";
 
 describe("wcs-pipeline.util", () => {
-  it("calcPicksUntilMyTurn handles snake turns", () => {
-    expect(calcPicksUntilMyTurn(1, 1, 4)).toBe(0);
-    expect(calcPicksUntilMyTurn(2, 1, 4)).toBe(6);
-    expect(calcPicksUntilMyTurn(4, 4, 4)).toBe(0);
-    expect(calcPicksUntilMyTurn(5, 4, 4)).toBe(0);
-  });
-
   it("buildRosterFillInfo counts configured starters and the user's picks", () => {
     const rows = [
       buildMockRow({ playerId: "a", position: "RB" }),

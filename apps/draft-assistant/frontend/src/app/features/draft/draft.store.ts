@@ -60,7 +60,6 @@ import {
   buildRosterFillInfo,
   buildSchemeFitInputs,
   buildTierCliffInfo,
-  calcPicksUntilMyTurn,
   combineWcs,
   computeNeedMultipliers,
   computeStarterSlotNeeds,
@@ -76,6 +75,12 @@ import {
   TeamRoster,
   withoutPlayers,
 } from "./utils/roster-strength.util";
+import {
+  currentPickNumber,
+  isUserOnClock,
+  nextUserPick,
+  openPicksBefore,
+} from "./utils/pick-order.util";
 import { BoardTierInfo, computeBoardTiers } from "./board-tier.util";
 import { MyRankingsRepository } from "../my-rankings/my-rankings.repository";
 import {
@@ -249,21 +254,35 @@ export const DraftStore = signalStore(
       return typeof rosterId === "number" ? rosterId : null;
     }),
 
+    /** Pick on the clock: the first pick not made yet (REQ-PO-04). */
+    nextPickNumber: computed(() => currentPickNumber(store.picks())),
+
+    userDraftSlot: computed((): number | null => {
+      const userId = appStore.user()?.user_id;
+      const draft = store.drafts().find((d) => d.draft_id === store.selectedDraftId());
+      const slot = userId ? draft?.draft_order?.[userId] : null;
+      return typeof slot === "number" && slot > 0 ? slot : null;
+    }),
+  })),
+  withComputed((store) => ({
+    isUserOnClock: computed((): boolean => {
+      const draft = store.selectedDraft();
+      const slot = store.userDraftSlot();
+      return !!draft && slot !== null
+        ? isUserOnClock(draft, store.picks(), store.tradedPicks(), slot)
+        : false;
+    }),
+
     /**
-     * Next pick number for the current user in a snake draft (REQ-PA-02, REQ-PA-03).
+     * The user's next pick in the real pick order; while on the clock, the
+     * following one (REQ-PA-02, REQ-PA-03, REQ-PO-01 to REQ-PO-03).
      */
     userNextPickNumber: computed((): number | null => {
-      const userId = appStore.user()?.user_id;
-      const draft = store.drafts().find((d) => d.draft_id === store.selectedDraftId()) ?? null;
-      if (!userId || !draft) return null;
-      const userSlot = draft.draft_order?.[userId];
-      if (!userSlot || typeof userSlot !== "number" || userSlot <= 0) return null;
-      const teams = draft.settings?.["teams"];
-      if (!teams || typeof teams !== "number" || teams <= 0) return null;
-
-      const currentPickNumber = store.picks().length + 1;
-      const picksUntil = calcPicksUntilMyTurn(currentPickNumber, userSlot, teams);
-      return currentPickNumber + picksUntil;
+      const draft = store.selectedDraft();
+      const slot = store.userDraftSlot();
+      return draft && slot !== null
+        ? nextUserPick(draft, store.picks(), store.tradedPicks(), slot)
+        : null;
     }),
   })),
 
@@ -623,7 +642,7 @@ export const DraftStore = signalStore(
         const effMap = effScoreByPlayer();
         const vnpMap = vnpByPlayer();
         const picksMap = draftPicksMap();
-        const currentPickNumber = store.picks().length + 1;
+        const currentPickNumber = store.nextPickNumber();
 
         const posByPlayerId = new Map(store.rows().map((r) => [r.playerId, r.position]));
         const recentPositions = countRecentPositionPicks(store.picks(), posByPlayerId) as Record<
@@ -703,8 +722,12 @@ export const DraftStore = signalStore(
       const mcTriggerSignal = computed((): McSimRequest | null => {
         const wcsMap = weightedCompositeByPlayer();
         const nextPickN = store.userNextPickNumber();
-        const currentPickN = store.picks().length;
-        if (nextPickN === null || nextPickN <= currentPickN + 1) return null;
+        if (nextPickN === null) return null;
+        // Opponents' picks before the user's next one; the user's own pick on the clock is not simulated.
+        const pickNumbers = openPicksBefore(store.picks(), nextPickN).slice(
+          store.isUserOnClock() ? 1 : 0,
+        );
+        if (pickNumbers.length === 0) return null;
 
         const draftedIds = new Set(store.picks().map((p) => p.player_id));
         const rows = store.rows();
@@ -751,8 +774,7 @@ export const DraftStore = signalStore(
 
         return {
           players: simPlayers,
-          currentPickNumber: currentPickN,
-          userNextPickNumber: nextPickN,
+          pickNumbers,
           targetPlayerIds: validTargetPlayerIds,
           trials: 1000,
         };
@@ -761,7 +783,7 @@ export const DraftStore = signalStore(
       const mcReqKey = (req: McSimRequest | null): string =>
         req === null
           ? "null"
-          : `${req.currentPickNumber}:${req.userNextPickNumber}:${[...req.targetPlayerIds].sort().join(",")}`;
+          : `${req.pickNumbers.join("-")}:${[...req.targetPlayerIds].sort().join(",")}`;
 
       const mcConfidenceByPlayer = toSignal(
         toObservable(mcTriggerSignal).pipe(
@@ -911,7 +933,7 @@ export const DraftStore = signalStore(
       // Compute pick position for availability risk (REQ-PA-05)
       // Only compute at-risk thresholds when userNextPickNumber is known; otherwise
       // treat all undrafted players as safe to avoid false "At Risk" labels.
-      const currentPickNumber = store.picks().length + 1;
+      const currentPickNumber = store.nextPickNumber();
       const userNextPick = store.userNextPickNumber();
       const atRiskThreshold = userNextPick !== null ? userNextPick : null;
       const goingSoonThreshold = currentPickNumber + 2; // within next 3 picks
@@ -1041,7 +1063,7 @@ export const DraftStore = signalStore(
         TE: 3,
       };
 
-      const currentPickNumber = store.picks().length + 1;
+      const currentPickNumber = store.nextPickNumber();
       const userNextPick = store.userNextPickNumber();
       const picksUntilMyTurn = userNextPick !== null ? userNextPick - currentPickNumber : 0;
       const atRiskThreshold = currentPickNumber + picksUntilMyTurn;
@@ -1171,7 +1193,6 @@ export const DraftStore = signalStore(
     recentPicks: computed(() =>
       [...store.picks()].sort((a, b) => b.pick_no - a.pick_no).slice(0, 10),
     ),
-    nextPickNumber: computed(() => store.picks().length + 1),
 
     /**
      * Best available player per position group (QB, RB, WR, TE).

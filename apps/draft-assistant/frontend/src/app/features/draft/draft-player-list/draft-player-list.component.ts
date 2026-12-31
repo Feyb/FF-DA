@@ -14,6 +14,7 @@ import {
   effGradeFromScore,
 } from "../draft-display.util";
 import { getTierColorClass } from "../../../shared/pipes/tier-color.pipe";
+import { openPicksBefore } from "../utils/pick-order.util";
 import { resolveDraftTier } from "../draft-ranking.util";
 import { resolveTier } from "../../../core/utils/tier-resolution.util";
 import { SleeperStatsService } from "../../../core/adapters/sleeper/sleeper-stats.service";
@@ -137,9 +138,7 @@ export class DraftPlayerListComponent {
   ): boolean {
     const userNextPick = this.userNextPickNumber();
     if (!userNextPick || undraftedIndex === 0) return false;
-    const pickedCount = this.store.picks().length;
-    const picksBetweenNowAndUserPick = userNextPick - pickedCount - 1;
-    return undraftedIndex === picksBetweenNowAndUserPick;
+    return undraftedIndex === openPicksBefore(this.store.picks(), userNextPick).length;
   }
 
   protected nextPickDividerLabel(): string {

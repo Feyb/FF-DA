@@ -10,8 +10,8 @@ export interface McSimPlayer {
 
 export interface McSimRequest {
   players: McSimPlayer[];
-  currentPickNumber: number;
-  userNextPickNumber: number;
+  /** Overall numbers of the opponents' picks before the user's next pick. */
+  pickNumbers: number[];
   targetPlayerIds: string[];
   trials: number;
 }
@@ -49,7 +49,7 @@ function estimateSigma(adpMean: number): number {
 // ── Simulation ────────────────────────────────────────────────────────────────
 
 function runSimulation(req: McSimRequest): McSimResult {
-  const { players, currentPickNumber, userNextPickNumber, targetPlayerIds, trials } = req;
+  const { players, pickNumbers, targetPlayerIds, trials } = req;
 
   // Pre-cache sigmas and filter to players with ADP data.
   // Treat adpStd <= 0 or non-finite as missing to avoid division-by-zero in normPdf.
@@ -69,15 +69,12 @@ function runSimulation(req: McSimRequest): McSimResult {
   const targetIndices = targetPlayerIds.map((id) => idToIdx.get(id) ?? -1);
 
   const survived = new Map<string, number>(targetPlayerIds.map((id) => [id, 0]));
-  const picksToSimulate = userNextPickNumber - currentPickNumber - 1;
 
   for (let t = 0; t < trials; t++) {
     // Track available players using a boolean flag array (faster than Set removals).
     const available = Array.from<boolean>({ length: playerData.length }).fill(true);
 
-    for (let pickOffset = 0; pickOffset < picksToSimulate; pickOffset++) {
-      const pickN = currentPickNumber + 1 + pickOffset;
-
+    for (const pickN of pickNumbers) {
       // Compute unnormalised weights (Normal PDF at this pick number).
       const weights = playerData.map((p, i) =>
         available[i] ? normPdf(pickN, p.mean, p.sigma) : 0,
@@ -87,7 +84,7 @@ function runSimulation(req: McSimRequest): McSimResult {
       if (idx >= 0) available[idx] = false;
     }
 
-    // Check which target players survived to userNextPickNumber.
+    // Check which target players survived to the user's next pick.
     for (let i = 0; i < targetPlayerIds.length; i++) {
       const idx = targetIndices[i];
       if (idx < 0 || available[idx]) {
