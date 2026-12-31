@@ -17,6 +17,7 @@
  * the grade falls back to value-for-slot alone.
  */
 import {
+  findValueAndReach,
   GradedPick,
   GradePick,
   GradePlayer,
@@ -75,7 +76,7 @@ export interface RookieTeamGrade {
 export interface RookieGradeInput {
   teams: GradeTeam[];
   picks: GradePick[];
-  /** Rookie-pool players (consensusRank inside the rookie pool). */
+  /** Players by id; only the rookie pool has a consensusRank. */
   players: ReadonlyMap<string, GradePlayer>;
   teamsCount: number;
   /** League rosters (may already contain this draft's picks); [] = unknown. */
@@ -130,7 +131,9 @@ export function gradeRookieDraft(input: RookieGradeInput): RookieTeamGrade[] {
   const { teams, players, teamsCount } = input;
   if (teams.length === 0) return [];
 
+  // Only rookies have a rank here; veterans must not raise the value expected at a pick.
   const poolValuesDesc = [...players.values()]
+    .filter((p) => p.consensusRank !== null)
     .map((p) => p.value)
     .filter((v): v is number => v !== null)
     .sort((a, b) => b - a);
@@ -214,24 +217,13 @@ export function gradeRookieDraft(input: RookieGradeInput): RookieTeamGrade[] {
       });
     }
 
-    const judged = picks.filter((p) => p.pickDelta !== null && !keeperIds.has(p.playerId));
-    const bestValue =
-      judged
-        .filter((p) => (p.pickDelta as number) > 0)
-        .sort((x, y) => (y.pickDelta as number) - (x.pickDelta as number))[0] ?? null;
-    const biggestReach =
-      judged
-        .filter((p) => (p.pickDelta as number) < 0)
-        .sort((x, y) => (x.pickDelta as number) - (y.pickDelta as number))[0] ?? null;
-
     return {
       team,
       picks,
       slotSurplus: surplusByTeam.get(team.key) ?? 0,
       needFit,
       positionRanks,
-      bestValue,
-      biggestReach,
+      ...findValueAndReach(picks, keeperIds, teamsCount),
     };
   });
 

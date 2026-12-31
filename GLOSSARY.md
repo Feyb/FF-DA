@@ -97,8 +97,10 @@ The pure functions behind the ranking, shared by `DraftStore` and `MockDraftStor
 `wcs-pipeline.util.ts` (consensus inputs, roster needs).
 
 **Team grade**
-End-of-mock grade: a team's summed BaseValue divided by the league average,
-mapped to a letter (`gradeTeams()`).
+End-of-mock grade. The same **Draft grade** as in the Draft report (`gradeDraftReport()`).
+
+**Lineup solver**
+`solveLineup()`: the one exact algorithm that picks the best starting lineup for given slots.
 
 ## Trade Suggestions
 
@@ -152,7 +154,7 @@ team in the selected Sleeper draft. Pure logic lives in
 
 **Lineup strength**
 Sum of consensus BaseValue of a team's projected starters, filling the league's
-`roster_positions` (QB/RB/WR/TE, then REC_FLEX → WRRB_FLEX → FLEX → SUPER_FLEX);
+`roster_positions` with the **Lineup solver**;
 K/DEF/IDP slots are ignored and empty slots count 0.
 
 **Draft grade**
@@ -162,6 +164,7 @@ Letter grade (A+ … F) from the league-standardised overall score
 **Pick delta**
 `pick_no − consensus rank` of a drafted player within the draft's player pool
 (rookies only for rookie drafts). Positive = value pick, negative = reach.
+Compared relative to the pick number.
 
 **Compare selection**
 The 2–4 players the user picked for side-by-side comparison. Owned by the root

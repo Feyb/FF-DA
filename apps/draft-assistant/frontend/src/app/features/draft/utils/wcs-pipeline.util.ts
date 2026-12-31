@@ -23,7 +23,7 @@ import type { DraftMode } from "../config/mode-weights";
 import { NEED_LIMITS, NEED_WEIGHTS } from "../config/mode-weights";
 import type { RookieScoreInputs } from "./rookie-score.util";
 import type { SchemeFitInputs } from "./scheme-fit.util";
-import { slotEligibility } from "../../../core/utils/start-sit.util";
+import { slotEligibility } from "../../../core/utils/lineup-solver.util";
 
 /** Minimal pick shape needed to attribute a drafted player to a roster. */
 export interface RosterPickLike {

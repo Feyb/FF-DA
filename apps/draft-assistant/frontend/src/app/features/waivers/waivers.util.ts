@@ -2,6 +2,7 @@
  * Pure scoring / drop / FAAB-bid logic for the Waiver Wire feature (REQ-WW-*).
  * No Angular dependencies so every function is unit-testable in isolation.
  */
+import { slotEligibility, solveLineup } from "../../core/utils/lineup-solver.util";
 
 export type WaiverPosition = "QB" | "RB" | "WR" | "TE";
 export const WAIVER_POSITIONS: readonly WaiverPosition[] = ["QB", "RB", "WR", "TE"];
@@ -48,18 +49,6 @@ export const FAAB_BID_TIERS: readonly FaabBidTier[] = [
   { tier: 4, label: "Speculative", minScore: Number.NEGATIVE_INFINITY, pct: 0.01 },
 ];
 
-/** Starter slots we can fill from QB/RB/WR/TE; all other roster_positions are ignored. */
-export const SLOT_ELIGIBILITY: Readonly<Record<string, readonly WaiverPosition[]>> = {
-  QB: ["QB"],
-  RB: ["RB"],
-  WR: ["WR"],
-  TE: ["TE"],
-  FLEX: ["RB", "WR", "TE"],
-  WRRB_FLEX: ["RB", "WR"],
-  REC_FLEX: ["WR", "TE"],
-  SUPER_FLEX: ["QB", "RB", "WR", "TE"],
-};
-
 /** roster_positions entries that are not active-roster spots. */
 const NON_ACTIVE_SLOTS = new Set(["IR", "TAXI"]);
 
@@ -87,36 +76,17 @@ export function valueModeForLeague(
   return type === 1 || type === 2 ? "dynasty" : "redraft";
 }
 
-/**
- * Greedy optimal lineup: fill the most restrictive slots first, each with the
- * highest-value eligible player not yet used. Only QB/RB/WR/TE/flex slots are filled.
- */
+/** Best lineup from QB/RB/WR/TE and flex slots; other slots are left out. */
 export function fillLineup(
   rosterPositions: readonly string[],
   players: readonly ValuedPlayer[],
 ): LineupSlot[] {
-  const slots = rosterPositions
-    .map((slot, index) => ({ slot, index, eligible: SLOT_ELIGIBILITY[slot] }))
-    .filter((s): s is { slot: string; index: number; eligible: readonly WaiverPosition[] } =>
-      Array.isArray(s.eligible),
-    )
-    .sort((a, b) => a.eligible.length - b.eligible.length || a.index - b.index);
-
-  const pool = [...players].sort((a, b) => b.value - a.value);
-  const used = new Set<string>();
-  const assigned = new Map<number, ValuedPlayer | null>();
-
-  for (const s of slots) {
-    const pick = pool.find(
-      (p) => !used.has(p.playerId) && (s.eligible as readonly string[]).includes(p.position),
-    );
-    if (pick) used.add(pick.playerId);
-    assigned.set(s.index, pick ?? null);
-  }
-
-  return [...assigned.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([index, player]) => ({ slot: rosterPositions[index], player }));
+  const slots = rosterPositions.filter((slot) => slotEligibility(slot) !== null);
+  const picks = solveLineup(
+    slots,
+    [...players].sort((a, b) => b.value - a.value),
+  );
+  return slots.map((slot, i) => ({ slot, player: picks[i] }));
 }
 
 /**
@@ -129,7 +99,7 @@ export function weakestStarterByPosition(
   const result: Record<WaiverPosition, number | null> = { QB: null, RB: null, WR: null, TE: null };
   for (const { slot, player } of lineup) {
     const value = player?.value ?? 0;
-    for (const pos of SLOT_ELIGIBILITY[slot] ?? []) {
+    for (const pos of (slotEligibility(slot) ?? []) as WaiverPosition[]) {
       const current = result[pos];
       result[pos] = current === null ? value : Math.min(current, value);
     }

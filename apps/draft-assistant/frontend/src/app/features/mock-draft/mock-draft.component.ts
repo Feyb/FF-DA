@@ -87,9 +87,7 @@ export class MockDraftComponent {
     return `${label} — ${team?.name ?? "CPU"} is picking…`;
   });
 
-  protected readonly userGrade = computed(
-    () => this.store.grades().find((g) => g.slot === this.store.userSlot()) ?? null,
-  );
+  protected readonly userGrade = computed(() => this.store.grades().find((g) => g.isUser) ?? null);
 
   protected readonly hasUserPick = computed(() => this.store.picks().some((p) => p.isUser));
 

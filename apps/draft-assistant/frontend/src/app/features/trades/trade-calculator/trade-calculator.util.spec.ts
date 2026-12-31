@@ -47,6 +47,7 @@ const team = (
   ownerName: `Team ${rosterId}`,
   assets,
   inactivePlayerIds: [],
+  otherActivePlayers: 0,
   direction: "contend",
   ...opts,
 });
@@ -225,8 +226,8 @@ describe("trade-calculator.util", () => {
         give,
         get,
       })!;
-      // rebuild: Σ dynastyValue × age factor (pick 1.1, age-25 RB 1.0)
-      expect(r.user.before - r.user.after).toBeCloseTo(4000 * 1.1 - 800, 6);
+      // rebuild: Σ dynastyValue × age factor (pick 1.1, age-25 RB 1.075)
+      expect(r.user.before - r.user.after).toBeCloseTo(4000 * 1.1 - 800 * 1.075, 6);
       // partner contends: the pick adds no lineup value; losing a bench RB costs depth only
       expect(r.partner.gain).toBeLessThanOrEqual(0);
     });

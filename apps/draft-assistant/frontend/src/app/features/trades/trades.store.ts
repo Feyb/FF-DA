@@ -127,6 +127,8 @@ export const TradesStore = signalStore(
 
       const toTeam = (roster: LeagueRoster, direction: TradeDirection): TradeTeamInput => {
         const assets = valueMap!.assets;
+        const inactivePlayerIds = [...(roster.reserve ?? []), ...(roster.taxi ?? [])];
+        const inactive = new Set(inactivePlayerIds);
         const players = (roster.players ?? [])
           .map((id) => assets.get(id))
           .filter((a): a is TradeAsset => !!a);
@@ -137,7 +139,10 @@ export const TradesStore = signalStore(
           rosterId: roster.roster_id,
           ownerName: ownerName(roster),
           assets: [...players, ...picks],
-          inactivePlayerIds: [...(roster.reserve ?? []), ...(roster.taxi ?? [])],
+          inactivePlayerIds,
+          otherActivePlayers: (roster.players ?? []).filter(
+            (id) => !assets.has(id) && !inactive.has(id),
+          ).length,
           direction,
         };
       };

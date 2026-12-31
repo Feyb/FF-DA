@@ -207,8 +207,10 @@ export function buildTradeValueMap(input: TradeValueInput): TradeValueMap {
       fp: row.fpAdpRank !== null ? rescaleTo10k(curve(row.fpAdpRank), curveMax) : null,
     });
     const fcRedraft = fc?.redraftValue ?? null;
+    // No redraft value means no help this season, e.g. a stash (REQ-TR-02). Only when the
+    // whole source is missing does the dynasty value stand in for it.
     const redraftValue =
-      fcRedraft !== null && fcRedraft > 0 ? rescaleTo10k(fcRedraft, fcRedraftMax) : dynastyValue;
+      fcRedraftMax > 0 ? rescaleTo10k(fcRedraft ?? 0, fcRedraftMax) : dynastyValue;
     if (dynastyValue <= 0 && redraftValue <= 0) continue;
     assets.set(row.playerId, {
       id: row.playerId,

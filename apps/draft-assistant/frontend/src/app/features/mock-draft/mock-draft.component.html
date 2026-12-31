@@ -251,7 +251,7 @@
         <span class="status-label">
           Draft complete
           @if (userGrade(); as g) {
-            — your grade: <strong>{{ g.grade }}</strong>
+            — your grade: <strong>{{ g.grade }}</strong> ({{ g.summary }})
           }
         </span>
         <span class="status-actions">
@@ -291,17 +291,21 @@
             <thead>
               <tr>
                 <th>Team</th>
+                @if (store.settings().mode === "rookie") {
+                  <th>For slot</th>
+                } @else {
+                  <th>Lineup</th>
+                }
                 <th>Value</th>
-                <th>vs avg</th>
                 <th>Grade</th>
               </tr>
             </thead>
             <tbody>
-              @for (g of store.grades(); track g.slot) {
-                <tr [class.mine]="g.slot === store.userSlot()">
-                  <td>{{ teamName(g.slot) }}</td>
+              @for (g of store.grades(); track g.name) {
+                <tr [class.mine]="g.isUser">
+                  <td>{{ g.name }}</td>
+                  <td>{{ g.lineupStrength ?? g.slotSurplus | number: "1.0-0" }}</td>
                   <td>{{ g.value | number: "1.0-0" }}</td>
-                  <td>{{ g.ratio * 100 - 100 | number: "1.0-1" }}%</td>
                   <td>
                     <strong>{{ g.grade }}</strong>
                   </td>
@@ -309,7 +313,10 @@
               }
             </tbody>
           </table>
-          <p class="hint">Value = sum of consensus BaseValue (0–100) of each team's picks.</p>
+          <p class="hint">
+            Same grading as the Draft report. Value is the sum of the market values (0–100) of a
+            team's picks.
+          </p>
         </z-card>
       </div>
 

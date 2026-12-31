@@ -8,7 +8,8 @@ import {
   withMethods,
   withState,
 } from "@ngrx/signals";
-import { DraftPlayerRow } from "../../core/models";
+import { DraftPlayerRow, SleeperDraft } from "../../core/models";
+import { gradeDraftReport } from "../draft/draft-report/grade-draft-report.util";
 import { AppStore } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
@@ -39,7 +40,6 @@ import {
   countSlots,
   createRng,
   defaultSettingsFromLeague,
-  gradeTeams,
   isSnakeMode,
   mixSeed,
   MockDraftSettings,
@@ -51,7 +51,6 @@ import {
   slotForPick,
   SPEED_DELAY_MS,
   starterTemplate,
-  TeamGrade,
   undoLastUserPick,
 } from "./mock-draft-engine.util";
 
@@ -78,6 +77,19 @@ export interface MockTeamRoster {
   name: string;
   isUser: boolean;
   players: { pick: MockPick; row: DraftPlayerRow | null }[];
+}
+
+export interface MockTeamGrade {
+  name: string;
+  isUser: boolean;
+  /** Sum of the drafted values. */
+  value: number;
+  /** Null in a rookie draft. */
+  lineupStrength: number | null;
+  /** Value above what the pick numbers usually bring; rookie drafts only. */
+  slotSurplus: number | null;
+  grade: string;
+  summary: string;
 }
 
 interface MockDraftState {
@@ -361,15 +373,42 @@ export const MockDraftStore = signalStore(
     }),
 
     /** Per-team grade: drafted BaseValue sum vs league average (REQ-MD-19). */
-    grades: computed((): TeamGrade[] => {
-      const baseMap = store.baseValueByPlayer();
-      return gradeTeams(
-        store
-          .teamRosters()
-          .map((t) =>
-            t.players.reduce((sum, p) => sum + (baseMap.get(p.pick.playerId)?.baseValue ?? 0), 0),
-          ),
-      );
+    /** Same grading as the Draft report (REQ-MD-19); best team first. */
+    grades: computed((): MockTeamGrade[] => {
+      const teams = store.teamRosters();
+      const draft: SleeperDraft = {
+        draft_id: "mock",
+        league_id: "",
+        settings: { teams: teams.length },
+        slot_to_roster_id: Object.fromEntries(teams.map((t) => [t.slot, t.slot])),
+      };
+      const report = gradeDraftReport({
+        draft,
+        picks: store.picks().map((p) => ({
+          player_id: p.playerId,
+          roster_id: p.slot,
+          round: p.round,
+          pick_no: p.pickNo,
+        })),
+        rows: store.allRows(),
+        valueByPlayer: new Map(
+          [...store.baseValueByPlayer()].map(([id, v]) => [id, v.baseValue] as const),
+        ),
+        rosterDisplayNames: Object.fromEntries(teams.map((t) => [t.slot, t.name])),
+        rosterPositions: store.rosterTemplate(),
+        userRosterId: store.userSlot(),
+        rookiePool: store.settings().mode === "rookie",
+        leagueRosters: [],
+      });
+      return report.teams.map((t) => ({
+        name: t.name,
+        isUser: t.isUser,
+        value: t.picks.reduce((sum, p) => sum + p.value, 0),
+        lineupStrength: "lineupStrength" in t ? t.lineupStrength : null,
+        slotSurplus: "slotSurplus" in t ? t.slotSurplus : null,
+        grade: t.grade,
+        summary: t.summary,
+      }));
     }),
   })),
 

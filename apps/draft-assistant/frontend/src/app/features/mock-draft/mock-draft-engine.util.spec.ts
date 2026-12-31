@@ -10,9 +10,7 @@ import {
   cpuNeedFactor,
   createRng,
   defaultSettingsFromLeague,
-  gradeTeams,
   isSnakeMode,
-  letterGrade,
   marketKey,
   mixSeed,
   MockPick,
@@ -270,21 +268,6 @@ describe("mock-draft-engine.util", () => {
 
     it("is a no-op without user picks", () => {
       expect(undoLastUserPick([pick(1, false)]).length).toBe(1);
-    });
-  });
-
-  describe("grades", () => {
-    it("maps ratios to letters", () => {
-      expect(letterGrade(1.2)).toBe("A+");
-      expect(letterGrade(1.0)).toBe("B");
-      expect(letterGrade(0.5)).toBe("D");
-    });
-
-    it("grades teams against the league average", () => {
-      const g = gradeTeams([120, 100, 80]);
-      expect(g.map((t) => t.grade)).toEqual(["A+", "B", "D"]);
-      expect(g[1].ratio).toBeCloseTo(1);
-      expect(gradeTeams([0, 0])[0].grade).toBe("B");
     });
   });
 });
