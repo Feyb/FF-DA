@@ -5,6 +5,12 @@ import {
   SleeperDraftPick,
   SleeperTradedPick,
 } from "../../../core/models";
+import {
+  currentPickNumber,
+  pickNumberFor,
+  pickOwners,
+  roundFlowsForward,
+} from "../utils/pick-order.util";
 import { extractLastName } from "../../../core/utils/player-name.util";
 
 export interface GridTeamHeader {
@@ -45,28 +51,6 @@ export interface GridRow {
   /** true → picks flow left-to-right this round, false → right-to-left */
   flowRight: boolean;
 }
-
-/**
- * Compute the overall pick number for a given (round, slot) in a draft.
- *
- * @param round  1-based round number
- * @param slot   1-based draft slot (column)
- * @param teams  total number of teams
- * @param linear true for rookie/linear drafts (always left→right)
- */
-export const computePickNo = (
-  round: number,
-  slot: number,
-  teams: number,
-  linear: boolean,
-): number => {
-  if (linear || round % 2 === 1) {
-    // Odd rounds and linear drafts: left-to-right
-    return (round - 1) * teams + slot;
-  }
-  // Even rounds (snake): right-to-left
-  return (round - 1) * teams + (teams - slot + 1);
-};
 
 /**
  * Given an overall pick number, derive the sequential position within its round (1-based).
@@ -144,7 +128,6 @@ export const buildGridRows = (
   const rounds = Number(draft.settings?.["rounds"] ?? 0);
   if (teams <= 0 || rounds <= 0) return [];
 
-  const isLinear = (draft.type ?? "").toLowerCase() === "linear";
   const slotMap = draft.slot_to_roster_id ?? {};
 
   // Resolve the current user's roster_id via their draft slot
@@ -152,37 +135,35 @@ export const buildGridRows = (
   const myRawRosterId = mySlot != null ? (slotMap[String(mySlot)] ?? null) : null;
   const myRosterId = typeof myRawRosterId === "number" ? myRawRosterId : null;
 
-  const nextPickNo = picks.length + 1;
+  const nextPickNo = currentPickNumber(picks);
+  const owners = pickOwners(draft, tradedPicks);
 
   const picksByNo = new Map<number, SleeperDraftPick>();
   for (const p of picks) {
     picksByNo.set(p.pick_no, p);
   }
 
-  // Build traded-pick lookup maps keyed by "round-originalRosterId".
+  // Build traded-pick lookup keyed by "round-originalRosterId".
   const tradedPickKeys = new Set<string>();
-  const tradedPickOwnerByKey = new Map<string, number>();
   for (const tp of tradedPicks) {
     const key = `${tp.round}-${tp.roster_id}`;
     tradedPickKeys.add(key);
-    tradedPickOwnerByKey.set(key, tp.owner_id);
   }
 
   return Array.from({ length: rounds }, (_, ri) => {
     const round = ri + 1;
-    const flowRight = isLinear || round % 2 === 1;
+    const flowRight = roundFlowsForward(draft, round);
 
     const cells: GridCell[] = Array.from({ length: teams }, (__, ci) => {
       const slot = ci + 1;
-      const pickNo = computePickNo(round, slot, teams, isLinear);
+      const pickNo = pickNumberFor(draft, round, slot);
       const rawRid = slotMap[String(slot)];
       const slotRosterId = typeof rawRid === "number" ? rawRid : null;
       const tradedKey = slotRosterId !== null ? `${round}-${slotRosterId}` : null;
-      const tradedOwnerId = tradedKey ? (tradedPickOwnerByKey.get(tradedKey) ?? null) : null;
 
       const draftedPick = picksByNo.get(pickNo) ?? null;
       // For traded picks the pick's own roster_id takes precedence
-      const effectiveRosterId = draftedPick?.roster_id ?? tradedOwnerId ?? slotRosterId;
+      const effectiveRosterId = draftedPick?.roster_id ?? owners.get(pickNo)?.rosterId ?? null;
 
       const playerId = draftedPick?.player_id ?? null;
       const position = draftedPick?.metadata?.["position"] ?? null;
