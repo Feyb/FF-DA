@@ -62,6 +62,7 @@ function makeInput(
     },
     currentPick: 15,
     userNextPick: 22,
+    userOnClock: false,
     myRoster: [row("900", { position: "QB", fullName: "My QB", team: null })],
     needs: [
       { position: "RB", remaining: 2 },

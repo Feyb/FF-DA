@@ -1,63 +1,20 @@
 import {
   buildGridHeaders,
   buildGridRows,
-  computePickNo,
   formatPickLabel,
   mapRosterAvatarIds,
   pickInRoundFromPickNo,
 } from "./draft-board-grid.util";
+import { pickOwners } from "../utils/pick-order.util";
 import {
   LeagueRoster,
   LeagueUser,
+  SleeperDraft,
   SleeperDraftPick,
   SleeperTradedPick,
 } from "../../../core/models";
 
 describe("draft-board-grid.util", () => {
-  // ------------------------------------------------------------------ //
-  // computePickNo
-  // ------------------------------------------------------------------ //
-  describe("computePickNo", () => {
-    describe("snake draft (linear = false)", () => {
-      it("round 1 goes left-to-right: slot 1 → pick 1", () => {
-        expect(computePickNo(1, 1, 10, false)).toBe(1);
-      });
-
-      it("round 1 goes left-to-right: slot 10 → pick 10", () => {
-        expect(computePickNo(1, 10, 10, false)).toBe(10);
-      });
-
-      it("round 2 goes right-to-left: slot 10 → pick 11 (first pick of round 2)", () => {
-        expect(computePickNo(2, 10, 10, false)).toBe(11);
-      });
-
-      it("round 2 goes right-to-left: slot 1 → pick 20 (last pick of round 2)", () => {
-        expect(computePickNo(2, 1, 10, false)).toBe(20);
-      });
-
-      it("round 3 goes left-to-right again: slot 1 → pick 21", () => {
-        expect(computePickNo(3, 1, 10, false)).toBe(21);
-      });
-
-      it("handles a 12-team draft", () => {
-        // Round 2, slot 12 → first pick of round 2 = pick 13
-        expect(computePickNo(2, 12, 12, false)).toBe(13);
-        // Round 2, slot 1 → last pick of round 2 = pick 24
-        expect(computePickNo(2, 1, 12, false)).toBe(24);
-      });
-    });
-
-    describe("linear / rookie draft", () => {
-      it("all rounds go left-to-right: round 2 slot 10 → pick 20", () => {
-        expect(computePickNo(2, 10, 10, true)).toBe(20);
-      });
-
-      it("round 2 slot 1 → pick 11", () => {
-        expect(computePickNo(2, 1, 10, true)).toBe(11);
-      });
-    });
-  });
-
   // ------------------------------------------------------------------ //
   // pickInRoundFromPickNo
   // ------------------------------------------------------------------ //
@@ -148,6 +105,39 @@ describe("draft-board-grid.util", () => {
   // buildGridRows
   // ------------------------------------------------------------------ //
   describe("buildGridRows", () => {
+    it("shows the same owner as the shared pick order, with third-round reversal and trades", () => {
+      const draft: SleeperDraft = {
+        draft_id: "d",
+        league_id: "l",
+        type: "snake",
+        settings: { teams: 2, rounds: 3, reversal_round: 3 },
+        slot_to_roster_id: { "1": 11, "2": 12 },
+      };
+      const traded: SleeperTradedPick[] = [
+        { season: "2026", round: 2, roster_id: 11, previous_owner_id: 11, owner_id: 12 },
+      ];
+      const rows = buildGridRows(draft, [], {}, new Map(), null, traded);
+      // Round 3 repeats the direction of round 2: slot 2 picks first again.
+      expect(rows[2].cells.map((c) => c.pickNo)).toEqual([6, 5]);
+      expect(rows[1].cells.map((c) => c.rosterId)).toEqual([12, 12]);
+      const owners = pickOwners(draft, traded);
+      for (const cell of rows.flatMap((r) => r.cells)) {
+        expect(cell.rosterId).toBe(owners.get(cell.pickNo)!.rosterId);
+      }
+    });
+
+    it("marks the first open pick as current when keepers are pre-filled", () => {
+      const draft: SleeperDraft = {
+        draft_id: "d",
+        league_id: "l",
+        type: "snake",
+        settings: { teams: 2, rounds: 2 },
+      };
+      const picks = [{ pick_no: 3, round: 2, player_id: "k" }];
+      const cells = buildGridRows(draft, picks, {}, new Map(), null).flatMap((r) => r.cells);
+      expect(cells.filter((c) => c.isCurrentPick).map((c) => c.pickNo)).toEqual([1]);
+    });
+
     const baseDraft = {
       draft_id: "d1",
       league_id: "l1",

@@ -133,6 +133,7 @@ export const AiAssistantStore = signalStore(
           },
           currentPick: draftStore.nextPickNumber(),
           userNextPick: draftStore.userNextPickNumber(),
+          userOnClock: draftStore.isUserOnClock(),
           myRoster: draftStore.myRosterRows(),
           needs: draftStore.positionalNeeds(),
           positionRanks: draftStore.smartNeeds().active ? draftStore.smartNeeds().needs : undefined,
