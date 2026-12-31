@@ -15,6 +15,7 @@ import {
   KtcPlayer,
   SleeperCatalogPlayer,
 } from "../models";
+import type { DraftMode } from "../../features/draft/config/mode-weights";
 import { matchPlayers } from "../utils/player-match.util";
 import { buildFullName } from "../utils/player-name.util";
 
@@ -29,13 +30,12 @@ export type RankingSource = "ktc" | "flock" | "flockRookie" | "fpAdp" | "fc" | "
 
 const ALL_SOURCES: readonly RankingSource[] = ["ktc", "flock", "flockRookie", "fpAdp", "fc", "ffc"];
 
-/**
- * Describes the league shape that drives format-specific adapter fetches
- * (1QB vs Superflex; rookie vs redraft).
- */
+/** The league shape that decides which list of each source is loaded (REQ-SRC-01). */
 export interface LeagueFormat {
   isSuperflex: boolean;
-  isRookie: boolean;
+  mode: DraftMode;
+  /** Points per reception, for the redraft ADP list. Default: Half PPR. */
+  receptionPoints?: number;
 }
 
 export interface BuildPlayerRowsInput {
@@ -121,7 +121,7 @@ export class PlayerNormalizationService {
             : this.fpAdpService.get1QBADPRankings()
           : of([] as FantasyProsPlayer[]),
         wants("fc") ? this.fcService.getValues(fcFormat) : of([] as FantasyCalcPlayer[]),
-        wants("ffc") ? this.ffcService.getAdp(ffcFormat) : of([] as FfcAdpPlayer[]),
+        wants("ffc") && ffcFormat ? this.ffcService.getAdp(ffcFormat) : of([] as FfcAdpPlayer[]),
       ]),
     );
 
@@ -246,7 +246,8 @@ export class PlayerNormalizationService {
       baseValue: null,
       baseValueDivergence: null,
       pAvailAtNext: null,
-      tierCliffScore: null,
+      waitingBonus: null,
+      rankingTier: null,
       weightedCompositeScore: null,
       injuryStatus: source.injury_status ?? null,
       rookieScore: null,
@@ -284,15 +285,20 @@ export class PlayerNormalizationService {
   }
 }
 
-// Phase 1 covers redraft / superflex / dynasty; rookie drafts fall back to dynasty
-// values (FC has no rookie-only feed) and the rookie ADP set.
-function pickFcFormat(format: LeagueFormat): FantasyCalcFormat {
-  if (format.isRookie) return format.isSuperflex ? "superflex-dynasty" : "1qb-dynasty";
-  return format.isSuperflex ? "superflex-redraft" : "1qb-redraft";
+// FantasyCalc has no rookie-only feed; its dynasty values include the rookies.
+function pickFcFormat({ isSuperflex, mode }: LeagueFormat): FantasyCalcFormat {
+  const qbs = isSuperflex ? "superflex" : "1qb";
+  return mode === "redraft" ? `${qbs}-redraft` : `${qbs}-dynasty`;
 }
 
-function pickFfcFormat(format: LeagueFormat): FfcAdpFormat {
-  if (format.isRookie) return "rookie";
-  if (format.isSuperflex) return "superflex";
-  return "ppr";
+/** Null when no ADP list exists for the format; the draft page then uses the ranking order. */
+function pickFfcFormat(format: LeagueFormat): FfcAdpFormat | null {
+  if (format.mode === "redraft") {
+    if (format.isSuperflex) return "superflex";
+    const rec = format.receptionPoints ?? 0.5;
+    return rec >= 0.75 ? "ppr" : rec >= 0.25 ? "half-ppr" : "standard";
+  }
+  // The dynasty and rookie lists are 1QB lists and would place quarterbacks far too late.
+  if (format.isSuperflex) return null;
+  return format.mode === "rookie" ? "rookie" : "dynasty";
 }

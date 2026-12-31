@@ -126,7 +126,11 @@
             </td>
           </tr>
           <tr>
-            <td class="stat-label" zTooltip="FantasyCalc dynasty value" zPosition="left">
+            <td
+              class="stat-label"
+              zTooltip="FantasyCalc value for this draft type"
+              zPosition="left"
+            >
               FantasyCalc
             </td>
             <td class="stat-val">{{ fmtNum(d.row.fantasyCalcValue) }}</td>
@@ -174,25 +178,23 @@
       </table>
     </section>
 
-    <!-- ── WCS Breakdown ─────────────────────────────────────────────── -->
+    <!-- ── Draft score breakdown ─────────────────────────────────────── -->
     <section class="drawer-section">
-      <h3 class="drawer-section-title">WCS Breakdown</h3>
+      <h3 class="drawer-section-title">Draft Score</h3>
       <table class="stat-table">
         <tbody>
           <tr>
             <td
               class="stat-label"
-              zTooltip="Consensus-aggregated rank score (input to WCS)"
+              zTooltip="Overall tier. A better tier always ranks first; the score orders players inside a tier"
               zPosition="left"
             >
-              Base Value
+              Tier
             </td>
-            <td class="stat-val">{{ fmtNum(d.row.baseValue, 1) }}</td>
-            <td
-              class="stat-label"
-              zTooltip="Weighted Composite Score — the draft recommendation signal"
-              zPosition="left"
-            >
+            <td class="stat-val">
+              {{ d.row.rankingTier !== null ? "T" + d.row.rankingTier : "—" }}
+            </td>
+            <td class="stat-label" zTooltip="Value × need × (1 + waiting bonus)" zPosition="left">
               Final WCS
             </td>
             <td class="stat-val wcs-highlight">
@@ -202,36 +204,38 @@
           <tr>
             <td
               class="stat-label"
-              zTooltip="Multiplier: age curve × draft capital × efficiency grade"
+              zTooltip="Consensus of the ranking sources for this draft type, best player = 100"
               zPosition="left"
             >
-              Context Mod
+              Value
             </td>
-            <td class="stat-val">{{ fmtNum(d.contextMod, 3) }}</td>
+            <td class="stat-val">{{ fmtNum(d.row.baseValue, 1) }}</td>
             <td
               class="stat-label"
               zTooltip="Multiplier: how much your roster needs this position"
               zPosition="left"
             >
-              Need Mult
+              Need
             </td>
-            <td class="stat-val">{{ fmtNum(d.needMult, 3) }}</td>
+            <td class="stat-val">×{{ fmtNum(d.needMult, 2) }}</td>
           </tr>
           <tr>
             <td
               class="stat-label"
-              zTooltip="Urgency bonus when a tier gap follows this player"
+              zTooltip="Bonus of 0 to 15 % when the position gets worse until your next pick"
               zPosition="left"
             >
-              Tier Cliff
+              Waiting bonus
             </td>
-            <td class="stat-val">{{ fmtNum(d.row.tierCliffScore, 3) }}</td>
+            <td class="stat-val">
+              {{ d.row.waitingBonus !== null ? "+" + fmtPct(d.row.waitingBonus) : "—" }}
+            </td>
             <td
               class="stat-label"
-              zTooltip="ADP-based probability this player is still available at your next pick"
+              zTooltip="Chance that this player is still available at your next pick"
               zPosition="left"
             >
-              pAvail@Next
+              Still there
             </td>
             <td class="stat-val">
               {{ d.row.pAvailAtNext !== null ? fmtPct(d.row.pAvailAtNext) : "—" }}
@@ -240,41 +244,26 @@
           <tr>
             <td
               class="stat-label"
-              zTooltip="Penalty when the same position has been heavily drafted recently"
+              zTooltip="The same chance from 1 000 simulated drafts"
               zPosition="left"
             >
-              Run Heat
-            </td>
-            <td class="stat-val">{{ fmtNum(d.runHeat, 3) }}</td>
-            <td
-              class="stat-label"
-              zTooltip="Value over Next Pick — surplus vs. best alternative at your next turn"
-              zPosition="left"
-            >
-              VNP
-            </td>
-            <td class="stat-val">{{ fmtNum(d.vnp, 3) }}</td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Monte Carlo estimate: % chance still on board at your next pick (1 000 sims)"
-              zPosition="left"
-            >
-              MC Survival
+              Simulated
             </td>
             <td class="stat-val">{{ d.mc !== null ? fmtPct(d.mc) : "—" }}</td>
             <td
               class="stat-label"
-              zTooltip="Spread across ranking sources — high = analysts disagree"
+              zTooltip="Spread across ranking sources (high = analysts disagree)"
               zPosition="left"
             >
-              Base Divergence
+              Divergence
             </td>
             <td class="stat-val">{{ fmtNum(d.row.baseValueDivergence, 1) }}</td>
           </tr>
         </tbody>
       </table>
+      <p class="mt-2 text-xs text-muted-foreground">
+        Age, NFL stats and college metrics are shown for information and do not change the score.
+      </p>
     </section>
 
     <!-- ── Fantasy stats (shared panel: PPG, finishes, game log, usage, career) ── -->

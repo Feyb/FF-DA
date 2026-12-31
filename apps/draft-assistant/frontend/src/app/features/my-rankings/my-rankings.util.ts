@@ -12,7 +12,6 @@
 import type { DraftPlayerRow } from "../../core/models";
 import type { ConsensusOutput } from "../../core/services/consensus-aggregator.service";
 import { rankToValue } from "../../core/services/consensus-aggregator.service";
-import { BOARD_TIER_POOL_LIMIT, type BoardTierInfo } from "../draft/board-tier.util";
 import type { DraftMode } from "../draft/config/mode-weights";
 
 export const MY_RANKINGS_SCHEMA_VERSION = 1;
@@ -437,52 +436,6 @@ export function blendMyRankBaseValues<T extends { baseValue: number | null }>(
     if (v.baseValue !== null) blended.set(pid, { ...v, baseValue: (v.baseValue / max) * 100 });
   }
   return blended;
-}
-
-/**
- * Board tiers from the user's tiers (REQ-MR-13), for undrafted rows in DISPLAY
- * order. Keeps the Draft board's invariants: first row is Tier 1, tiers never
- * go back up while scrolling (running max), labels contiguous. Players not on
- * the board inherit the running tier. Positional tiers = the user's tiers
- * renumbered within each position.
- */
-export function boardTiersFromMyTiers(
-  displayOrder: readonly { playerId: string; position: string }[],
-  tierById: ReadonlyMap<string, number>,
-): Map<string, BoardTierInfo> {
-  const pool = displayOrder.slice(0, BOARD_TIER_POOL_LIMIT);
-  const out = new Map<string, BoardTierInfo>();
-  if (pool.length === 0) return out;
-
-  let running = tierById.get(pool[0].playerId) ?? 1;
-  const raw: { playerId: string; position: string; tier: number }[] = [];
-  for (const r of pool) {
-    running = Math.max(running, tierById.get(r.playerId) ?? running);
-    raw.push({ playerId: r.playerId, position: r.position, tier: running });
-  }
-
-  const overall = [...new Set(raw.map((r) => r.tier))].sort((a, b) => a - b);
-  const overallRenumber = new Map(overall.map((t, i) => [t, i + 1]));
-  const posTiers = new Map<string, number[]>();
-  for (const r of raw) {
-    const list = posTiers.get(r.position) ?? [];
-    if (!list.includes(r.tier)) list.push(r.tier);
-    posTiers.set(r.position, list);
-  }
-  const posTierSize = new Map<string, number>();
-  for (const r of raw) {
-    const key = `${r.position}:${r.tier}`;
-    posTierSize.set(key, (posTierSize.get(key) ?? 0) + 1);
-  }
-  for (const r of raw) {
-    const posList = (posTiers.get(r.position) ?? []).sort((a, b) => a - b);
-    out.set(r.playerId, {
-      tier: overallRenumber.get(r.tier) ?? 1,
-      posTier: posList.indexOf(r.tier) + 1,
-      lastInPosTier: (posTierSize.get(`${r.position}:${r.tier}`) ?? 0) === 1,
-    });
-  }
-  return out;
 }
 
 /** Stable partition: non-avoided first (REQ-MR-14). */

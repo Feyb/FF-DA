@@ -2,9 +2,11 @@ import { inject, Injectable, signal } from "@angular/core";
 import { StorageService } from "../../core/services/storage.service";
 import {
   boardId,
+  buildMyRankingContext,
   DEFAULT_MY_RANK_WEIGHT_PCT,
   MyRankingBoard,
   MyRankingBoardKey,
+  MyRankingContext,
   validateBoard,
 } from "./my-rankings.util";
 
@@ -44,6 +46,17 @@ export class MyRankingsRepository {
     if (!result.ok) return null;
     // A stored board always belongs to its slot, whatever the payload says.
     return { ...result.board, mode: key.mode, superflex: key.superflex };
+  }
+
+  /** The board as the draft ranking uses it; null when "Use my rankings" is off or no board exists. */
+  contextFor(key: MyRankingBoardKey): MyRankingContext | null {
+    const settings = this._draftSettings();
+    if (!settings.useInDraft) return null;
+    this._revision();
+    const board = this.loadBoard(key);
+    return board && board.entries.length > 0
+      ? buildMyRankingContext(board, settings.weightPct)
+      : null;
   }
 
   saveBoard(board: MyRankingBoard): void {

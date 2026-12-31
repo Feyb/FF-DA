@@ -1,4 +1,5 @@
 import { computed, effect, inject } from "@angular/core";
+import { receptionPoints } from "../draft/utils/draft-format.util";
 import {
   patchState,
   signalStore,
@@ -118,9 +119,14 @@ export const WaiversStore = signalStore(
           const [rosters, rows, trending, fcDynasty] = await Promise.all([
             firstValueFrom(sleeper.getLeagueRosters(league.league_id)),
             playerNorm.buildPlayerRows({
-              format: { isSuperflex, isRookie: false },
+              // "redraft" also for dynasty leagues: only that ADP list has this season's bye weeks.
+              format: {
+                isSuperflex,
+                mode: "redraft",
+                receptionPoints: receptionPoints(null, league),
+              },
               season: Number(league.season),
-              // "fc" with isRookie=false = FantasyCalc redraft; "ffc" also supplies bye weeks.
+              // "fc" = FantasyCalc redraft; "ffc" also supplies bye weeks.
               sources: valueMode === "dynasty" ? ["ktc", "flock", "ffc"] : ["fc", "ffc"],
             }),
             firstValueFrom(sleeper.getTrendingPlayers("add", 100).pipe(catchError(() => of([])))),

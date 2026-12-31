@@ -47,7 +47,8 @@ function makeRow(overrides: Partial<DraftPlayerRow> & { playerId: string }): Dra
     baseValue: null,
     baseValueDivergence: null,
     pAvailAtNext: null,
-    tierCliffScore: null,
+    waitingBonus: null,
+    rankingTier: null,
     weightedCompositeScore: null,
     injuryStatus: null,
     rookieScore: null,
@@ -109,89 +110,7 @@ const FIXTURE_PICKS: SleeperDraftPick[] = [1, 2, 3, 4, 5].map(
     }) as unknown as SleeperDraftPick,
 );
 
-/**
- * Captured from the store with the fixture above (originally pre-refactor;
- * re-captured after the cross-positional BaseValue + WCS limits change).
- */
-const GOLDEN_EXPLANATIONS: [string, string][] = [
-  ["1001", "🌱 Young (22): rising side of the RB curve"],
-  ["1002", "🌱 Young (23): rising side of the WR curve"],
-  [
-    "1003",
-    "🌱 Young (24): rising side of the TE curve • 💪 Win-now asset: prime age (24) and top-tier value",
-  ],
-  [
-    "1004",
-    "🔥 Falling: ADP 10, here at pick 6 • 📉 QB run: 5 of last 6 picks • 🌱 Young (25): rising side of the QB curve",
-  ],
-  ["1005", "💪 Win-now asset: prime age (26) and top-tier value"],
-  ["1006", "💪 Win-now asset: prime age (27) and top-tier value"],
-  ["1007", "🏥 Questionable • 💪 Win-now asset: prime age (28) and top-tier value"],
-  [
-    "1008",
-    "🔥 Falling: ADP 14, here at pick 6 • 📉 QB run: 5 of last 6 picks • 💪 Win-now asset: prime age (29) and top-tier value",
-  ],
-  ["1009", "📉 Age risk (30): RB value drops sharply from here"],
-  ["1010", "📉 Age risk (31): WR value drops sharply from here"],
-  ["1011", "📉 Age risk (32): TE value drops sharply from here"],
-  ["1012", "🔥 Falling: ADP 18, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
-  ["1013", "📉 Age risk (34): RB value drops sharply from here"],
-  ["1014", "🌱 Young (21): rising side of the WR curve"],
-  ["1015", "🌱 Young (22): rising side of the TE curve"],
-  [
-    "1016",
-    "🔥 Falling: ADP 22, here at pick 6 • 📉 QB run: 5 of last 6 picks • 🌱 Young (23): rising side of the QB curve",
-  ],
-  [
-    "1017",
-    "🌱 Young (24): rising side of the RB curve • 💪 Win-now asset: prime age (24) and top-tier value",
-  ],
-  [
-    "1018",
-    "🌱 Young (25): rising side of the WR curve • 💪 Win-now asset: prime age (25) and top-tier value",
-  ],
-  ["1019", "💪 Win-now asset: prime age (26) and top-tier value"],
-  [
-    "1020",
-    "🔥 Falling: ADP 26, here at pick 6 • 📉 QB run: 5 of last 6 picks • 💪 Win-now asset: prime age (27) and top-tier value",
-  ],
-  [
-    "1021",
-    "📉 Age risk (28): RB value drops sharply from here • 💪 Win-now asset: prime age (28) and top-tier value",
-  ],
-  ["1022", "💪 Win-now asset: prime age (29) and top-tier value"],
-  ["1024", "🔥 Falling: ADP 30, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
-  ["1025", "📉 Age risk (32): RB value drops sharply from here"],
-  ["1026", "📉 Age risk (33): WR value drops sharply from here"],
-  ["1027", "📉 Age risk (34): TE value drops sharply from here"],
-  [
-    "1028",
-    "🔥 Falling: ADP 34, here at pick 6 • 📉 QB run: 5 of last 6 picks • 🌱 Young (21): rising side of the QB curve",
-  ],
-  ["1029", "🌱 Young (22): rising side of the RB curve"],
-  ["1030", "🌱 Young (23): rising side of the WR curve"],
-  [
-    "1031",
-    "🌱 Young (24): rising side of the TE curve • 💪 Win-now asset: prime age (24) and top-tier value",
-  ],
-  [
-    "1032",
-    "🔥 Falling: ADP 38, here at pick 6 • 📉 QB run: 5 of last 6 picks • 🌱 Young (25): rising side of the QB curve",
-  ],
-  ["1033", "💪 Win-now asset: prime age (26) and top-tier value"],
-  ["1034", "💪 Win-now asset: prime age (27) and top-tier value"],
-  ["1035", "💪 Win-now asset: prime age (28) and top-tier value"],
-  [
-    "1036",
-    "🔥 Falling: ADP 42, here at pick 6 • 📉 QB run: 5 of last 6 picks • 💪 Win-now asset: prime age (29) and top-tier value",
-  ],
-  ["1037", "📉 Age risk (30): RB value drops sharply from here"],
-  ["1038", "📉 Age risk (31): WR value drops sharply from here"],
-  ["1039", "📉 Age risk (32): TE value drops sharply from here"],
-  ["1040", "🔥 Falling: ADP 46, here at pick 6 • 📉 QB run: 5 of last 6 picks"],
-];
-
-describe("DraftStore wcsExplanationByPlayer (wcsSignalsByPlayer refactor regression)", () => {
+describe("DraftStore explanations", () => {
   let store: InstanceType<typeof DraftStore>;
 
   beforeEach(() => {
@@ -202,8 +121,15 @@ describe("DraftStore wcsExplanationByPlayer (wcsSignalsByPlayer refactor regress
     patchState(unprotected(store), { rows: buildFixtureRows(), picks: FIXTURE_PICKS });
   });
 
-  it("produces the same explanations as before the refactor", () => {
-    expect([...store.wcsExplanationByPlayer().entries()]).toEqual(GOLDEN_EXPLANATIONS);
+  it("names the reasons for the ranking first and facts after Info", () => {
+    const text = store.wcsExplanationByPlayer();
+    // Pick 6 is next: ranked first, still there, the only TE in the best tier.
+    expect(text.get("1003")).toBe(
+      "🔥 Falling: usually drafted around pick 3, now pick 6 • ⚠️ Last TE in Tier 1 • ℹ️ Info: 🌱 Young (24): rising side of the TE curve",
+    );
+    // All five picks were QBs.
+    expect(text.get("1024")).toBe("📉 QB run: 5 of last 6 picks • ⚠️ Last QB in Tier 4");
+    expect(text.get("1007")).toContain("ℹ️ Info: 🏥 Questionable");
   });
 
   it("derives every explanation from wcsSignalsByPlayer via generateExplanation", () => {

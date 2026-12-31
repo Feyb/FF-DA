@@ -39,6 +39,12 @@
       Needs only
     </button>
   </header>
+  @if (store.adpFromRanking()) {
+    <p class="px-3 py-1.5 text-xs text-muted-foreground" role="note">
+      No current ADP for this format. The chance that a player is still there at your next pick uses
+      the ranking order instead.
+    </p>
+  }
 
   @if (store.allPlayerRows().length === 0 && store.searchQuery()) {
     <p class="empty-copy">No players found for "{{ store.searchQuery() }}".</p>

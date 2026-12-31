@@ -154,12 +154,11 @@ export interface DraftPlayerRow {
    * estimated from ADP Normal(mean, std). 0–1.
    */
   pAvailAtNext: number | null;
-  /**
-   * Expected loss-of-waiting in baseValue units: probability the tier drains
-   * before next pick × baseValue gap to the next tier.
-   */
-  tierCliffScore: number | null;
-  /** Final Weighted Composite Score (Phase 1 simplified form); higher = better. */
+  /** Bonus for a player whose position gets worse until the user's next pick, 0–0.15. */
+  waitingBonus: number | null;
+  /** Overall tier that orders the draft board, 1 = best. Set by the draft pages. */
+  rankingTier: number | null;
+  /** Draft score: consensus value × roster need × (1 + waiting bonus). Orders players inside a tier. */
   weightedCompositeScore: number | null;
   /** Injury designation from Sleeper catalog (e.g. "Questionable", "Out", "IR"). Null when healthy. */
   injuryStatus: string | null;

@@ -3,10 +3,10 @@ import { patchState, signalStore, withComputed, withMethods, withState } from "@
 import type { DraftPlayerRow } from "../../core/models";
 import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
-import { StorageService } from "../../core/services/storage.service";
 import { AppStore } from "../../core/state/app.store";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { togglePositionFilter } from "../../core/utils/position-filter.util";
+import { receptionPoints, resolveDraftMode } from "../draft/utils/draft-format.util";
 import { SOURCE_WEIGHTS, type DraftMode } from "../draft/config/mode-weights";
 import { buildConsensusInputs } from "../draft/utils/wcs-pipeline.util";
 import { MyRankingsRepository } from "./my-rankings.repository";
@@ -14,7 +14,6 @@ import {
   assignTiers,
   consensusOrder,
   createBoard,
-  isDraftModeValue,
   mergeNewPlayers,
   moveInView,
   moveStep,
@@ -25,9 +24,6 @@ import {
   toggleTierBreak,
   updateEntry,
 } from "./my-rankings.util";
-
-/** Draft page's persisted mode — the default board follows it (REQ-MR-02). */
-const DRAFT_MODE_STORAGE_KEY = "draftAssistant.draftMode";
 
 export type MyRankingsPosition = "QB" | "RB" | "WR" | "TE";
 
@@ -61,7 +57,7 @@ interface MyRankingsState {
 const ALL_POSITIONS: MyRankingsPosition[] = ["QB", "RB", "WR", "TE"];
 
 function rowsKeyFor(key: MyRankingBoardKey, season: number): string {
-  return `${season}-${key.superflex ? "sf" : "1qb"}-${key.mode === "rookie" ? "rookie" : "vet"}`;
+  return `${season}-${key.superflex ? "sf" : "1qb"}-${key.mode}`;
 }
 
 export const MyRankingsStore = signalStore(
@@ -83,7 +79,7 @@ export const MyRankingsStore = signalStore(
       const rows = store.rows();
       if (rows.length === 0) return [];
       const mode = store.mode();
-      const consensus = aggregator.aggregate(buildConsensusInputs(rows), {
+      const consensus = aggregator.aggregate(buildConsensusInputs(rows, mode), {
         weights: SOURCE_WEIGHTS[mode],
       });
       return consensusOrder(rows, consensus, mode);
@@ -141,7 +137,6 @@ export const MyRankingsStore = signalStore(
       repo = inject(MyRankingsRepository),
       playerNorm = inject(PlayerNormalizationService),
       appStore = inject(AppStore),
-      storage = inject(StorageService),
     ) => {
       const save = (board: MyRankingBoard): void => {
         const next = { ...board, updatedAt: Date.now() };
@@ -181,7 +176,11 @@ export const MyRankingsStore = signalStore(
         patchState(store, { loading: true, error: null });
         try {
           const rows = await playerNorm.buildPlayerRows({
-            format: { isSuperflex: key.superflex, isRookie: key.mode === "rookie" },
+            format: {
+              isSuperflex: key.superflex,
+              mode: key.mode,
+              receptionPoints: receptionPoints(null, appStore.selectedLeague()),
+            },
             season: season(),
           });
           // Ignore a stale response when the board changed meanwhile.
@@ -197,16 +196,10 @@ export const MyRankingsStore = signalStore(
       };
 
       return {
-        /** Default board: Draft page's mode (else league type) × league format (REQ-MR-02). */
+        /** Default board: league type × league format (REQ-MR-02). */
         initFromLeague(): void {
           const league = appStore.selectedLeague();
-          const savedMode = storage.getRawItem(DRAFT_MODE_STORAGE_KEY);
-          const leagueType = Number(league?.settings?.["type"] ?? 0);
-          const mode: DraftMode = isDraftModeValue(savedMode)
-            ? savedMode
-            : leagueType === 1 || leagueType === 2
-              ? "startup"
-              : "redraft";
+          const mode = resolveDraftMode(null, league);
           const superflex = (league?.roster_positions ?? []).includes("SUPER_FLEX");
           this.selectBoard({ mode, superflex });
         },

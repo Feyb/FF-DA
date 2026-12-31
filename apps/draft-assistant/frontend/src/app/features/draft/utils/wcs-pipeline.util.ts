@@ -6,29 +6,29 @@
  * DraftStore composes these inside its signal computeds; behaviour is identical.
  */
 import type { DraftPlayerRow } from "../../../core/models";
-import { PositionNeed, smartNeedTerm } from "./roster-strength.util";
+import {
+  computeLeagueStrengths,
+  mergeRostersWithPicks,
+  PositionNeed,
+  rankRosterPositions,
+  smartNeedTerm,
+  StrengthPlayer,
+  TeamRoster,
+  withoutPlayers,
+} from "./roster-strength.util";
 import type { ConsensusInput } from "../../../core/services/consensus-aggregator.service";
 import type { CfbdMetrics } from "../../../core/adapters/cfbd/cfbd.service";
 import { normalizeCfbdName } from "../../../core/adapters/cfbd/cfbd.service";
 import type { DraftMode } from "../config/mode-weights";
-import { NEED_WEIGHTS, WCS_LIMITS } from "../config/mode-weights";
-import type { ContextModInputs } from "./context-mod.util";
+import { NEED_LIMITS, NEED_WEIGHTS } from "../config/mode-weights";
 import type { RookieScoreInputs } from "./rookie-score.util";
 import type { SchemeFitInputs } from "./scheme-fit.util";
-import { computeTierCliff, TierCliffPlayer } from "../tier-cliff.util";
+import { slotEligibility } from "../../../core/utils/start-sit.util";
 
 /** Minimal pick shape needed to attribute a drafted player to a roster. */
 export interface RosterPickLike {
   roster_id?: number | null;
   player_id: string;
-}
-
-/** Tier-cliff info per player as consumed by WCS and the explanation engine. */
-export interface TierCliffInfo {
-  cliff: number;
-  tier: number;
-  thisMean: number;
-  nextMean: number | null;
 }
 
 /** Count configured and filled roster slots from existing dynasty players + current draft picks. */
@@ -66,8 +66,30 @@ export function buildRosterFillInfo(
   return { configuredByPos, filledByPos };
 }
 
+/**
+ * ADP → value: the FantasyCalc value of the player drafted at that place. Puts both
+ * redraft sources on one scale, so a player missing from one of them is not over- or
+ * underrated. Null without FantasyCalc values.
+ */
+function adpToValueCurve(rows: readonly DraftPlayerRow[]): ((adp: number) => number) | null {
+  const values = rows
+    .map((r) => r.fantasyCalcValue)
+    .filter((v): v is number => v !== null)
+    .sort((a, b) => b - a);
+  if (values.length === 0) return null;
+  const at = (i: number): number => values[Math.min(Math.max(i, 0), values.length - 1)];
+  return (adp) => {
+    const lower = Math.floor(adp);
+    return at(lower - 1) + (adp - lower) * (at(lower) - at(lower - 1));
+  };
+}
+
 /** Stage 1 input: one ConsensusInput per row that has at least one ranking source. */
-export function buildConsensusInputs(rows: readonly DraftPlayerRow[]): ConsensusInput[] {
+export function buildConsensusInputs(
+  rows: readonly DraftPlayerRow[],
+  mode: DraftMode,
+): ConsensusInput[] {
+  const adpValue = mode === "redraft" ? adpToValueCurve(rows) : null;
   const inputs: ConsensusInput[] = [];
   for (const row of rows) {
     const sources: ConsensusInput["sources"] = [];
@@ -78,47 +100,95 @@ export function buildConsensusInputs(rows: readonly DraftPlayerRow[]): Consensus
     if (row.fantasyCalcValue !== null)
       sources.push({ source: "fantasycalc", value: row.fantasyCalcValue });
     if (row.fpAdpRank !== null) sources.push({ source: "fpAdp", rank: row.fpAdpRank });
-    if (row.adpMean !== null) sources.push({ source: "ffcAdp", rank: row.adpMean });
+    if (row.adpMean !== null) {
+      sources.push(
+        adpValue
+          ? { source: "ffcAdp", value: adpValue(row.adpMean) }
+          : { source: "ffcAdp", rank: row.adpMean },
+      );
+    }
     if (sources.length === 0) continue;
     inputs.push({ playerId: row.playerId, position: row.position, sources });
   }
   return inputs;
 }
 
-/** Stage 3: Jenks tiers + tier-cliff per player. */
-export function buildTierCliffInfo(
-  rows: readonly DraftPlayerRow[],
-  baseMap: Map<string, { baseValue: number | null }>,
-  pAvailMap: Map<string, number>,
-): Map<string, TierCliffInfo> {
-  const tcInputs: TierCliffPlayer[] = [];
-  for (const row of rows) {
-    const bv = baseMap.get(row.playerId)?.baseValue ?? null;
-    if (bv === null) continue;
-    tcInputs.push({
-      playerId: row.playerId,
-      position: row.position,
-      baseValue: bv,
-      pAvailAtNext: pAvailMap.get(row.playerId) ?? null,
-    });
+/** Starter spots of the league and who fills them. */
+interface StarterFill {
+  /** Flex slot → spots still open. */
+  openFlex: Map<string, number>;
+  /** Flex slot → position → spots taken by that position's extra players. */
+  flexUse: Map<string, Record<string, number>>;
+}
+
+/** Narrow flex spots are filled first; a superflex spot goes to an extra QB before others. */
+function fillFlexSpots(
+  configuredByPos: Record<string, number>,
+  filledByPos: Record<string, number>,
+): StarterFill {
+  const surplus: Record<string, number> = {};
+  for (const pos of ["QB", "RB", "WR", "TE"]) {
+    surplus[pos] = Math.max(0, (filledByPos[pos] ?? 0) - (configuredByPos[pos] ?? 0));
   }
-  const { tierByPlayer, tierCliffByPlayer: cliffByPlayer } = computeTierCliff(tcInputs);
-  const out = new Map<string, TierCliffInfo>();
-  for (const [pid, t] of tierByPlayer) {
-    out.set(pid, {
-      cliff: cliffByPlayer.get(pid) ?? 0,
-      tier: t.tier,
-      thisMean: t.meanBaseValue,
-      nextMean: t.nextTierMeanBaseValue,
-    });
+  const flexSlots = Object.keys(configuredByPos)
+    .filter((slot) => (slotEligibility(slot)?.length ?? 0) > 1)
+    .sort((a, b) => slotEligibility(a)!.length - slotEligibility(b)!.length);
+  const openFlex = new Map<string, number>();
+  const flexUse = new Map<string, Record<string, number>>();
+  for (const slot of flexSlots) {
+    const use: Record<string, number> = {};
+    let open = configuredByPos[slot];
+    while (open > 0) {
+      const pos = [...slotEligibility(slot)!]
+        .filter((p) => surplus[p] > 0)
+        .sort((a, b) => (b === "QB" ? 1 : 0) - (a === "QB" ? 1 : 0) || surplus[b] - surplus[a])[0];
+      if (!pos) break;
+      surplus[pos]--;
+      use[pos] = (use[pos] ?? 0) + 1;
+      open--;
+    }
+    openFlex.set(slot, open);
+    flexUse.set(slot, use);
   }
-  return out;
+  return { openFlex, flexUse };
+}
+
+export interface PositionStarterNeed {
+  /** Open starting spots this position can fill, flex spots included. */
+  open: number;
+  /** Starting spots this position can fill at all. */
+  capacity: number;
+  /** Players beyond the spots they can start in plus one backup. */
+  extra: number;
+}
+
+/** Starter need per position with FLEX and SUPERFLEX counted (REQ-NEED-01 to REQ-NEED-03). */
+export function positionStarterNeeds(
+  configuredByPos: Record<string, number>,
+  filledByPos: Record<string, number>,
+): Record<"QB" | "RB" | "WR" | "TE", PositionStarterNeed> {
+  const { openFlex, flexUse } = fillFlexSpots(configuredByPos, filledByPos);
+  const needFor = (pos: string): PositionStarterNeed => {
+    const configured = configuredByPos[pos] ?? 0;
+    const filled = filledByPos[pos] ?? 0;
+    let open = Math.max(0, configured - filled);
+    let capacity = configured;
+    let usable = configured;
+    for (const [slot, openSpots] of openFlex) {
+      if (!slotEligibility(slot)!.includes(pos)) continue;
+      open += openSpots;
+      capacity += configuredByPos[slot];
+      usable += openSpots + (flexUse.get(slot)?.[pos] ?? 0);
+    }
+    return { open, capacity, extra: Math.max(0, filled - (usable + 1)) };
+  };
+  return { QB: needFor("QB"), RB: needFor("RB"), WR: needFor("WR"), TE: needFor("TE") };
 }
 
 /**
- * Stage 4 NeedMultiplier:
- * clamp(1 + α·unfilledGap − β·stackedPenalty + γ·stackSynergy − δ·byeCluster, needMin, needMax)
- * (clamp range per mode from WCS_LIMITS).
+ * NeedMultiplier:
+ * clamp(1 + α·openShare − β·extraShare + γ·stackSynergy − δ·byeCluster, needMin, needMax)
+ * (clamp range per mode from NEED_LIMITS).
  */
 export function computeNeedMultipliers(
   rows: readonly DraftPlayerRow[],
@@ -130,25 +200,24 @@ export function computeNeedMultipliers(
   smartNeeds: ReadonlyMap<string, PositionNeed> | null = null,
 ): Map<string, number> {
   const { alpha, beta, gamma, delta } = NEED_WEIGHTS[mode];
-  const { needMin, needMax } = WCS_LIMITS[mode];
+  const { needMin, needMax } = NEED_LIMITS[mode];
+  const starterNeeds = positionStarterNeeds(configuredByPos, filledByPos);
   const out = new Map<string, number>();
   for (const row of rows) {
     const pos = row.position;
-    const configured = configuredByPos[pos] ?? 0;
-    if (!smartNeeds && configured === 0) {
+    const need = starterNeeds[pos];
+    if (!smartNeeds && !need?.capacity) {
       out.set(row.playerId, 1.0);
       continue;
     }
     // Need term — smart mode: league-relative position strength (REQ-SN2-05);
-    // slot mode: UnfilledStarterGap minus StackedPenalty (above configured + 1 bench).
+    // slot mode: share of open starting spots minus players who could not start.
     let needTerm: number;
     if (smartNeeds) {
       needTerm = smartNeedTerm(smartNeeds.get(pos), alpha, beta);
     } else {
-      const filled = filledByPos[pos] ?? 0;
-      const unfilledGap = Math.max(0, configured - filled) / configured;
-      const stackedPenalty = Math.max(0, filled - (configured + 1)) / configured;
-      needTerm = alpha * unfilledGap - beta * stackedPenalty;
+      const extraShare = need.extra / Math.max(1, configuredByPos[pos] ?? 0);
+      needTerm = alpha * (need.open / need.capacity) - beta * extraShare;
     }
     // "Pass-catcher" includes RB: QB-RB stacks are a real dynasty strategy.
     const stackSynergy =
@@ -159,35 +228,6 @@ export function computeNeedMultipliers(
     out.set(row.playerId, Math.max(needMin, Math.min(needMax, raw)));
   }
   return out;
-}
-
-/** Per-player signals combined by the final WCS formula. */
-export interface WcsSignals {
-  baseValue: number;
-  cliffRaw: number;
-  pAvail: number | undefined;
-  runHeat: number;
-  vnp: number;
-  needMult: number;
-  contextMod: number;
-}
-
-/**
- * Stage 9: WCS = BaseValue × ContextMod × NeedMult × Bracket, where
- *   Bracket = clamp(1 + cliff + valueDelta + runHeat + vnp, bracketMin, bracketMax)
- *   cliff ∈ [0, cliffMax], vnp ∈ [−vnpMax, +vnpMax]   (limits per mode, WCS_LIMITS).
- * Scarcity/timing signals only break near-ties; they cannot override consensus value.
- */
-export function combineWcs(s: WcsSignals, mode: DraftMode = "startup"): number {
-  const lim = WCS_LIMITS[mode];
-  const cliffNorm = s.baseValue > 0 ? Math.min(lim.cliffMax, s.cliffRaw / s.baseValue) : 0;
-  const valueDeltaNorm = s.pAvail === undefined ? 0 : Math.max(0, 1 - s.pAvail) * 0.2;
-  const vnp = Math.max(-lim.vnpMax, Math.min(lim.vnpMax, s.vnp));
-  const bracket = Math.max(
-    lim.bracketMin,
-    Math.min(lim.bracketMax, 1 + Math.max(0, cliffNorm) + valueDeltaNorm + s.runHeat + vnp),
-  );
-  return s.baseValue * s.contextMod * s.needMult * bracket;
 }
 
 /** SchemeFit inputs (aDot/snapShare/depth chart not yet wired). */
@@ -217,26 +257,6 @@ export function buildRookieScoreInputs(
   }));
 }
 
-/** ContextMod inputs from rows + the per-player Eff/Scheme/Rookie maps. */
-export function buildContextModInputs(
-  rows: readonly DraftPlayerRow[],
-  effMap: Map<string, number | null>,
-  schemeMap: Map<string, number>,
-  rookieMap: Map<string, number | null>,
-  draftRoundByPlayer: Map<string, { round?: number | null }>,
-): ContextModInputs[] {
-  return rows.map((row) => ({
-    playerId: row.playerId,
-    position: row.position,
-    age: row.age,
-    nflRound: draftRoundByPlayer.get(row.playerId)?.round ?? null,
-    yearsExp: row.yearsExp,
-    effScore: effMap.get(row.playerId) ?? null,
-    schemeFit: schemeMap.get(row.playerId) ?? null,
-    rookieScore: rookieMap.get(row.playerId) ?? null,
-  }));
-}
-
 /** Per-position starter-slot fill entry (REQ-PN-01 to REQ-PN-08). */
 export interface StarterSlotNeed {
   position: string;
@@ -253,18 +273,21 @@ export function computeStarterSlotNeeds(
   configuredByPos: Record<string, number>,
   filledByPos: Record<string, number>,
 ): StarterSlotNeed[] {
-  const positionOrder = ["QB", "RB", "WR", "TE", "FLEX", "SUPER_FLEX", "K", "DEF"];
-  const surplus = (pos: string): number =>
-    Math.max(0, (filledByPos[pos] ?? 0) - (configuredByPos[pos] ?? 0));
-  const flexEligibleSurplus = surplus("RB") + surplus("WR") + surplus("TE");
-  const flexFilled = Math.min(configuredByPos["FLEX"] ?? 0, flexEligibleSurplus);
-  const superFlexEligibleSurplus = surplus("QB") + Math.max(0, flexEligibleSurplus - flexFilled);
-  const superFlexFilled = Math.min(configuredByPos["SUPER_FLEX"] ?? 0, superFlexEligibleSurplus);
-  const effectiveFilledByPos: Record<string, number> = {
-    ...filledByPos,
-    FLEX: flexFilled,
-    SUPER_FLEX: superFlexFilled,
-  };
+  const positionOrder = [
+    "QB",
+    "RB",
+    "WR",
+    "TE",
+    "WRRB_FLEX",
+    "REC_FLEX",
+    "FLEX",
+    "SUPER_FLEX",
+    "K",
+    "DEF",
+  ];
+  const { openFlex } = fillFlexSpots(configuredByPos, filledByPos);
+  const effectiveFilledByPos: Record<string, number> = { ...filledByPos };
+  for (const [slot, open] of openFlex) effectiveFilledByPos[slot] = configuredByPos[slot] - open;
   return positionOrder
     .filter((pos) => (configuredByPos[pos] ?? 0) > 0)
     .map((pos) => {
@@ -276,6 +299,66 @@ export function computeStarterSlotNeeds(
 
 /** True when every QB/RB/WR/TE/FLEX/SUPER_FLEX starter slot is filled. */
 export function offensiveStartersFilled(needs: readonly StarterSlotNeed[]): boolean {
-  const offensive = new Set(["QB", "RB", "WR", "TE", "FLEX", "SUPER_FLEX"]);
-  return needs.filter((n) => offensive.has(n.position)).every((n) => n.remaining === 0);
+  return needs.filter((n) => slotEligibility(n.position) !== null).every((n) => n.remaining === 0);
+}
+
+export interface SmartNeeds {
+  active: boolean;
+  needs: PositionNeed[];
+  beforeDraft: PositionNeed[];
+}
+
+/**
+ * Smart roster needs (REQ-SN2-01 to REQ-SN2-09): league-relative position strength of
+ * every roster (existing players + picks in this draft). Active in rookie drafts, and in
+ * startup/redraft once the user's offensive starter slots are filled.
+ */
+export function computeSmartNeeds(input: {
+  mode: DraftMode;
+  rosterPositions: string[];
+  leagueRosters: readonly TeamRoster[];
+  picks: readonly RosterPickLike[];
+  userRosterId: number | null;
+  existingRosterPlayerIds: readonly string[];
+  rows: readonly DraftPlayerRow[];
+  base: ReadonlyMap<string, { baseValue: number | null }>;
+}): SmartNeeds {
+  const { mode, rosterPositions, leagueRosters, picks, userRosterId, rows } = input;
+  const inactive: SmartNeeds = { active: false, needs: [], beforeDraft: [] };
+  if (userRosterId === null || leagueRosters.length < 2) return inactive;
+  if (mode !== "rookie") {
+    const { configuredByPos, filledByPos } = buildRosterFillInfo(
+      rosterPositions,
+      picks,
+      userRosterId,
+      rows,
+      input.existingRosterPlayerIds,
+    );
+    if (!offensiveStartersFilled(computeStarterSlotNeeds(configuredByPos, filledByPos))) {
+      return inactive;
+    }
+  }
+  const players = new Map<string, StrengthPlayer>();
+  for (const row of rows) {
+    players.set(row.playerId, {
+      playerId: row.playerId,
+      position: row.position,
+      value: input.base.get(row.playerId)?.baseValue ?? null,
+      age: row.age,
+    });
+  }
+  const applyAge = mode !== "redraft";
+  // Sleeper rosters already contain picks once a draft completes, so take this draft's
+  // picks out for the view before the draft and add them back by roster.
+  const beforeRosters = withoutPlayers(leagueRosters, new Set(picks.map((p) => p.player_id)));
+  const rank = (rosters: readonly TeamRoster[]) =>
+    rankRosterPositions(
+      computeLeagueStrengths(rosters, players, rosterPositions, applyAge),
+      userRosterId,
+    );
+  return {
+    active: true,
+    needs: rank(mergeRostersWithPicks(beforeRosters, picks)),
+    beforeDraft: rank(beforeRosters),
+  };
 }

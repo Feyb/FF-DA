@@ -1,9 +1,9 @@
+import { headingTiers } from "../draft/board-tier.util";
 import type { DraftPlayerRow } from "../../core/models";
 import {
   assignTiers,
   avoidLast,
   blendMyRankBaseValues,
-  boardTiersFromMyTiers,
   buildMyRankingContext,
   consensusOrder,
   createBoard,
@@ -266,7 +266,7 @@ describe("my-rankings.util", () => {
         { playerId: "X", position: "WR" }, // not on my board → inherits running tier
         { playerId: "D", position: "RB" },
       ];
-      const out = boardTiersFromMyTiers(display, tiers);
+      const out = headingTiers(display, tiers);
       expect(display.map((r) => out.get(r.playerId)!.tier)).toEqual([1, 2, 2, 2, 3]);
       expect(out.get("D")!.posTier).toBe(2);
       expect(out.get("A")!.lastInPosTier).toBeTrue();
@@ -274,7 +274,7 @@ describe("my-rankings.util", () => {
     });
 
     it("renumbers so the first visible row is Tier 1", () => {
-      const out = boardTiersFromMyTiers(
+      const out = headingTiers(
         [
           { playerId: "C", position: "QB" },
           { playerId: "D", position: "QB" },

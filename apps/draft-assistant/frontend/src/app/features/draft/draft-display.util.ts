@@ -19,7 +19,7 @@ export function sortSourceRankLabel(source: DraftSortSource): string {
     case "fpAdpRank":
       return "FP ADP";
     case "weightedComposite":
-      return "WCS";
+      return "Draft ranking";
   }
 }
 

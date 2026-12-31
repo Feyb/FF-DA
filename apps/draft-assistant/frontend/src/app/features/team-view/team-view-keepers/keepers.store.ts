@@ -1,4 +1,5 @@
 import { computed, effect, inject } from "@angular/core";
+import { receptionPoints } from "../../draft/utils/draft-format.util";
 import {
   patchState,
   signalStore,
@@ -177,7 +178,11 @@ export const KeepersStore = signalStore(
             firstValueFrom(sleeper.getLeagueRosters(league.league_id)),
             firstValueFrom(sleeper.getLeagueUsers(league.league_id).pipe(catchError(() => of([])))),
             playerNorm.buildPlayerRows({
-              format: { isSuperflex, isRookie: false },
+              format: {
+                isSuperflex,
+                mode: "redraft",
+                receptionPoints: receptionPoints(null, league),
+              },
               season: Number(league.season),
               sources: valueMode === "dynasty" ? ["ktc", "flock"] : ["fc", "ffc"],
             }),

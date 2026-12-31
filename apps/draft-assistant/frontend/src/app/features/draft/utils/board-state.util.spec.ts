@@ -1,5 +1,5 @@
 import {
-  computeRunHeat,
+  runHazardFactors,
   countRecentPositionPicks,
   EXPECTED_RUN_RATE,
   POSITION_RUN_WINDOW,
@@ -16,74 +16,27 @@ function makePicks(
   });
 }
 
-describe("computeRunHeat", () => {
-  it("returns 0 heat when pick distribution matches expected rate", () => {
+describe("runHazardFactors", () => {
+  const factors = (positions: string[]): Record<string, number> => {
     const posMap = new Map<string, string>();
-    // 6 picks matching expected fractions: WR×2, RB×1, QB×1, TE×1, +1 WR (≈expected WR rate)
-    const picks = makePicks(["WR", "WR", "RB", "QB", "TE", "WR"], posMap);
-    const heat = computeRunHeat(picks, posMap, ["WR_0"], POSITION_RUN_WINDOW);
-    // WR count=3, expected=0.25×6=1.5 → tanh(((3-1.5)×0.7)/1.5) ≈ 0.6 → clamped to 0.2
-    expect(heat.get("WR_0")).toBeCloseTo(0.2, 5);
+    return runHazardFactors(makePicks(positions, posMap), posMap);
+  };
+
+  it("is 1 for every position without picks or with the usual mix", () => {
+    expect(factors([])).toEqual({ QB: 1, RB: 1, WR: 1, TE: 1 });
+    expect(factors(["WR", "WR", "RB", "RB"])["WR"]).toBe(1);
   });
 
-  it("returns negative heat when position is under-represented", () => {
-    const posMap = new Map<string, string>();
-    const picks = makePicks(["WR", "WR", "WR", "WR", "WR", "WR"], posMap);
-    // QB count=0, expected=0.1×6=0.6 → tanh(((0-0.6)×0.7)/1.5) ≈ -0.27 → clamped to -0.1
-    const rbId = "QB_test";
-    posMap.set(rbId, "QB");
-    const heat = computeRunHeat(picks, posMap, [rbId], POSITION_RUN_WINDOW);
-    expect(heat.get(rbId)).toBeCloseTo(-0.1, 5);
+  it("raises only the position on a run, by at most half", () => {
+    const run = factors(["QB", "QB", "QB", "WR", "RB", "QB"]);
+    // 4 QBs, usual 0.84 of 6 picks: 1 + 3.16 x 0.15.
+    expect(run["QB"]).toBeCloseTo(1.474, 3);
+    expect(run["RB"]).toBe(1);
+    expect(factors(["TE", "TE", "TE", "TE", "TE", "TE"])["TE"]).toBe(1.5);
   });
 
-  it("clamps heat to [-0.1, +0.2]", () => {
-    const posMap = new Map<string, string>();
-    // All 6 picks are WR — maximum run
-    const picks = makePicks(["WR", "WR", "WR", "WR", "WR", "WR"], posMap);
-    const wrId = "WR_6";
-    posMap.set(wrId, "WR");
-    const heat = computeRunHeat(picks, posMap, [wrId], POSITION_RUN_WINDOW);
-    expect(heat.get(wrId)).toBeLessThanOrEqual(0.2);
-
-    // No picks at QB — minimum heat
-    const qbId = "QB_6";
-    posMap.set(qbId, "QB");
-    const heat2 = computeRunHeat(picks, posMap, [qbId], POSITION_RUN_WINDOW);
-    expect(heat2.get(qbId)).toBeGreaterThanOrEqual(-0.1);
-  });
-
-  it("only uses the most recent `window` picks", () => {
-    const posMap = new Map<string, string>();
-    // 10 picks total: first 4 are QB runs (old), last 6 are all WR
-    const allPicks = [
-      { player_id: "q1", pick_no: 1 },
-      { player_id: "q2", pick_no: 2 },
-      { player_id: "q3", pick_no: 3 },
-      { player_id: "q4", pick_no: 4 },
-      { player_id: "w1", pick_no: 5 },
-      { player_id: "w2", pick_no: 6 },
-      { player_id: "w3", pick_no: 7 },
-      { player_id: "w4", pick_no: 8 },
-      { player_id: "w5", pick_no: 9 },
-      { player_id: "w6", pick_no: 10 },
-    ];
-    ["q1", "q2", "q3", "q4"].forEach((id) => posMap.set(id, "QB"));
-    ["w1", "w2", "w3", "w4", "w5", "w6"].forEach((id) => posMap.set(id, "WR"));
-
-    const qbId = "qb_test";
-    posMap.set(qbId, "QB");
-
-    // With window=6, only picks 5-10 matter → QB count=0
-    const heat = computeRunHeat(allPicks, posMap, [qbId], 6);
-    // QB count=0 in last 6 picks → clamped to -0.1
-    expect(heat.get(qbId)).toBeCloseTo(-0.1, 5);
-  });
-
-  it("returns 0 for unknown position", () => {
-    const posMap = new Map<string, string>();
-    const heat = computeRunHeat([], posMap, ["unknown_player"], POSITION_RUN_WINDOW);
-    // unknown pos → count=0, expected=0.2×6=1.2 → negative → clamped -0.1
-    expect(heat.get("unknown_player")).toBeCloseTo(-0.1, 5);
+  it("looks only at the latest picks", () => {
+    expect(factors(["QB", "QB", "QB", "WR", "WR", "WR", "RB", "RB", "RB"])["QB"]).toBe(1);
   });
 });
 

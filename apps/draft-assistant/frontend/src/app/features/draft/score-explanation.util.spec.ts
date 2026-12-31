@@ -7,12 +7,11 @@ function buildSignals(overrides: Partial<ExplanationSignals> = {}): ExplanationS
     baseValue: 70,
     baseValueDivergence: 0.3,
     pAvailAtNext: 0.5,
-    tierCliffScore: 0,
-    nextTierMeanBaseValue: null,
-    thisTierMeanBaseValue: null,
+    waitingBonus: 0,
+    valueIfWaiting: null,
     tier: null,
-    adpDelta: 0,
-    adpMean: null,
+    lastInTier: false,
+    expectedPick: null,
     currentPickNumber: 24,
     age: null,
     position: "WR",
@@ -27,33 +26,39 @@ describe("score-explanation.util", () => {
     expect(generateExplanation(buildSignals())).toBe("");
   });
 
-  it("flags a faller when adpDelta is large and pAvailAtNext is low", () => {
-    const out = generateExplanation(
-      buildSignals({ adpDelta: 5, adpMean: 18, pAvailAtNext: 0.1, currentPickNumber: 24 }),
-    );
+  it("flags a player who is still there after the usual pick", () => {
+    const out = generateExplanation(buildSignals({ expectedPick: 18, currentPickNumber: 24 }));
     expect(out).toContain("Falling");
-    expect(out).toContain("ADP 18");
-    expect(out).toContain("pick 24");
+    expect(out).toContain("around pick 18, now pick 24");
   });
 
-  it("does not flag a faller when player is likely to be available next pick", () => {
-    const out = generateExplanation(
-      buildSignals({ adpDelta: 5, adpMean: 30, pAvailAtNext: 0.95, currentPickNumber: 24 }),
-    );
+  it("does not flag a player who is due later", () => {
+    const out = generateExplanation(buildSignals({ expectedPick: 30, currentPickNumber: 24 }));
     expect(out).not.toContain("Falling");
   });
 
-  it("flags a tier cliff with a non-zero next-tier delta", () => {
+  it("names the cost of waiting and how much weaker the position gets", () => {
     const out = generateExplanation(
-      buildSignals({
-        tierCliffScore: 6,
-        thisTierMeanBaseValue: 80,
-        nextTierMeanBaseValue: 55,
-        tier: 2,
-      }),
+      buildSignals({ position: "RB", baseValue: 60, waitingBonus: 0.083, valueIfWaiting: 50 }),
     );
-    expect(out).toContain("Tier 2 cliff");
-    expect(out).toContain("25");
+    expect(out).toContain("best RB at your next pick is about 17% weaker");
+  });
+
+  it("warns about the last player of the position in a tier", () => {
+    expect(generateExplanation(buildSignals({ tier: 2, lastInTier: true }))).toContain(
+      "Last WR in Tier 2",
+    );
+  });
+
+  it("lists facts that do not change the score after Info", () => {
+    const out = generateExplanation(
+      buildSignals({ position: "RB", age: 30, nflRound: 1, needMultiplier: 1.15 }),
+    );
+    const [reasons, info] = out.split("Info: ");
+    expect(reasons).toContain("Fills a needed RB slot");
+    expect(reasons).not.toContain("Age risk");
+    expect(info).toContain("Elite NFL draft capital");
+    expect(info).toContain("Age risk");
   });
 
   it("flags a position run when 3+ in the last 6 picks", () => {
@@ -77,13 +82,11 @@ describe("score-explanation.util", () => {
   it("respects maxClauses cap", () => {
     const out = generateExplanation(
       buildSignals({
-        adpDelta: 5,
-        adpMean: 18,
-        pAvailAtNext: 0.1,
-        tierCliffScore: 6,
-        thisTierMeanBaseValue: 80,
-        nextTierMeanBaseValue: 55,
+        expectedPick: 18,
+        waitingBonus: 0.15,
+        valueIfWaiting: 40,
         tier: 1,
+        lastInTier: true,
         position: "RB",
         positionRunCount: 4,
         positionRunWindow: 6,
@@ -94,12 +97,10 @@ describe("score-explanation.util", () => {
     expect(out.split(" \u2022 ").length).toBe(2);
   });
 
-  it("surfaces divergence flag only when there is also a positive adpDelta", () => {
-    const withValue = generateExplanation(buildSignals({ baseValueDivergence: 1.0, adpDelta: 3 }));
-    expect(withValue).toContain("Splits rankings");
-
-    const withoutValue = generateExplanation(buildSignals({ baseValueDivergence: 1.0 }));
-    expect(withoutValue).not.toContain("Splits rankings");
+  it("mentions disagreeing rankings", () => {
+    expect(generateExplanation(buildSignals({ baseValueDivergence: 1.0 }))).toContain(
+      "Rankings disagree",
+    );
   });
 
   describe("template #12 — QB stack synergy", () => {
@@ -154,22 +155,22 @@ describe("score-explanation.util", () => {
   });
 
   describe("template #21 — injury designation", () => {
-    it("fires with magnitude 20 for Out status", () => {
+    it("shows Out status", () => {
       const out = generateExplanation(buildSignals({ injuryStatus: "Out" }));
       expect(out).toContain("🏥 Out");
     });
 
-    it("fires with magnitude 20 for IR status", () => {
+    it("shows IR status", () => {
       const out = generateExplanation(buildSignals({ injuryStatus: "IR" }));
       expect(out).toContain("🏥 IR");
     });
 
-    it("fires with magnitude 15 for Doubtful status", () => {
+    it("shows Doubtful status", () => {
       const out = generateExplanation(buildSignals({ injuryStatus: "Doubtful" }));
       expect(out).toContain("🏥 Doubtful");
     });
 
-    it("fires with magnitude 10 for Questionable status", () => {
+    it("shows Questionable status", () => {
       const out = generateExplanation(buildSignals({ injuryStatus: "Questionable" }));
       expect(out).toContain("🏥 Questionable");
     });
@@ -179,8 +180,7 @@ describe("score-explanation.util", () => {
       expect(out).not.toContain("🏥");
     });
 
-    it("injury (Out) takes precedence over lower-magnitude clauses", () => {
-      // Out magnitude=20 should beat position-run magnitude ~20 and young-age magnitude=8
+    it("an injury is shown even when only one clause fits", () => {
       const out = generateExplanation(
         buildSignals({
           injuryStatus: "Out",

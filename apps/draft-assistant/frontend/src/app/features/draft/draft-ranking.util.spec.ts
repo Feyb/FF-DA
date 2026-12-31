@@ -1,7 +1,7 @@
 /// <reference types="jasmine" />
 
 import { DraftPlayerRow } from "../../core/models";
-import { resolveDraftTier, resolveDraftValue } from "./draft-ranking.util";
+import { resolveDraftTier } from "./draft-ranking.util";
 
 function buildRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRow {
   return {
@@ -38,7 +38,8 @@ function buildRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRow {
     baseValue: null,
     baseValueDivergence: null,
     pAvailAtNext: null,
-    tierCliffScore: null,
+    waitingBonus: null,
+    rankingTier: null,
     weightedCompositeScore: null,
     injuryStatus: null,
     rookieScore: null,
@@ -96,33 +97,6 @@ describe("draft-ranking.util", () => {
     it("averages KTC and flock tiers in average mode", () => {
       const row = buildRow({ positionalTier: 2, flockAveragePositionalTier: 4 });
       expect(resolveDraftTier(row, "average")).toBe(3);
-    });
-  });
-
-  describe("resolveDraftValue", () => {
-    it("uses ktcValue directly for ktcValue source", () => {
-      const row = buildRow({ ktcValue: 2500 });
-      expect(resolveDraftValue(row, "ktcValue")).toBe(2500);
-    });
-
-    it("negates averageRank for averageRank source", () => {
-      const row = buildRow({ averageRank: 12, ktcValue: 2500 });
-      expect(resolveDraftValue(row, "averageRank")).toBe(-12);
-    });
-
-    it("falls back to rookie rank when veteran averageRank is null", () => {
-      const row = buildRow({ averageRank: null, flockRookieRank: 5, ktcValue: 2500 });
-      expect(resolveDraftValue(row, "averageRank")).toBe(-5);
-    });
-
-    it("prefers veteran averageRank over rookie rank when both are present", () => {
-      const row = buildRow({ averageRank: 12, flockRookieRank: 5, ktcValue: 2500 });
-      expect(resolveDraftValue(row, "averageRank")).toBe(-12);
-    });
-
-    it("falls back to ktcValue when both averageRank and rookie rank are unavailable", () => {
-      const row = buildRow({ averageRank: null, flockRookieRank: null, ktcValue: 2500 });
-      expect(resolveDraftValue(row, "averageRank")).toBe(2500);
     });
   });
 });

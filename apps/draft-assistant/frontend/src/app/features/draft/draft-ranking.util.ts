@@ -15,13 +15,3 @@ export function resolveDraftTier(row: DraftPlayerRow, tierSrc: TierSource): numb
 
   return resolveTierUtil(ktcTier, flockTier, tierSrc) ?? Number.MAX_SAFE_INTEGER;
 }
-
-export function resolveDraftValue(row: DraftPlayerRow, valueSrc: DraftValueSource): number {
-  if (valueSrc === "ktcValue") return row.ktcValue ?? 0;
-
-  // averageRank is lower-is-better; negate so higher return value = better player.
-  // Fall back to rookie rank for prospects not in veteran Flock, then ktcValue.
-  if (row.averageRank !== null) return -row.averageRank;
-  if (row.flockRookieRank !== null) return -row.flockRookieRank;
-  return row.ktcValue ?? 0;
-}
