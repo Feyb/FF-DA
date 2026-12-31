@@ -30,7 +30,7 @@
     "deploy": "ng deploy",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
+    "test:scripts": "node --test scripts/*.test.mjs scripts/lib/*.test.mjs",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "lint:ng": "ng lint",
