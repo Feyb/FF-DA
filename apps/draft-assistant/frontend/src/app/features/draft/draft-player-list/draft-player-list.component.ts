@@ -87,7 +87,11 @@ export class DraftPlayerListComponent {
   }
 
   protected rowRank(row: DraftPlayerRow): number | null {
-    return rankForSortSource(row, this.store.sortSource());
+    const source = this.store.sortSource();
+    if (source === "weightedComposite") {
+      return this.store.rankingPlaceByPlayer().get(row.playerId) ?? null;
+    }
+    return rankForSortSource(row, source);
   }
 
   protected rowPositionalRank(row: DraftPlayerRow): number | null {

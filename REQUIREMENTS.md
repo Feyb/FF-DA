@@ -144,7 +144,8 @@ turn, web search/news, non-English responses, a backend proxy.
 | REQ-NFL-03 | A missing file or an empty result keeps the last good data of that source and shows a warning in the sync summary.                                                                          |
 | REQ-NFL-04 | The player drawer of the draft board shows the NFL draft year, round and pick, and the games played. The explanation names an early NFL draft round only in a player's first three seasons. |
 | REQ-NFL-05 | Yards and targets per route run are not shown, because no free source has them.                                                                                                             |
-| REQ-NFL-06 | NFL data never changes the draft score (REQ-WCS-01). Each script is tested with real sample rows in `scripts/fixtures/nflverse`.                                                            |
+| REQ-NFL-06 | The efficiency grade of quarterbacks uses EPA per dropback, completion % over expected and rushing EPA per game. EPA needs at least 100 dropbacks.                                          |
+| REQ-NFL-07 | NFL data never changes the draft score (REQ-WCS-01). Each script is tested with real sample rows in `scripts/fixtures/nflverse`.                                                            |
 
 ## Draft score and ranking (WCS, WB, NEED, TF)
 

@@ -60,7 +60,12 @@ export class BestAvailableCardComponent {
   }
 
   protected bestAvailableRank(entry: BestAvailableEntry): number | null {
-    return entry.player ? rankForSortSource(entry.player, this.store.sortSource()) : null;
+    if (!entry.player) return null;
+    const source = this.store.sortSource();
+    if (source === "weightedComposite") {
+      return this.store.rankingPlaceByPlayer().get(entry.player.playerId) ?? null;
+    }
+    return rankForSortSource(entry.player, source);
   }
 
   protected wcsExplanation(entry: BestAvailableEntry): string {

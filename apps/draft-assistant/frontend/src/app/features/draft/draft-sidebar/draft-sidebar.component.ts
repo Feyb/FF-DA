@@ -67,7 +67,7 @@ export class DraftSidebarComponent {
   }
 
   protected needLabel(need: PositionalNeedEntry): string {
-    return `${need.remaining}/${need.configured}`;
+    return `${need.filled}/${need.configured}`;
   }
 
   protected range(n: number): number[] {

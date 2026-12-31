@@ -217,9 +217,9 @@ export function buildEffScoreInputs(
       brokenTacklesPerAtt:
         pfr?.broken_tackles !== undefined && rushAtt > 0 ? pfr.broken_tackles / rushAtt : undefined,
       rushingAttempts: rushAtt,
-      epaPerDropback: undefined, // EPA requires PBP — placeholder for Phase 2 PBP ETL
+      epaPerDropback: stats?.epa_per_dropback,
       cpoe: ngs?.cpoe,
-      rushEpa: undefined, // placeholder
+      rushEpa: stats?.rush_epa_per_game,
     };
   });
 }
