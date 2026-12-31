@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from "@an
 import { NgIcon } from "@ng-icons/core";
 import { ZardNativeSelectDirective } from "@/shared/components/native-select";
 import { StartSitScoreSource } from "../../../core/services/lineup-suggestion.service";
-import { ScoredStartSitPlayer, StartSitPlan } from "../../../core/utils/start-sit.util";
+import {
+  LineupOrderChange,
+  ScoredStartSitPlayer,
+  StartSitPlan,
+} from "../../../core/utils/start-sit.util";
 
 interface SlotRow {
   slot: string;
@@ -60,6 +64,10 @@ export class TeamViewStartSitComponent {
     });
   });
 
+  protected readonly isOptimal = computed(
+    () => this.rows().length > 0 && this.rows().every((row) => !row.changed),
+  );
+
   protected onWeekSelect(event: Event): void {
     const week = Number((event.target as HTMLSelectElement | null)?.value);
     if (Number.isInteger(week)) this.weekChange.emit(week);
@@ -73,6 +81,17 @@ export class TeamViewStartSitComponent {
   protected formatGain(value: number): string {
     const unit = this.isPoints() ? "pts" : "value";
     return `+${this.formatScore(value)} ${unit}`;
+  }
+
+  /** Why two starters trade slots (REQ-SS-08), kickoff times in the user's time zone. */
+  protected orderReason(change: LineupOrderChange): string {
+    const { later, earlier, replacement } = change;
+    return (
+      `${later.fullName} plays ${formatKickoff(later.kickoff)}, after ${earlier.fullName} ` +
+      `(${formatKickoff(earlier.kickoff)}). If ${later.fullName} is a late scratch, ` +
+      `${replacement.fullName} (${replacement.position}, ${this.formatScore(replacement.score)} pts) ` +
+      `can still step in.`
+    );
   }
 
   protected slotLabel(slot: string): string {
@@ -92,4 +111,13 @@ export class TeamViewStartSitComponent {
     if (!player?.zeroReason) return null;
     return player.zeroReason === "bye" ? "BYE" : (player.injuryStatus ?? "OUT").toUpperCase();
   }
+}
+
+function formatKickoff(kickoff: number | null | undefined): string {
+  if (kickoff == null) return "—";
+  return new Date(kickoff).toLocaleString([], {
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }

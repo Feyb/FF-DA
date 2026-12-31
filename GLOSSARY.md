@@ -159,7 +159,11 @@ The lazy-loaded side-by-side table (bottom sheet on mobile, dialog on desktop) b
 Output of the Start/Sit optimizer (`StartSitPlan` in `core/utils/start-sit.util.ts`) for one
 week: the current lineup (slot-aligned `roster.starters`), the optimal lineup, both projected
 totals and flagged starters. The swap list shown to the user is the **Lineup suggestion** list,
-not the plan's own `swaps`. See REQ-SS-\* in `REQUIREMENTS.md`.
+not the plan's own `swaps`. Starters who stay keep their slot. See REQ-SS-\* in `REQUIREMENTS.md`.
+
+**Order change**
+Two starters trading slots without changing who starts (`LineupOrderChange`), proposed only when
+the later kickoff in the wider slot allows a clearly better late replacement. See REQ-SS-08.
 
 **Lineup suggestion**
 "Start X over Y" from `LineupSuggestionService.buildSuggestions()`: same position only, a

@@ -57,6 +57,19 @@
       </p>
     }
 
+    @if (isOptimal()) {
+      <p class="start-sit-note" role="status">Your lineup is already optimal.</p>
+    }
+    @for (change of plan.orderChanges; track change.later.playerId) {
+      <p class="start-sit-note order-change">
+        <strong
+          >Move {{ change.later.fullName }} to {{ slotLabel(change.laterSlot) }} and
+          {{ change.earlier.fullName }} to {{ slotLabel(change.earlierSlot) }}.</strong
+        >
+        {{ orderReason(change) }}
+      </p>
+    }
+
     <div class="slot-table" role="table" aria-label="Current vs optimal lineup">
       <div class="slot-row slot-head" role="row">
         <span role="columnheader">Slot</span>

@@ -25,6 +25,10 @@
   color: color-mix(in srgb, var(--on-surface) 62%, transparent);
 }
 
+.order-change strong {
+  color: var(--on-surface);
+}
+
 .start-sit-totals {
   .total-gain dd {
     color: var(--primary);

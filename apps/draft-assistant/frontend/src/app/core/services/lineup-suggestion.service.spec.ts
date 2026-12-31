@@ -207,6 +207,40 @@ describe("LineupSuggestionService.buildStartSitPlan", () => {
     expect(plan.optimal[0].player?.playerId).toBe("b");
   });
 
+  it("passes kickoff times on, but proposes a new order only for projected points", () => {
+    const at = (playerId: string, kickoff: string): [string, PlayerMatchup] => [
+      playerId,
+      { ...bye(playerId), onBye: false, kickoff },
+    ];
+    const scores = new Map([
+      ["late", 14],
+      ["early", 12],
+      ["bench", 8],
+    ]);
+    const input = {
+      rosterPositions: ["WR", "FLEX", "BN"],
+      starterIds: ["late", "early"],
+      players: [player("late", "WR"), player("early", "WR"), player("bench", "RB")],
+      matchups: new Map([
+        at("late", "2999-01-05T01:15:00.000Z"),
+        at("early", "2999-01-03T18:00:00.000Z"),
+        at("bench", "2999-01-05T01:15:00.000Z"),
+      ]),
+    };
+    const projected = service.buildStartSitPlan({
+      ...input,
+      projections: scores,
+      consensusValues: new Map(),
+    });
+    expect(projected.plan.orderChanges.length).toBe(1);
+    const consensus = service.buildStartSitPlan({
+      ...input,
+      projections: null,
+      consensusValues: scores,
+    });
+    expect(consensus.plan.orderChanges).toEqual([]);
+  });
+
   it("falls back to consensus values when projections are unavailable", () => {
     const { plan, source } = service.buildStartSitPlan({
       ...base,

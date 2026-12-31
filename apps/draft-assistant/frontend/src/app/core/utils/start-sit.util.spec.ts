@@ -74,21 +74,12 @@ describe("start-sit.util", () => {
         player("te1", "TE", 7),
         player("k1", "K", 8),
       ];
-      // Current: rb2 in an RB slot, rb3 in FLEX — same players as optimal, different slots.
+      // Current: rb2 in an RB slot, rb3 in FLEX — same players as optimal.
       const starters = ["qb1", "rb1", "rb2", "wr1", "wr2", "te1", "rb3", "qb2", "k1"];
       const plan = buildStartSitPlan(positions, starters, candidates);
-      expect(plan.optimal.map((a) => a.player?.playerId)).toEqual([
-        "qb1",
-        "rb1",
-        "rb3",
-        "wr1",
-        "wr2",
-        "te1",
-        "rb2",
-        "qb2",
-        "k1",
-      ]);
-      // Same players, reshuffled → no swaps and equal totals (K excluded from totals)
+      // Same players → the order stays as it is (REQ-SS-08); K excluded from totals
+      expect(plan.optimal.map((a) => a.player?.playerId)).toEqual(starters);
+      expect(plan.orderChanges).toEqual([]);
       expect(plan.swaps).toEqual([]);
       expect(plan.currentTotal).toBe(plan.optimalTotal);
       expect(plan.currentTotal).toBe(20 + 15 + 5 + 14 + 9 + 7 + 12 + 18);
@@ -157,10 +148,116 @@ describe("start-sit.util", () => {
       expect(tie.swaps).toEqual([]);
     });
 
+    it("only touches the slots a swap needs", () => {
+      const pos = ["RB", "RB", "WR", "FLEX"];
+      const candidates = [
+        player("rb1", "RB", 8),
+        player("rb2", "RB", 15),
+        player("wr1", "WR", 10),
+        player("wr2", "WR", 12),
+        player("wr3", "WR", 3),
+      ];
+      const plan = buildStartSitPlan(pos, ["rb1", "rb2", "wr3", "wr1"], candidates);
+      expect(plan.optimal.map((a) => a.player?.playerId)).toEqual(["rb1", "rb2", "wr2", "wr1"]);
+    });
+
+    it("moves a starter only when the newcomer fits nowhere else", () => {
+      const pos = ["RB", "WR", "FLEX"];
+      const candidates = [
+        player("rb1", "RB", 15),
+        player("wr1", "WR", 3),
+        player("wr2", "WR", 10),
+        player("rb2", "RB", 9),
+      ];
+      const plan = buildStartSitPlan(pos, ["rb1", "wr1", "wr2"], candidates);
+      expect(plan.optimal.map((a) => a.player?.playerId)).toEqual(["rb1", "wr2", "rb2"]);
+    });
+
+    it("leaves an empty slot empty when only a bye player could fill it", () => {
+      const plan = buildStartSitPlan(
+        ["RB", "FLEX"],
+        ["a", "0"],
+        [player("a", "RB", 10), player("b", "WR", 9, { onBye: true })],
+      );
+      expect(plan.optimal[1].player).toBeNull();
+    });
+
     it("tolerates starters not in the candidate list", () => {
       const plan = buildStartSitPlan(["QB"], ["ghost"], [player("qb", "QB", 5)]);
       expect(plan.current[0].player).toBeNull();
       expect(plan.optimal[0].player?.playerId).toBe("qb");
+    });
+  });
+
+  describe("kickoff order (REQ-SS-08)", () => {
+    const NOW = Date.UTC(2026, 11, 31, 12);
+    const THU = Date.UTC(2027, 0, 1, 1, 15);
+    const SUN_EARLY = Date.UTC(2027, 0, 3, 18);
+    const SUN_LATE = Date.UTC(2027, 0, 3, 21, 5);
+    const SUN_LATER = Date.UTC(2027, 0, 3, 21, 25);
+    const MON = Date.UTC(2027, 0, 5, 1, 15);
+    const pos = ["RB", "WR", "FLEX"];
+    const starters = ["rb1", "wrLate", "wrEarly"];
+    const roster = (
+      late: number | null,
+      early: number | null,
+      bench: StartSitCandidate[],
+    ): StartSitCandidate[] => [
+      player("rb1", "RB", 15, { kickoff: SUN_EARLY }),
+      player("wrLate", "WR", 14, { kickoff: late }),
+      player("wrEarly", "WR", 12, { kickoff: early }),
+      ...bench,
+    ];
+    const rbBench = player("rbBench", "RB", 8, { kickoff: MON });
+    const ids = (plan: ReturnType<typeof buildStartSitPlan>) =>
+      plan.optimal.map((a) => a.player?.playerId);
+
+    it("moves the later kickoff to FLEX when another position could then replace it", () => {
+      const plan = buildStartSitPlan(pos, starters, roster(MON, SUN_EARLY, [rbBench]), {
+        now: NOW,
+      });
+      expect(ids(plan)).toEqual(["rb1", "wrEarly", "wrLate"]);
+      expect(plan.gain).toBe(0);
+      expect(plan.swaps).toEqual([]);
+      expect(plan.orderChanges.length).toBe(1);
+      const [change] = plan.orderChanges;
+      expect(change.later.playerId).toBe("wrLate");
+      expect(change.laterSlot).toBe("FLEX");
+      expect(change.earlierSlot).toBe("WR");
+      expect(change.replacement.playerId).toBe("rbBench");
+      expect(change.benefit).toBe(8);
+    });
+
+    const unchanged = (candidates: StartSitCandidate[], options = {}) => {
+      const plan = buildStartSitPlan(pos, starters, candidates, { now: NOW, ...options });
+      expect(ids(plan)).toEqual(starters);
+      expect(plan.orderChanges).toEqual([]);
+    };
+
+    it("keeps the order when the later kickoff is already in FLEX", () => {
+      unchanged(roster(SUN_EARLY, MON, [rbBench]));
+    });
+
+    it("keeps the order when a same-position bench player is about as good", () => {
+      unchanged(roster(MON, SUN_EARLY, [rbBench, player("wrB", "WR", 7, { kickoff: MON })]));
+    });
+
+    it("keeps the order when the replacement has already played or nobody is left", () => {
+      unchanged(roster(MON, SUN_EARLY, [player("rbB", "RB", 8, { kickoff: SUN_EARLY })]));
+      unchanged(roster(MON, SUN_EARLY, []));
+    });
+
+    it("keeps the order when inactives are out before the earlier game starts", () => {
+      unchanged(roster(SUN_LATER, SUN_LATE, [rbBench]));
+    });
+
+    it("never moves a player whose game has started", () => {
+      unchanged(roster(MON, THU, [rbBench]), { now: THU });
+    });
+
+    it("keeps the order without kickoff times or projected points", () => {
+      unchanged(roster(null, null, [rbBench]));
+      unchanged(roster(MON, SUN_EARLY, [rbBench]), { proposeOrder: false });
     });
   });
 });

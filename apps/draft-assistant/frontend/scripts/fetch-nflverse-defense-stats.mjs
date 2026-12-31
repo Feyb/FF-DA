@@ -22,6 +22,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { easternToIso } from "./lib/eastern-time.mjs";
 import { nflSeason } from "./lib/season.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -140,11 +141,13 @@ function computeRanks(defStats) {
  *
  * Returns:
  *   byTeam:        Record<team, Record<week, opponent>>
+ *   kickoffs:      Record<team, Record<week, ISO UTC kickoff>> (games with a known time)
  *   byeWeeks:      Record<team, string[]> – every week (1..lastWeek) the team has no game
  *   maxPlayedWeek: highest week with a final score
  */
 function buildSchedule(games, season) {
   const byTeam = {};
+  const kickoffs = {};
   let maxPlayedWeek = 0;
   let lastWeek = 0;
 
@@ -155,6 +158,11 @@ function buildSchedule(games, season) {
     const away = normTeam(g.away_team);
     (byTeam[home] ??= {})[g.week] = away;
     (byTeam[away] ??= {})[g.week] = home;
+    const kickoff = easternToIso(g.gameday, g.gametime);
+    if (kickoff) {
+      (kickoffs[home] ??= {})[g.week] = kickoff;
+      (kickoffs[away] ??= {})[g.week] = kickoff;
+    }
     if (week > lastWeek) lastWeek = week;
     if (g.home_score !== "" && week > maxPlayedWeek) maxPlayedWeek = week;
   }
@@ -168,7 +176,7 @@ function buildSchedule(games, season) {
     }
   }
 
-  return { byTeam, byeWeeks, maxPlayedWeek };
+  return { byTeam, kickoffs, byeWeeks, maxPlayedWeek };
 }
 
 const avg = (s) => (s ? Math.round((s.totalPts / s.gameCount) * 10) / 10 : null);
@@ -189,7 +197,7 @@ async function main() {
   const prevStats = buildDefenseStats(prevRows);
   const curRanks = computeRanks(curStats);
   const prevRanks = computeRanks(prevStats);
-  const { byTeam: schedule, byeWeeks, maxPlayedWeek } = buildSchedule(games, SEASON);
+  const { byTeam: schedule, kickoffs, byeWeeks, maxPlayedWeek } = buildSchedule(games, SEASON);
 
   const allTeams = new Set(Object.keys(schedule));
   for (const key of [...curStats.keys(), ...prevStats.keys()]) allTeams.add(key.split("|")[0]);
@@ -214,6 +222,7 @@ async function main() {
     currentSeason: SEASON,
     teams,
     schedule,
+    kickoffs,
     byeWeeks,
     maxPlayedWeek,
   };

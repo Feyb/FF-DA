@@ -6,6 +6,8 @@
  * REQ-SS-03: unavailable (Out/IR/PUP/Sus/NA/Doubtful/COV) or bye players score 0.
  * REQ-SS-04: fill starter slots most-restrictive first; K/DEF/IDP are kept as-is.
  * REQ-SS-05: compare with the user's actual starters → swaps + totals.
+ * REQ-SS-08: starters keep their slot; a new order is only proposed when a later kickoff in a
+ *            wider slot opens up a better late replacement.
  */
 
 /**
@@ -44,6 +46,15 @@ const EMPTY_SLOT_ID = "0";
 
 const EPSILON = 1e-9;
 
+/** Teams publish inactives 90 minutes before kickoff: the last moment a surprise scratch shows up. */
+const INACTIVES_LEAD_MS = 90 * 60 * 1000;
+
+/** Default edge (points) a late replacement needs before a new slot order is proposed. */
+const DEFAULT_MIN_ORDER_BENEFIT = 2;
+
+/** Never matches a slot in SLOT_ELIGIBILITY, so `assignSlots` leaves it alone. */
+const LOCKED_SLOT = "LOCKED";
+
 export type ZeroReason = "bye" | "injury";
 
 export interface StartSitCandidate {
@@ -55,6 +66,8 @@ export interface StartSitCandidate {
   onBye: boolean;
   /** Projected points (or fallback value); null = no data for this week. */
   rawScore: number | null;
+  /** Kickoff of the player's game (epoch ms); null / missing = unknown. */
+  kickoff?: number | null;
 }
 
 export interface ScoredStartSitPlayer extends StartSitCandidate {
@@ -77,6 +90,28 @@ export interface StartSitSwap {
   gain: number;
 }
 
+/** Two starters trading slots because the later kickoff belongs in the wider slot. */
+export interface LineupOrderChange {
+  /** Later kickoff → moves to the wider slot. */
+  later: ScoredStartSitPlayer;
+  laterSlot: string;
+  /** Earlier kickoff → moves to the narrower slot. */
+  earlier: ScoredStartSitPlayer;
+  earlierSlot: string;
+  /** Bench player who can only step in for `later` with the new order. */
+  replacement: ScoredStartSitPlayer;
+  /** Points the new order saves if `later` is a late scratch. */
+  benefit: number;
+}
+
+export interface StartSitOptions {
+  /** Current time (epoch ms); players whose game has started are not re-ordered. */
+  now?: number;
+  /** False when scores are not projected points (no order proposals then). */
+  proposeOrder?: boolean;
+  minOrderBenefit?: number;
+}
+
 export interface StartSitPlan {
   current: LineupSlotAssignment[];
   optimal: LineupSlotAssignment[];
@@ -84,6 +119,8 @@ export interface StartSitPlan {
   optimalTotal: number;
   gain: number;
   swaps: StartSitSwap[];
+  /** Why starters change slots in `optimal`; slot order otherwise follows the current lineup. */
+  orderChanges: LineupOrderChange[];
   /** Players in the current lineup who are on bye or inactive. */
   flaggedStarters: ScoredStartSitPlayer[];
 }
@@ -118,12 +155,16 @@ export function scoreCandidate(candidate: StartSitCandidate): ScoredStartSitPlay
  * @param rosterPositions league.roster_positions (incl. BN entries)
  * @param starterIds roster.starters — slot-aligned with the non-bench roster positions
  * @param candidates every rostered, non-IR, non-taxi player (incl. current starters)
+ * @param options clock and rules for proposing a new slot order
  */
 export function buildStartSitPlan(
   rosterPositions: readonly string[],
   starterIds: readonly (string | null)[],
   candidates: readonly StartSitCandidate[],
+  options: StartSitOptions = {},
 ): StartSitPlan {
+  const { now = Date.now(), proposeOrder = true } = options;
+  const minOrderBenefit = options.minOrderBenefit ?? DEFAULT_MIN_ORDER_BENEFIT;
   const slots = starterSlots(rosterPositions);
   const scored = new Map(candidates.map((c) => [c.playerId, scoreCandidate(c)]));
   const currentStarterIds = new Set<string>();
@@ -143,7 +184,14 @@ export function buildStartSitPlan(
     .filter((p) => !locked.has(p.playerId))
     .sort((a, b) => comparePlayers(a, b, currentStarterIds));
 
-  const optimalPlayers = assignSlots(slots, pool, currentStarterIds);
+  const picks = assignSlots(slots, pool, currentStarterIds).filter(
+    // Filling an empty slot with someone who scores nothing is not a suggestion.
+    (p): p is ScoredStartSitPlayer => !!p && (p.score > 0 || currentStarterIds.has(p.playerId)),
+  );
+  const settled = keepCurrentSlots(current, picks, now);
+  const { players: optimalPlayers, changes } = proposeOrder
+    ? proposeKickoffOrder(slots, settled, pool, now, minOrderBenefit)
+    : { players: settled, changes: [] };
   const optimal: LineupSlotAssignment[] = slots.map((slot, i) => {
     const optimizable = slotEligibility(slot) !== null;
     return {
@@ -163,6 +211,11 @@ export function buildStartSitPlan(
     optimalTotal,
     gain: round2(optimalTotal - currentTotal),
     swaps: buildSwaps(current, optimal),
+    orderChanges: changes.filter((c) => {
+      const before = current.findIndex((a) => a.player?.playerId === c.later.playerId);
+      const after = optimal.findIndex((a) => a.player?.playerId === c.later.playerId);
+      return before !== after;
+    }),
     flaggedStarters: current
       .map((a) => a.player)
       .filter((p): p is ScoredStartSitPlayer => !!p && p.zeroReason !== null),
@@ -264,6 +317,156 @@ function assignSlots(
     result[index] = solution?.picks[i] ?? null;
   });
   return result;
+}
+
+/**
+ * Spread the chosen players over the slots so that as many as possible stay where they are.
+ * The total does not depend on the order, so moving a starter without need is only noise.
+ * Exact search over (slot, set of placed players).
+ */
+function keepCurrentSlots(
+  current: readonly LineupSlotAssignment[],
+  picks: readonly ScoredStartSitPlayer[],
+  now: number,
+): (ScoredStartSitPlayer | null)[] {
+  interface Step {
+    stays: number;
+    pick: number;
+    previous: Step | null;
+  }
+  // A game that has started locks the slot: keeping that player outweighs everything else.
+  const stayWeight = (p: ScoredStartSitPlayer): number =>
+    p.kickoff != null && p.kickoff <= now ? current.length + 1 : 1;
+
+  let states = new Map<number, Step>([[0, { stays: 0, pick: -1, previous: null }]]);
+  for (const { slot, optimizable, player } of current) {
+    const eligible = optimizable ? (slotEligibility(slot) ?? []) : [];
+    const next = new Map<number, Step>();
+    const offer = (placed: number, step: Step): void => {
+      const known = next.get(placed);
+      if (!known || step.stays > known.stays) next.set(placed, step);
+    };
+    for (const [placed, previous] of states) {
+      offer(placed, { stays: previous.stays, pick: -1, previous });
+      if (!optimizable) continue;
+      picks.forEach((p, i) => {
+        if (placed & (1 << i)) return;
+        const stays = p.playerId === player?.playerId;
+        if (!stays && !eligible.includes(p.position)) return;
+        offer(placed | (1 << i), {
+          stays: previous.stays + (stays ? stayWeight(p) : 0),
+          pick: i,
+          previous,
+        });
+      });
+    }
+    states = next;
+  }
+
+  const result: (ScoredStartSitPlayer | null)[] = [];
+  let step = states.get((1 << picks.length) - 1) ?? null;
+  while (step?.previous) {
+    result.unshift(step.pick >= 0 ? picks[step.pick] : null);
+    step = step.previous;
+  }
+  return result;
+}
+
+/**
+ * REQ-SS-08: put a later kickoff in a wider slot when that pays off. If the later player is
+ * scratched at the last minute, the earlier game has already locked its slot; the wider slot
+ * then lets more bench positions step in. Proposed only when the best replacement line-up is
+ * at least `minBenefit` points better than with the unchanged order.
+ */
+function proposeKickoffOrder(
+  slots: readonly string[],
+  lineup: readonly (ScoredStartSitPlayer | null)[],
+  pool: readonly ScoredStartSitPlayer[],
+  now: number,
+  minBenefit: number,
+): { players: (ScoredStartSitPlayer | null)[]; changes: LineupOrderChange[] } {
+  let players = [...lineup];
+  const changes: LineupOrderChange[] = [];
+  const moved = new Set<string>();
+
+  for (;;) {
+    let best: { players: (ScoredStartSitPlayer | null)[]; change: LineupOrderChange } | null = null;
+
+    for (let narrow = 0; narrow < slots.length; narrow++) {
+      const later = players[narrow];
+      if (!later || moved.has(later.playerId) || later.score <= 0 || later.kickoff == null) {
+        continue;
+      }
+      const decisionTime = later.kickoff - INACTIVES_LEAD_MS;
+
+      for (let wide = 0; wide < slots.length; wide++) {
+        const earlier = players[wide];
+        if (!earlier || moved.has(earlier.playerId) || earlier.kickoff == null) continue;
+        if (earlier.kickoff <= now || earlier.kickoff > decisionTime) continue;
+        if (!isWiderSlot(slots[wide], slots[narrow])) continue;
+        if (!slotEligibility(slots[narrow])?.includes(earlier.position)) continue;
+
+        const swapped = [...players];
+        swapped[wide] = later;
+        swapped[narrow] = earlier;
+        const before = bestWithout(later, decisionTime, slots, players, pool);
+        const after = bestWithout(later, decisionTime, slots, swapped, pool);
+        const benefit = round2(after.total - before.total);
+        if (benefit < minBenefit || benefit <= (best?.change.benefit ?? 0)) continue;
+
+        const starting = new Set(players.map((p) => p?.playerId));
+        const replacement = after.players
+          .filter((p) => !starting.has(p.playerId) && !before.players.includes(p))
+          .sort((a, b) => b.score - a.score)[0];
+        if (!replacement) continue;
+        best = {
+          players: swapped,
+          change: {
+            later,
+            laterSlot: slots[wide],
+            earlier,
+            earlierSlot: slots[narrow],
+            replacement,
+            benefit,
+          },
+        };
+      }
+    }
+
+    if (!best) return { players, changes };
+    players = best.players;
+    changes.push(best.change);
+    moved.add(best.change.later.playerId).add(best.change.earlier.playerId);
+  }
+}
+
+/** Best line-up for the slots still open at `time` once `scratched` is ruled out. */
+function bestWithout(
+  scratched: ScoredStartSitPlayer,
+  time: number,
+  slots: readonly string[],
+  players: readonly (ScoredStartSitPlayer | null)[],
+  pool: readonly ScoredStartSitPlayer[],
+): { players: ScoredStartSitPlayer[]; total: number } {
+  const isOpen = (p: ScoredStartSitPlayer): boolean => p.kickoff != null && p.kickoff > time;
+  const openSlots = slots.map((slot, i) => {
+    const player = players[i];
+    return !player || isOpen(player) ? slot : LOCKED_SLOT;
+  });
+  const available = pool.filter(
+    (p) => p.playerId !== scratched.playerId && p.score > 0 && isOpen(p),
+  );
+  const filled = assignSlots(openSlots, available, new Set()).filter(
+    (p): p is ScoredStartSitPlayer => !!p,
+  );
+  return { players: filled, total: filled.reduce((sum, p) => sum + p.score, 0) };
+}
+
+/** True when `wide` accepts every position of `narrow` and at least one more. */
+function isWiderSlot(wide: string, narrow: string): boolean {
+  const w = slotEligibility(wide);
+  const n = slotEligibility(narrow);
+  return !!w && !!n && w.length > n.length && n.every((position) => w.includes(position));
 }
 
 function sumOptimizable(lineup: readonly LineupSlotAssignment[]): number {

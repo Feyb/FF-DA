@@ -478,6 +478,8 @@ export interface NflDefenseStatsAsset {
   teams: Record<string, TeamDefenseStats>;
   /** Full REG-season schedule from nflverse games.csv (incl. upcoming games): team → week → opponent. */
   schedule: Record<string, Record<string, string>>;
+  /** Kickoff per game as ISO UTC: team → week → time. Missing in older data files. */
+  kickoffs?: Record<string, Record<string, string>>;
   /** Bye weeks per team (week numbers as strings), past and future. */
   byeWeeks: Record<string, string[]>;
   /** Highest week number for which any game data exists in the current season. */
@@ -489,6 +491,8 @@ export type MatchupGrade = "A" | "B" | "C" | "D" | "F";
 export interface PlayerMatchup {
   playerId: string;
   opponentTeam: string | null;
+  /** Kickoff as ISO UTC; null / missing = unknown. */
+  kickoff?: string | null;
   onBye: boolean;
   defenseRank: number | null;
   curAvgPtsAllowed: number | null;

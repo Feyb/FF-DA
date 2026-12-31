@@ -69,6 +69,7 @@ export class LineupSuggestionService {
 
     const weekStr = String(week);
     const opponentTeam = defenseStats.schedule[team]?.[weekStr] ?? null;
+    const kickoff = defenseStats.kickoffs?.[team]?.[weekStr] ?? null;
 
     if (opponentTeam === null) {
       // The schedule comes from the full season (games.csv), so byeWeeks covers future weeks too.
@@ -91,6 +92,7 @@ export class LineupSuggestionService {
     return {
       playerId,
       opponentTeam,
+      kickoff,
       onBye: false,
       defenseRank: defEntry?.curRank ?? null,
       curAvgPtsAllowed: defEntry?.curAvgPts ?? null,
@@ -223,6 +225,10 @@ export class LineupSuggestionService {
     const projections = input.projections;
     const source: StartSitScoreSource =
       projections && projections.size > 0 ? "projections" : "consensus";
+    const kickoffOf = (playerId: string): number | null => {
+      const time = Date.parse(input.matchups.get(playerId)?.kickoff ?? "");
+      return Number.isNaN(time) ? null : time;
+    };
     const candidates: StartSitCandidate[] = input.players.map((player) => ({
       playerId: player.playerId,
       fullName: player.fullName,
@@ -234,9 +240,13 @@ export class LineupSuggestionService {
         source === "projections"
           ? (projections?.get(player.playerId) ?? null)
           : (input.consensusValues.get(player.playerId) ?? null),
+      kickoff: kickoffOf(player.playerId),
     }));
     return {
-      plan: buildStartSitPlan(input.rosterPositions, input.starterIds, candidates),
+      plan: buildStartSitPlan(input.rosterPositions, input.starterIds, candidates, {
+        proposeOrder: source === "projections",
+        minOrderBenefit: MIN_PROJECTION_GAIN,
+      }),
       source,
     };
   }
