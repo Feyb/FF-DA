@@ -3,7 +3,6 @@ import { inject, Injectable } from "@angular/core";
 import { Observable, map, shareReplay } from "rxjs";
 import { FantasyCalcPlayer } from "../../models";
 import { liveFirst } from "../../utils/live-data.util";
-import { normalizeName as normalizeNameUtil } from "../../utils/name-normalization.util";
 
 // Values come live from the FantasyCalc API (CORS-open). The nightly asset
 // (scripts/fetch-fantasycalc.mjs) is the fallback when the API is unreachable.
@@ -81,23 +80,6 @@ export class FantasyCalcService {
 
     this.cache.set(format, obs$);
     return obs$;
-  }
-
-  buildNameLookup(players: FantasyCalcPlayer[]): Map<string, FantasyCalcPlayer> {
-    return new Map(players.map((p) => [this.normalizeName(p.playerName), p]));
-  }
-
-  /** Build a sleeperId -> player lookup; FC ships sleeperId for most active players. */
-  buildSleeperIdLookup(players: FantasyCalcPlayer[]): Map<string, FantasyCalcPlayer> {
-    const lookup = new Map<string, FantasyCalcPlayer>();
-    for (const p of players) {
-      if (p.sleeperId) lookup.set(p.sleeperId, p);
-    }
-    return lookup;
-  }
-
-  normalizeName(name: string): string {
-    return normalizeNameUtil(name);
   }
 
   private assetUrl(format: FantasyCalcFormat): string {

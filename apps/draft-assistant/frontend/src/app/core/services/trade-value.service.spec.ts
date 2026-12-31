@@ -143,9 +143,6 @@ describe("trade-value.service (pure helpers)", () => {
     const map = buildTradeValueMap({
       rows: [row("star", 9000), row("bench", 4500), row("nobody", null)],
       fcDynasty,
-      fcBySleeperId: new Map([["star", fcDynasty[0]]]),
-      fcByName: new Map(),
-      normalizeName: (n) => n,
       rosters,
       rosterPositions: ["RB"],
       ownedPicks: buildOwnedPicks([1, 2], [], ["2027"], 1),

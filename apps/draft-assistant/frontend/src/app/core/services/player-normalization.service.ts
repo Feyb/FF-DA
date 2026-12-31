@@ -15,6 +15,7 @@ import {
   KtcPlayer,
   SleeperCatalogPlayer,
 } from "../models";
+import { matchPlayers } from "../utils/player-match.util";
 import { buildFullName } from "../utils/player-name.util";
 
 type ActivePositions = readonly ("QB" | "RB" | "WR" | "TE")[];
@@ -46,10 +47,26 @@ export interface BuildPlayerRowsInput {
   positions?: ActivePositions;
 }
 
+/** The source entries that belong to one player. */
+interface PlayerSources {
+  ktc?: KtcPlayer;
+  flock?: FlockPlayer;
+  flockRookie?: FlockPlayer;
+  fpAdp?: FantasyProsPlayer;
+  fc?: FantasyCalcPlayer;
+  ffc?: FfcAdpPlayer;
+}
+
+type UnrankedRow = Omit<DraftPlayerRow, "sleeperRank" | "adpDelta">;
+
+function fullNameOf(source: SleeperCatalogPlayer): string {
+  return source.full_name?.trim() || buildFullName(source.first_name ?? "", source.last_name ?? "");
+}
+
 /**
  * Owns the pipeline that turns the Sleeper player catalog into a
  * `DraftPlayerRow[]`. Internally fetches every ranking adapter required by the
- * caller's `SourceSet`, builds name/sleeperId lookups, normalises each player,
+ * caller's `SourceSet`, joins them to the catalog, normalises each player,
  * and computes `sleeperRank` plus `adpDelta`.
  *
  * Callers pass a `LeagueFormat` and the `RankingSource`s they care about; they
@@ -108,54 +125,60 @@ export class PlayerNormalizationService {
       ]),
     );
 
-    const ktcLookup = this.ktcService.buildNameLookup(ktcPlayers);
-    const flockLookup = this.flockService.buildNameLookup(flockPlayers);
-    const flockRookieLookup = this.flockService.buildNameLookup(flockRookies);
-    const fpAdpLookup = this.fpAdpService.buildNameLookup(fpAdpPlayers);
-    const fcLookup = this.fcService.buildNameLookup(fcPlayers);
-    const fcSleeperLookup = this.fcService.buildSleeperIdLookup(fcPlayers);
-    const ffcLookup = this.ffcService.buildNameLookup(ffcPlayers);
+    const positionSet = new Set<string>(positions);
+    const catalog = Object.entries(playersById)
+      .filter(([, source]) => this.isActivePlayer(source))
+      .filter(([, source]) => positionSet.has(source.position ?? ""))
+      .map(([playerId, source]) => ({
+        playerId,
+        fullName: fullNameOf(source),
+        position: source.position ?? "",
+        team: source.team ?? null,
+        source,
+      }))
+      .filter((p) => p.fullName.length > 0);
 
-    return this.assembleRows(
-      playersById,
-      positions,
-      season,
-      ktcLookup,
-      flockLookup,
-      flockRookieLookup,
-      fpAdpLookup,
-      fcLookup,
-      fcSleeperLookup,
-      ffcLookup,
+    // Flock's playerId looks like a Sleeper ID but is a different number for newer
+    // players, so only FantasyCalc is joined by ID (REQ-MATCH-01).
+    const ktc = matchPlayers(catalog, ktcPlayers);
+    const flock = matchPlayers(catalog, flockPlayers);
+    const flockRookie = matchPlayers(catalog, flockRookies);
+    const fpAdp = matchPlayers(catalog, fpAdpPlayers);
+    const fc = matchPlayers(catalog, fcPlayers, (p) => p.sleeperId);
+    const ffc = matchPlayers(catalog, ffcPlayers);
+
+    return this.rankRows(
+      catalog
+        .map(({ playerId, fullName, source }) =>
+          this.normalizePlayer(playerId, fullName, source, season, {
+            ktc: ktc.get(playerId),
+            flock: flock.get(playerId),
+            flockRookie: flockRookie.get(playerId),
+            fpAdp: fpAdp.get(playerId),
+            fc: fc.get(playerId),
+            ffc: ffc.get(playerId),
+          }),
+        )
+        .filter((row) => row.team !== null || row.rookie),
     );
   }
 
   private normalizePlayer(
     playerId: string,
+    fullName: string,
     source: SleeperCatalogPlayer,
     currentSeason: number,
-    ktcLookup: Map<string, KtcPlayer>,
-    flockLookup: Map<string, FlockPlayer>,
-    flockRookieLookup: Map<string, FlockPlayer>,
-    fpAdpLookup: Map<string, FantasyProsPlayer>,
-    fcLookup: Map<string, FantasyCalcPlayer>,
-    fcSleeperLookup: Map<string, FantasyCalcPlayer>,
-    ffcLookup: Map<string, FfcAdpPlayer>,
-  ): Omit<DraftPlayerRow, "sleeperRank" | "adpDelta"> {
-    const firstName = source.first_name ?? "";
-    const lastName = source.last_name ?? "";
-    const fullName = source.full_name?.trim() || buildFullName(firstName, lastName);
+    sources: PlayerSources,
+  ): UnrankedRow {
     const position = (source.position ?? "") as DraftPlayerRow["position"];
-
-    const ktcPlayer = ktcLookup.get(this.ktcService.normalizeName(fullName));
-    const flockKey = this.flockService.normalizeName(fullName);
-    const flockPlayer = flockLookup.get(flockKey);
-    const flockRookiePlayer = flockRookieLookup.get(flockKey);
-    const fpAdpPlayer = fpAdpLookup.get(this.fpAdpService.normalizeName(fullName));
-    // FantasyCalc ships sleeperId for most active players; prefer it over name match.
-    const fcPlayer =
-      fcSleeperLookup.get(playerId) ?? fcLookup.get(this.fcService.normalizeName(fullName));
-    const ffcPlayer = ffcLookup.get(this.ffcService.normalizeName(fullName));
+    const {
+      ktc: ktcPlayer,
+      flock: flockPlayer,
+      flockRookie: flockRookiePlayer,
+      fpAdp: fpAdpPlayer,
+      fc: fcPlayer,
+      ffc: ffcPlayer,
+    } = sources;
 
     const ktcOverallTier = ktcPlayer?.overallTier ?? null;
     const ktcPositionalTier = ktcPlayer?.positionalTier ?? null;
@@ -235,45 +258,8 @@ export class PlayerNormalizationService {
     };
   }
 
-  /**
-   * Build a full `DraftPlayerRow[]` from the Sleeper player catalog, applying
-   * active-player / position filters and computing `sleeperRank` via KTC rank.
-   * Also computes `adpDelta` after sleeperRank is assigned (REQ-ADP-02).
-   */
-  private assembleRows(
-    playersById: Record<string, SleeperCatalogPlayer>,
-    positions: ActivePositions,
-    currentSeason: number,
-    ktcLookup: Map<string, KtcPlayer>,
-    flockLookup: Map<string, FlockPlayer>,
-    flockRookieLookup: Map<string, FlockPlayer>,
-    fpAdpLookup: Map<string, FantasyProsPlayer>,
-    fcLookup: Map<string, FantasyCalcPlayer>,
-    fcSleeperLookup: Map<string, FantasyCalcPlayer>,
-    ffcLookup: Map<string, FfcAdpPlayer>,
-  ): DraftPlayerRow[] {
-    const positionSet = new Set<string>(positions);
-
-    const rawRows = Object.entries(playersById)
-      .filter(([, source]) => this.isActivePlayer(source))
-      .map(([playerId, source]) =>
-        this.normalizePlayer(
-          playerId,
-          source,
-          currentSeason,
-          ktcLookup,
-          flockLookup,
-          flockRookieLookup,
-          fpAdpLookup,
-          fcLookup,
-          fcSleeperLookup,
-          ffcLookup,
-        ),
-      )
-      .filter((row) => row.fullName.length > 0)
-      .filter((row) => positionSet.has(row.position))
-      .filter((row) => row.team !== null || row.rookie);
-
+  /** Assigns `sleeperRank` via KTC rank, then `adpDelta` (REQ-ADP-02). */
+  private rankRows(rawRows: UnrankedRow[]): DraftPlayerRow[] {
     const sorted = [...rawRows].sort(
       (a, b) => (a.ktcRank ?? Number.MAX_SAFE_INTEGER) - (b.ktcRank ?? Number.MAX_SAFE_INTEGER),
     );

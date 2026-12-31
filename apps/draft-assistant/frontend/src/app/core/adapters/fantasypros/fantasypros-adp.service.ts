@@ -2,7 +2,6 @@ import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { Observable, catchError, map, of, shareReplay } from "rxjs";
 import { FantasyProsPlayer } from "../../models";
-import { normalizeName as normalizeNameUtil } from "../../utils/name-normalization.util";
 
 // FantasyPros ADP data is pre-fetched during the CI build and served as bundled static
 // JSON assets. To refresh with live data, set FANTASYPROS_API_KEY in the environment and
@@ -39,13 +38,5 @@ export class FantasyProsAdpService {
 
     this.cache.set(cacheKey, obs$);
     return obs$;
-  }
-
-  buildNameLookup(players: FantasyProsPlayer[]): Map<string, FantasyProsPlayer> {
-    return new Map(players.map((player) => [this.normalizeName(player.playerName), player]));
-  }
-
-  normalizeName(name: string): string {
-    return normalizeNameUtil(name);
   }
 }

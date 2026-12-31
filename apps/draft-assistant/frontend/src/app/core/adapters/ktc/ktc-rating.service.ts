@@ -2,7 +2,6 @@ import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { Observable, catchError, map, of, retry, shareReplay, tap } from "rxjs";
 import { KtcPlayer, TeamViewPlayer, TeamViewRating } from "../../models";
-import { normalizeName as normalizeNameUtil } from "../../utils/name-normalization.util";
 
 const KTC_RANKINGS_URL = "/ktc/dynasty-rankings";
 const KTC_ASSET_1QB_URL = "assets/ktc/players-1qb.json";
@@ -125,24 +124,9 @@ export class KtcRatingService {
     return this.metadataCache;
   }
 
-  buildNameLookup(players: KtcPlayer[]): Map<string, KtcPlayer> {
-    const lookup = new Map<string, KtcPlayer>();
-    for (const player of players) {
-      lookup.set(this.normalizeName(player.playerName), player);
-    }
-    return lookup;
-  }
-
-  normalizeName(name: string): string {
-    return normalizeNameUtil(name);
-  }
-
-  computeTeamRating(
-    players: TeamViewPlayer[],
-    ktcLookup: Map<string, KtcPlayer> | null = null,
-  ): TeamViewRating {
+  computeTeamRating(players: TeamViewPlayer[], ktcAvailable = false): TeamViewRating {
     const positionScores: TeamViewRating["positionScores"] = { QB: 0, RB: 0, WR: 0, TE: 0 };
-    const ktcUnavailable = !ktcLookup || ktcLookup.size === 0;
+    const ktcUnavailable = !ktcAvailable;
     let combinedScore = 0;
 
     for (const player of players) {

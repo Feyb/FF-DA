@@ -70,11 +70,6 @@ describe("FfcAdpService", () => {
     http.expectOne("assets/ffc/adp-dynasty-12team.json").error(new ProgressEvent("error"));
   });
 
-  it("builds a normalized name lookup", () => {
-    const lookup = service.buildNameLookup(FIXTURE);
-    expect(lookup.get(service.normalizeName("Bijan Robinson"))?.adp).toBe(2.8);
-  });
-
   it("preserves bye week in the parsed player object", (done) => {
     service.getAdp("half-ppr").subscribe((players) => {
       expect(players[0].bye).toBe(12);
