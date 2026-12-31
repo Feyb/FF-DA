@@ -1,4 +1,5 @@
 import { inject, Injectable } from "@angular/core";
+import { matchPlayers } from "../utils/player-match.util";
 import { firstValueFrom } from "rxjs";
 import { FantasyCalcService } from "../adapters/fantasycalc/fantasycalc.service";
 import {
@@ -170,10 +171,6 @@ export function pickDisplayName(pick: OwnedPick, tier: PickTier | null): string 
 export interface TradeValueInput {
   rows: readonly DraftPlayerRow[];
   fcDynasty: readonly FantasyCalcPlayer[];
-  /** sleeperId → FC entry; built by FantasyCalcService. */
-  fcBySleeperId: ReadonlyMap<string, FantasyCalcPlayer>;
-  fcByName: ReadonlyMap<string, FantasyCalcPlayer>;
-  normalizeName: (name: string) => string;
   rosters: readonly LeagueRoster[];
   rosterPositions: readonly string[];
   /** Owned picks per roster; empty for redraft leagues. */
@@ -198,11 +195,11 @@ export function buildTradeValueMap(input: TradeValueInput): TradeValueMap {
   const curve = buildRankToValueCurve(fcPlayers.map((p) => p.value));
   const curveMax = curve(1);
 
+  const fcByPlayer = matchPlayers(input.rows, fcPlayers, (p) => p.sleeperId);
+
   const assets = new Map<string, TradeAsset>();
   for (const row of input.rows) {
-    const fc =
-      input.fcBySleeperId.get(row.playerId) ??
-      input.fcByName.get(input.normalizeName(row.fullName));
+    const fc = fcByPlayer.get(row.playerId);
     const dynastyValue = blendDynastyValue({
       fc: fc ? rescaleTo10k(fc.value, fcMax) : null,
       ktc: row.ktcValue !== null ? rescaleTo10k(row.ktcValue, ktcMax) : null,
@@ -307,9 +304,6 @@ export class TradeValueService {
     return buildTradeValueMap({
       rows,
       fcDynasty,
-      fcBySleeperId: this.fcService.buildSleeperIdLookup(fcDynasty),
-      fcByName: this.fcService.buildNameLookup(fcDynasty),
-      normalizeName: (n) => this.fcService.normalizeName(n),
       rosters,
       rosterPositions: league.roster_positions ?? [],
       ownedPicks,

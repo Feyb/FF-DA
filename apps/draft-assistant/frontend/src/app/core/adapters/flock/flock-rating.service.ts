@@ -3,7 +3,6 @@ import { inject, Injectable } from "@angular/core";
 import { Observable, map, shareReplay } from "rxjs";
 import { FlockPlayer } from "../../models";
 import { liveFirst } from "../../utils/live-data.util";
-import { normalizeName as normalizeNameUtil } from "../../utils/name-normalization.util";
 import { nflSeason, rookieClass } from "../../utils/season.util";
 
 // Rankings come live from the public Flock API (CORS-open). The nightly assets
@@ -87,13 +86,5 @@ export class FlockRatingService {
       averagePositionalRank: player.averagePositionalRank ?? null,
       averagePositionalTier: player.averagePositionalTier ?? null,
     }));
-  }
-
-  buildNameLookup(players: FlockPlayer[]): Map<string, FlockPlayer> {
-    return new Map(players.map((player) => [this.normalizeName(player.playerName), player]));
-  }
-
-  normalizeName(name: string): string {
-    return normalizeNameUtil(name);
   }
 }

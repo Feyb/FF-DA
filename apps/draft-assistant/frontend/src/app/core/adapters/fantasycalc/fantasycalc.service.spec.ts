@@ -113,12 +113,4 @@ describe("FantasyCalcService", () => {
       .expectOne("assets/fantasycalc/values-superflex-redraft.json")
       .error(new ProgressEvent("error"));
   });
-
-  it("builds name and sleeperId lookups", () => {
-    const byName = service.buildNameLookup(FIXTURE);
-    expect(byName.get(service.normalizeName("Ja'Marr Chase"))?.value).toBe(9821);
-
-    const bySleeper = service.buildSleeperIdLookup(FIXTURE);
-    expect(bySleeper.get("6786")?.playerName).toBe("Justin Jefferson");
-  });
 });

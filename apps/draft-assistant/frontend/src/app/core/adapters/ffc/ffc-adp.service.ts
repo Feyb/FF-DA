@@ -2,7 +2,6 @@ import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { Observable, catchError, map, of, shareReplay } from "rxjs";
 import { FfcAdpPlayer } from "../../models";
-import { normalizeName as normalizeNameUtil } from "../../utils/name-normalization.util";
 
 // FantasyFootballCalculator ADP (with stddev) is pre-fetched at build time.
 // To refresh, run: pnpm run ffc:sync
@@ -34,13 +33,5 @@ export class FfcAdpService {
 
     this.cache.set(format, obs$);
     return obs$;
-  }
-
-  buildNameLookup(players: FfcAdpPlayer[]): Map<string, FfcAdpPlayer> {
-    return new Map(players.map((p) => [this.normalizeName(p.playerName), p]));
-  }
-
-  normalizeName(name: string): string {
-    return normalizeNameUtil(name);
   }
 }

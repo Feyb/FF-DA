@@ -1,4 +1,5 @@
 import { effect, inject } from "@angular/core";
+import { matchPlayers } from "../../core/utils/player-match.util";
 import { patchState, signalStore, withHooks, withMethods, withState } from "@ngrx/signals";
 import { firstValueFrom } from "rxjs";
 import { KtcRatingService } from "../../core/adapters/ktc/ktc-rating.service";
@@ -8,7 +9,6 @@ import { FantasyCalcService } from "../../core/adapters/fantasycalc/fantasycalc.
 import {
   DraftPlayerRow,
   DraftPick,
-  KtcPlayer,
   LeagueRoster,
   LeagueStandingEntry,
   LeagueUser,
@@ -102,7 +102,7 @@ export const TeamViewStore = signalStore(
       let usersByIdCache: Record<string, LeagueUser> = {};
       let playersByIdCache: Record<string, SleeperCatalogPlayer> = {};
       let seasonCache = "";
-      let ktcLookupCache: Map<string, KtcPlayer> = new Map();
+      let ktcAvailable = false;
       let normalizedPlayersByIdCache: Record<string, DraftPlayerRow> = {};
       let selectedRosterCache: LeagueRoster | null = null;
       let weekRequestId = 0;
@@ -197,7 +197,7 @@ export const TeamViewStore = signalStore(
         const entries = rostersCache.map((roster) => {
           const uniquePlayerIds = [...new Set(roster.players ?? [])];
           const players = uniquePlayerIds.map((id) => toPlayer(id, playersByIdCache[id]));
-          const rating = ratingService.computeTeamRating(players, ktcLookupCache);
+          const rating = ratingService.computeTeamRating(players, ktcAvailable);
           const owner = roster.owner_id ? usersByIdCache[roster.owner_id] : undefined;
           return {
             rosterId: roster.roster_id,
@@ -295,7 +295,7 @@ export const TeamViewStore = signalStore(
         );
 
         const allTeamPlayers = [...starters, ...bench, ...taxi, ...ir];
-        const rating = ratingService.computeTeamRating(allTeamPlayers, ktcLookupCache);
+        const rating = ratingService.computeTeamRating(allTeamPlayers, ktcAvailable);
 
         const sections: TeamViewRosterSections = {
           starters,
@@ -326,7 +326,7 @@ export const TeamViewStore = signalStore(
         usersByIdCache = {};
         playersByIdCache = {};
         seasonCache = "";
-        ktcLookupCache = new Map();
+        ktcAvailable = false;
         normalizedPlayersByIdCache = {};
         selectedRosterCache = null;
         nflSeasonCache = "";
@@ -402,12 +402,8 @@ export const TeamViewStore = signalStore(
           const fcPlayers = await firstValueFrom(
             fantasyCalcService.getValues(isSuperflex ? "superflex-redraft" : "1qb-redraft"),
           );
-          const byId = fantasyCalcService.buildSleeperIdLookup(fcPlayers);
-          const byName = fantasyCalcService.buildNameLookup(fcPlayers);
-          for (const p of players) {
-            const fc =
-              byId.get(p.playerId) ?? byName.get(fantasyCalcService.normalizeName(p.fullName));
-            if (fc) values.set(p.playerId, fc.value);
+          for (const [playerId, fc] of matchPlayers(players, fcPlayers, (p) => p.sleeperId)) {
+            values.set(playerId, fc.value);
           }
         } catch {
           // No fallback data — every player scores 0 / "—".
@@ -521,7 +517,7 @@ export const TeamViewStore = signalStore(
           tradedPicksCache = tradedPicks;
           usersByIdCache = toMapById(users, "user_id");
           playersByIdCache = playersById;
-          ktcLookupCache = ratingService.buildNameLookup(ktcPlayers);
+          ktcAvailable = ktcPlayers.length > 0;
           seasonCache = season;
 
           normalizedPlayersByIdCache = Object.fromEntries(
