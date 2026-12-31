@@ -4,7 +4,9 @@ import {
   buildConsensusRanks,
   buildStartingLineup,
   buildTeamSummary,
+  findValueAndReach,
   gradeDraft,
+  GradedPick,
   GradePlayer,
   GradePosition,
   gradedStarterSlots,
@@ -175,6 +177,26 @@ describe("draft-grade.util", () => {
         }),
       ).toBe("Balanced draft");
     });
+  });
+
+  it("judges value and reach relative to the pick number", () => {
+    const pick = (pickNo: number, consensusRank: number): GradedPick => ({
+      playerId: `p${pickNo}`,
+      fullName: `p${pickNo}`,
+      position: "WR",
+      pickNo,
+      pickLabel: "",
+      value: 1,
+      consensusRank,
+      pickDelta: pickNo - consensusRank,
+    });
+    const out = findValueAndReach(
+      [pick(2, 1), pick(30, 15), pick(35, 60), pick(150, 120), pick(160, 210)],
+      new Set(),
+      12,
+    );
+    expect(out.bestValue?.pickNo).toBe(30); // 15 of 30 beats 30 of 150
+    expect(out.biggestReach?.pickNo).toBe(35); // 25 of 35 beats 50 of 160
   });
 
   describe("gradeDraft", () => {

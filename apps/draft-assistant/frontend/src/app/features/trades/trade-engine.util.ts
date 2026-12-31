@@ -10,6 +10,7 @@ import type {
   TradeTeamInput,
   TradeValueKey,
 } from "../../core/models/trade.models";
+import { slotEligibility, solveLineup } from "../../core/utils/lineup-solver.util";
 import { buildTradeReasons } from "./trade-reason.util";
 
 // ── Tunables (spec §5/§6) ──────────────────────────────────────────────────────
@@ -25,17 +26,6 @@ export const TOP_PER_PARTNER = 5;
 export const TOP_OVERALL = 25;
 
 // ── Lineup slots ───────────────────────────────────────────────────────────────
-const SLOT_ELIGIBILITY: Record<string, readonly string[]> = {
-  QB: ["QB"],
-  RB: ["RB"],
-  WR: ["WR"],
-  TE: ["TE"],
-  REC_FLEX: ["WR", "TE"],
-  WRRB_FLEX: ["RB", "WR"],
-  FLEX: ["RB", "WR", "TE"],
-  SUPER_FLEX: ["QB", "RB", "WR", "TE"],
-};
-
 const FLEX_SLOTS = new Set(["REC_FLEX", "WRRB_FLEX", "FLEX", "SUPER_FLEX"]);
 
 const SLOT_LABEL_PREFIX: Record<string, string> = {
@@ -61,7 +51,7 @@ export interface LineupResult {
 }
 
 interface SlotLayout {
-  ordered: { slot: string; label: string; eligible: readonly string[] }[];
+  ordered: { slot: string; label: string }[];
   depthCount: number;
 }
 
@@ -72,20 +62,20 @@ function slotLayout(rosterPositions: readonly string[]): SlotLayout {
   const key = rosterPositions.join(",");
   const cached = layoutCache.get(key);
   if (cached) return cached;
-  const slots = rosterPositions.filter((s) => SLOT_ELIGIBILITY[s] !== undefined);
+  const slots = rosterPositions.filter((s) => slotEligibility(s) !== null);
   const counters: Record<string, number> = {};
   const ordered = slots
     .map((slot, index) => ({ slot, index }))
     .sort(
       (a, b) =>
-        SLOT_ELIGIBILITY[a.slot].length - SLOT_ELIGIBILITY[b.slot].length || a.index - b.index,
+        slotEligibility(a.slot)!.length - slotEligibility(b.slot)!.length || a.index - b.index,
     )
     .map(({ slot }) => {
       counters[slot] = (counters[slot] ?? 0) + 1;
       const total = slots.filter((s) => s === slot).length;
       const prefix = SLOT_LABEL_PREFIX[slot] ?? slot;
       const label = total > 1 || !FLEX_SLOTS.has(slot) ? `${prefix}${counters[slot]}` : prefix;
-      return { slot, label, eligible: SLOT_ELIGIBILITY[slot] };
+      return { slot, label };
     });
   const layout = { ordered, depthCount: slots.filter((s) => FLEX_SLOTS.has(s)).length };
   layoutCache.set(key, layout);
@@ -94,8 +84,7 @@ function slotLayout(rosterPositions: readonly string[]): SlotLayout {
 
 /**
  * Fill the league's starting slots (QB, RB, WR, TE, FLEX, SUPER_FLEX, REC_FLEX,
- * WRRB_FLEX; K/DEF/BN/IDP ignored), most restrictive slots first, each with the
- * highest-value eligible player. Score = starters + 0.15 × top-N bench, where N is
+ * WRRB_FLEX; K/DEF/BN/IDP ignored) with the best possible lineup. Score = starters + 0.15 × top-N bench, where N is
  * the number of flex-type slots.
  */
 export function computeLineup(
@@ -108,14 +97,15 @@ export function computeLineup(
     .filter((a) => a.kind === "player")
     .slice()
     .sort((a, b) => b[valueKey] - a[valueKey]);
-  const used = new Set<string>();
-  const filled: LineupSlot[] = [];
-
-  for (const { slot, label, eligible } of layout.ordered) {
-    const pick = players.find((p) => !used.has(p.id) && eligible.includes(p.position));
-    if (pick) used.add(pick.id);
-    filled.push({ label, slot, asset: pick ?? null, value: pick ? pick[valueKey] : 0 });
-  }
+  const picks = solveLineup(
+    layout.ordered.map((s) => s.slot),
+    players,
+  );
+  const used = new Set(picks.flatMap((p) => (p ? [p.id] : [])));
+  const filled: LineupSlot[] = layout.ordered.map(({ slot, label }, i) => {
+    const pick = picks[i];
+    return { label, slot, asset: pick, value: pick ? pick[valueKey] : 0 };
+  });
 
   const depthCount = layout.depthCount;
   const benchDepth = players
@@ -140,22 +130,43 @@ export function lineupScore(
   return computeLineup(assets, rosterPositions, valueKey).score;
 }
 
+/** Position → [age, factor] points; the factor changes evenly between them (REQ-TR-07). */
+const AGE_FACTOR_POINTS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
+  RB: [
+    [24, 1.15],
+    [26, 1],
+    [29, 0.7],
+  ],
+  WR: [
+    [25, 1.15],
+    [28, 1],
+    [31, 0.75],
+  ],
+  TE: [
+    [25, 1.15],
+    [28, 1],
+    [31, 0.75],
+  ],
+  QB: [
+    [27, 1.1],
+    [32, 1],
+    [36, 0.75],
+  ],
+};
+
 /** Age multiplier for the Rebuild team score (spec §4). */
 export function ageFactor(asset: TradeAsset): number {
   if (asset.kind === "pick") return 1.1;
+  const points = AGE_FACTOR_POINTS[asset.position];
   const age = asset.age;
-  if (age === null || age === undefined) return 1;
-  switch (asset.position) {
-    case "RB":
-      return age <= 24 ? 1.15 : age <= 26 ? 1 : 0.7;
-    case "WR":
-    case "TE":
-      return age <= 25 ? 1.15 : age <= 28 ? 1 : 0.75;
-    case "QB":
-      return age <= 27 ? 1.1 : age <= 32 ? 1 : 0.75;
-    default:
-      return 1;
+  if (!points || age === null || age === undefined) return 1;
+  if (age <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const [fromAge, from] = points[i - 1];
+    const [toAge, to] = points[i];
+    if (age <= toAge) return from + ((to - from) * (age - fromAge)) / (toAge - fromAge);
   }
+  return points[points.length - 1][1];
 }
 
 /** Σ dynastyValue × ageFactor over every asset (players and picks). */
@@ -205,15 +216,16 @@ export function isFair(giveAdjusted: number, getAdjusted: number): boolean {
 
 // ── Roster limit ───────────────────────────────────────────────────────────────
 
-/** Max active roster = roster_positions.length (starters + BN; IR/taxi are separate settings). */
+/** Max active roster: starters and bench, without IR and taxi spots. */
 export function maxActiveRoster(rosterPositions: readonly string[]): number {
-  return rosterPositions.length;
+  return rosterPositions.filter((slot) => slot !== "IR" && slot !== "TAXI").length;
 }
 
-/** Active players: players that are not on IR or taxi. Picks never count. */
+/** Players on active roster spots: everyone but IR and taxi. Picks never count. */
 export function activeCount(team: TradeTeamInput): number {
   const inactive = new Set(team.inactivePlayerIds);
-  return team.assets.filter((a) => a.kind === "player" && !inactive.has(a.id)).length;
+  const withValue = team.assets.filter((a) => a.kind === "player" && !inactive.has(a.id)).length;
+  return withValue + team.otherActivePlayers;
 }
 
 /**

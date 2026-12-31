@@ -1,5 +1,7 @@
 import type { TradeAsset, TradeTeamInput } from "../../core/models/trade.models";
 import {
+  activeCount,
+  maxActiveRoster,
   ageFactor,
   computeLineup,
   consolidatedValue,
@@ -42,6 +44,7 @@ const team = (
   ownerName: `Team ${rosterId}`,
   assets,
   inactivePlayerIds: [],
+  otherActivePlayers: 0,
   direction,
 });
 
@@ -93,12 +96,21 @@ describe("trade-engine.util", () => {
   describe("rebuild score", () => {
     it("applies the age factors", () => {
       expect(ageFactor(player("a", "RB", 1, { age: 24 }))).toBe(1.15);
-      expect(ageFactor(player("a", "RB", 1, { age: 27 }))).toBe(0.7);
-      expect(ageFactor(player("a", "WR", 1, { age: 29 }))).toBe(0.75);
-      expect(ageFactor(player("a", "QB", 1, { age: 30 }))).toBe(1);
+      expect(ageFactor(player("a", "WR", 1, { age: 28 }))).toBe(1);
+      expect(ageFactor(player("a", "QB", 1, { age: 40 }))).toBe(0.75);
       expect(ageFactor({ ...player("p", "PICK", 1), kind: "pick" })).toBe(1.1);
       expect(rebuildScore([player("a", "RB", 1000, { age: 22 })])).toBeCloseTo(1150);
     });
+  });
+
+  it("the age factor falls gradually, not at one birthday", () => {
+    const rb = [24, 25, 26, 27, 28, 29, 30].map((age) => ageFactor(player("a", "RB", 1, { age })));
+    [1.15, 1.075, 1, 0.9, 0.8, 0.7, 0.7].forEach((f, i) => expect(rb[i]).toBeCloseTo(f, 6));
+  });
+
+  it("the lineup is the best one with overlapping flex slots", () => {
+    const assets = [player("w", "WR", 100), player("r", "RB", 90), player("t", "TE", 10)];
+    expect(computeLineup(assets, ["WRRB_FLEX", "REC_FLEX"], "redraftValue").starterTotal).toBe(190);
   });
 
   describe("fairness", () => {
@@ -131,6 +143,15 @@ describe("trade-engine.util", () => {
           20,
         ),
       ).toBeFalse();
+    });
+    it("counts players without a value and leaves out IR, taxi and picks", () => {
+      const roster: TradeTeamInput = {
+        ...team(1, [player("a", "RB", 1), player("zero", "RB", 0), player("ir", "WR", 5)]),
+        inactivePlayerIds: ["ir"],
+        otherActivePlayers: 2, // K and DEF
+      };
+      expect(activeCount(roster)).toBe(4);
+      expect(maxActiveRoster(["QB", "K", "BN", "BN", "IR"])).toBe(4);
     });
     it("allows an already-full roster to make an even trade", () => {
       expect(

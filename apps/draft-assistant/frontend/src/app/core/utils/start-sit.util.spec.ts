@@ -1,9 +1,9 @@
+import { slotEligibility } from "./lineup-solver.util";
 import {
   StartSitCandidate,
   buildStartSitPlan,
   isUnavailableInjuryStatus,
   scoreCandidate,
-  slotEligibility,
   starterSlots,
 } from "./start-sit.util";
 

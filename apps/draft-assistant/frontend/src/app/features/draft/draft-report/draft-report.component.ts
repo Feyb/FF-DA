@@ -6,10 +6,9 @@ import { injectOverlayClose } from "@/shared/overlay-close";
 import { isSleeperRookieDraft } from "../../../core/adapters/sleeper/sleeper-draft.util";
 import { AppStore } from "../../../core/state/app.store";
 import { DraftStore } from "../draft.store";
-import { gradeDraft, TeamDraftGrade } from "./draft-grade.util";
-import { buildDraftGradeInput } from "./draft-report-input.util";
-import { gradeRookieDraft, RookiePositionRank, RookieTeamGrade } from "./rookie-grade.util";
-import { StrengthPlayer } from "../utils/roster-strength.util";
+import { TeamDraftGrade } from "./draft-grade.util";
+import { DraftReportGrades, gradeDraftReport } from "./grade-draft-report.util";
+import { RookiePositionRank, RookieTeamGrade } from "./rookie-grade.util";
 
 /** Lineup used when no matching league is selected (e.g. Direct URL drafts). REQ-DG-04. */
 export const DEFAULT_REPORT_ROSTER_POSITIONS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX"];
@@ -51,15 +50,15 @@ export class DraftReportComponent {
     () => this.usesLeagueLineup() && this.store.leagueRosters().length >= 2,
   );
 
-  protected readonly rookieGrades = computed((): RookieTeamGrade[] => {
+  private readonly report = computed((): DraftReportGrades | null => {
     const draft = this.draft();
-    if (!draft || !this.isRookieDraft()) return [];
+    if (!draft) return null;
     const valueByPlayer = new Map<string, number | null>();
     for (const [pid, v] of this.store.baseValueByPlayer()) valueByPlayer.set(pid, v.baseValue);
     const rosterPositions = this.usesLeagueLineup()
       ? (this.appStore.selectedLeague()?.roster_positions ?? DEFAULT_REPORT_ROSTER_POSITIONS)
       : DEFAULT_REPORT_ROSTER_POSITIONS;
-    const base = buildDraftGradeInput({
+    return gradeDraftReport({
       draft,
       picks: this.store.picks(),
       rows: this.store.rows(),
@@ -67,49 +66,19 @@ export class DraftReportComponent {
       rosterDisplayNames: this.store.rosterDisplayNames(),
       rosterPositions,
       userRosterId: this.store.userRosterId(),
-      rookiePool: true,
-    });
-    const strengthPlayers = new Map<string, StrengthPlayer>();
-    for (const row of this.store.rows()) {
-      strengthPlayers.set(row.playerId, {
-        playerId: row.playerId,
-        position: row.position,
-        value: valueByPlayer.get(row.playerId) ?? null,
-        age: row.age,
-      });
-    }
-    return gradeRookieDraft({
-      teams: base.teams,
-      picks: base.picks,
-      players: base.players,
-      teamsCount: base.teamsCount,
-      rosters: this.hasLeagueRosters() ? this.store.leagueRosters() : [],
-      strengthPlayers,
-      rosterPositions,
-      applyAgeDiscount: true,
+      rookiePool: this.isRookieDraft(),
+      leagueRosters: this.hasLeagueRosters() ? this.store.leagueRosters() : [],
     });
   });
 
+  protected readonly rookieGrades = computed((): RookieTeamGrade[] => {
+    const report = this.report();
+    return report?.kind === "rookie" ? report.teams : [];
+  });
+
   protected readonly grades = computed((): TeamDraftGrade[] => {
-    const draft = this.draft();
-    if (!draft || this.isRookieDraft()) return [];
-    const valueByPlayer = new Map<string, number | null>();
-    for (const [pid, v] of this.store.baseValueByPlayer()) valueByPlayer.set(pid, v.baseValue);
-    const rosterPositions = this.usesLeagueLineup()
-      ? (this.appStore.selectedLeague()?.roster_positions ?? DEFAULT_REPORT_ROSTER_POSITIONS)
-      : DEFAULT_REPORT_ROSTER_POSITIONS;
-    return gradeDraft(
-      buildDraftGradeInput({
-        draft,
-        picks: this.store.picks(),
-        rows: this.store.rows(),
-        valueByPlayer,
-        rosterDisplayNames: this.store.rosterDisplayNames(),
-        rosterPositions,
-        userRosterId: this.store.userRosterId(),
-        rookiePool: isSleeperRookieDraft(draft),
-      }),
-    );
+    const report = this.report();
+    return report?.kind === "lineup" ? report.teams : [];
   });
 
   protected readonly isComplete = computed(

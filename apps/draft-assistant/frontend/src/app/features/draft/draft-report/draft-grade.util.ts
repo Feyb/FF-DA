@@ -5,25 +5,14 @@
  * The report component feeds it Sleeper picks + consensus BaseValues from the
  * Draft page's WCS pipeline (DraftStore.baseValueByPlayer).
  */
+import { slotEligibility, solveLineup } from "../../../core/utils/lineup-solver.util";
 
 export type GradePosition = "QB" | "RB" | "WR" | "TE";
 
 export const GRADE_POSITIONS: readonly GradePosition[] = ["QB", "RB", "WR", "TE"];
 
-/** Starter slots the grader fills; everything else (K, DEF, IDP, BN, IR, TAXI) is ignored. */
-export const GRADED_SLOT_ELIGIBILITY: Readonly<Record<string, readonly GradePosition[]>> = {
-  QB: ["QB"],
-  RB: ["RB"],
-  WR: ["WR"],
-  TE: ["TE"],
-  REC_FLEX: ["WR", "TE"],
-  WRRB_FLEX: ["WR", "RB"],
-  FLEX: ["RB", "WR", "TE"],
-  SUPER_FLEX: ["QB", "RB", "WR", "TE"],
-};
-
-/** Fill order: fixed slots first, then flex slots from most to least restrictive. */
-const SLOT_FILL_ORDER = ["QB", "RB", "WR", "TE", "REC_FLEX", "WRRB_FLEX", "FLEX", "SUPER_FLEX"];
+/** Slot order in the report. K, DEF, IDP, BN, IR and TAXI are not graded. */
+const GRADED_SLOTS = ["QB", "RB", "WR", "TE", "REC_FLEX", "WRRB_FLEX", "FLEX", "SUPER_FLEX"];
 
 /** Weights of the overall score (REQ-DG-06). */
 export const LINEUP_WEIGHT = 0.6;
@@ -176,6 +165,30 @@ export function buildConsensusRanks(
   return out;
 }
 
+/**
+ * Best value and biggest reach (REQ-DG-08). The distance to the consensus rank counts
+ * relative to the pick number, because 10 places at pick 20 mean more than 30 places at
+ * pick 180. In the first round it counts relative to one full round. Ties go to the
+ * earlier pick. Keepers were not drafted at a market price and are left out.
+ */
+export function findValueAndReach(
+  picks: readonly GradedPick[],
+  keeperIds: ReadonlySet<string>,
+  teamsCount: number,
+): { bestValue: GradedPick | null; biggestReach: GradedPick | null } {
+  const relative = (p: GradedPick): number =>
+    (p.pickDelta as number) / Math.max(p.pickNo, teamsCount);
+  let bestValue: GradedPick | null = null;
+  let biggestReach: GradedPick | null = null;
+  for (const p of [...picks].sort((a, b) => a.pickNo - b.pickNo)) {
+    if (p.pickDelta === null || keeperIds.has(p.playerId)) continue;
+    const delta = relative(p);
+    if (delta > 0 && (bestValue === null || delta > relative(bestValue))) bestValue = p;
+    if (delta < 0 && (biggestReach === null || delta < relative(biggestReach))) biggestReach = p;
+  }
+  return { bestValue, biggestReach };
+}
+
 /** True once at least one full round (teamsCount picks) has been made (REQ-DG-01). */
 export function isDraftReportAvailable(pickCount: number, teamsCount: number): boolean {
   return teamsCount > 0 && pickCount >= teamsCount;
@@ -185,16 +198,12 @@ export function isDraftReportAvailable(pickCount: number, teamsCount: number): b
 
 /** Graded starter slots from league.roster_positions (K/DEF/IDP/BN/IR dropped). */
 export function gradedStarterSlots(rosterPositions: readonly string[]): string[] {
-  return SLOT_FILL_ORDER.flatMap((slot) =>
+  return GRADED_SLOTS.flatMap((slot) =>
     rosterPositions.filter((rp) => rp === slot).map(() => slot),
   );
 }
 
-/**
- * Greedy starting lineup: fixed slots take the best player at their position,
- * then REC_FLEX → WRRB_FLEX → FLEX → SUPER_FLEX take the best remaining eligible.
- * Empty slots contribute 0 value.
- */
+/** Best starting lineup. Empty slots contribute 0 value. */
 export function buildStartingLineup(
   players: readonly {
     playerId: string;
@@ -204,19 +213,19 @@ export function buildStartingLineup(
   }[],
   rosterPositions: readonly string[],
 ): LineupSlot[] {
-  const pool = [...players].sort((a, b) => b.value - a.value);
-  const used = new Set<string>();
-  return gradedStarterSlots(rosterPositions).map((slot) => {
-    const eligible = GRADED_SLOT_ELIGIBILITY[slot];
-    const pick = pool.find((p) => !used.has(p.playerId) && eligible.includes(p.position));
-    if (!pick) return { slot, playerId: null, fullName: null, position: null, value: 0 };
-    used.add(pick.playerId);
+  const slots = gradedStarterSlots(rosterPositions);
+  const picks = solveLineup(
+    slots,
+    [...players].sort((a, b) => b.value - a.value),
+  );
+  return slots.map((slot, i) => {
+    const pick = picks[i];
     return {
       slot,
-      playerId: pick.playerId,
-      fullName: pick.fullName,
-      position: pick.position,
-      value: pick.value,
+      playerId: pick?.playerId ?? null,
+      fullName: pick?.fullName ?? null,
+      position: pick?.position ?? null,
+      value: pick?.value ?? 0,
     };
   });
 }
@@ -297,7 +306,7 @@ export function gradeDraft(input: DraftGradeInput): TeamDraftGrade[] {
 
   const slots = gradedStarterSlots(rosterPositions);
   const neededPositions = GRADE_POSITIONS.filter((pos) =>
-    slots.some((slot) => GRADED_SLOT_ELIGIBILITY[slot].includes(pos)),
+    slots.some((slot) => slotEligibility(slot)?.includes(pos)),
   );
 
   const picksByTeam = new Map<string, GradedPick[]>(teams.map((t) => [t.key, []]));
@@ -325,20 +334,6 @@ export function gradeDraft(input: DraftGradeInput): TeamDraftGrade[] {
     const valueByPosition: Record<GradePosition, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
     for (const p of picks) valueByPosition[p.position] += p.value;
 
-    // Keepers were not drafted at a market price, so they never count as value/reach.
-    const judged = picks.filter((p) => p.pickDelta !== null && !keeperIds.has(p.playerId));
-    let bestValue: GradedPick | null = null;
-    let biggestReach: GradedPick | null = null;
-    for (const p of judged) {
-      const delta = p.pickDelta as number;
-      if (delta > 0 && (bestValue === null || delta > (bestValue.pickDelta as number))) {
-        bestValue = p;
-      }
-      if (delta < 0 && (biggestReach === null || delta < (biggestReach.pickDelta as number))) {
-        biggestReach = p;
-      }
-    }
-
     return {
       team,
       picks,
@@ -347,8 +342,7 @@ export function gradeDraft(input: DraftGradeInput): TeamDraftGrade[] {
       valueByPosition,
       totalValue: picks.reduce((sum, p) => sum + p.value, 0),
       lineupStrength: lineup.reduce((sum, s) => sum + s.value, 0),
-      bestValue,
-      biggestReach,
+      ...findValueAndReach(picks, keeperIds, teamsCount),
     };
   });
 

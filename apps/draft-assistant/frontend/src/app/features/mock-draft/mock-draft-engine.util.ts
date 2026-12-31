@@ -320,37 +320,3 @@ export function undoLastUserPick(picks: readonly MockPick[]): MockPick[] {
   }
   return [...picks];
 }
-
-// ── Grades ───────────────────────────────────────────────────────────────────
-
-export interface TeamGrade {
-  slot: number;
-  value: number;
-  /** value / league average. */
-  ratio: number;
-  grade: string;
-}
-
-const GRADE_SCALE: [number, string][] = [
-  [1.12, "A+"],
-  [1.06, "A"],
-  [1.02, "B+"],
-  [0.98, "B"],
-  [0.94, "C+"],
-  [0.88, "C"],
-];
-
-export function letterGrade(ratio: number): string {
-  for (const [min, g] of GRADE_SCALE) if (ratio >= min) return g;
-  return "D";
-}
-
-/** Grade each team by drafted value sum vs. league average (REQ-MD-19). */
-export function gradeTeams(valueBySlot: readonly number[]): TeamGrade[] {
-  const avg =
-    valueBySlot.length > 0 ? valueBySlot.reduce((a, b) => a + b, 0) / valueBySlot.length : 0;
-  return valueBySlot.map((value, i) => {
-    const ratio = avg > 0 ? value / avg : 1;
-    return { slot: i + 1, value, ratio, grade: letterGrade(ratio) };
-  });
-}

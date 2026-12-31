@@ -46,6 +46,8 @@ export interface TradeTeamInput {
   assets: TradeAsset[];
   /** Ids of players on IR or taxi (they do not count toward the active roster). */
   inactivePlayerIds: string[];
+  /** Active players without a trade value (K, DEF, unranked); they take a roster spot too. */
+  otherActivePlayers: number;
   direction: TradeDirection;
 }
 

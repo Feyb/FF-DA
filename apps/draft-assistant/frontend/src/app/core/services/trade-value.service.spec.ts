@@ -150,9 +150,9 @@ describe("trade-value.service (pure helpers)", () => {
     });
     expect(map.assets.get("star")?.dynastyValue).toBeCloseTo(10000);
     expect(map.assets.get("star")?.redraftValue).toBeCloseTo(10000);
-    // KTC-only: 4500 / 9000 → 5000; redraft falls back to dynasty
+    // KTC-only: 4500 / 9000 → 5000; no redraft value = 0, so a stash does not help a contender
     expect(map.assets.get("bench")?.dynastyValue).toBeCloseTo(5000);
-    expect(map.assets.get("bench")?.redraftValue).toBeCloseTo(5000);
+    expect(map.assets.get("bench")?.redraftValue).toBe(0);
     expect(map.assets.has("nobody")).toBeFalse();
     expect(map.standings.get(1)).toBe(1);
     // Roster 1 is the strongest of 2 → its pick is Late; roster 2's is Mid (2 teams),

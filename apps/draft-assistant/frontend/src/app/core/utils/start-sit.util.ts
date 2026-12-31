@@ -9,6 +9,7 @@
  * REQ-SS-08: starters keep their slot; a new order is only proposed when a later kickoff in a
  *            wider slot opens up a better late replacement.
  */
+import { slotEligibility, solveLineup } from "./lineup-solver.util";
 
 /**
  * Sleeper injury designations that mean the player should not be started.
@@ -26,18 +27,6 @@ const UNAVAILABLE_INJURY_STATUSES = new Set([
   "COV",
 ]);
 
-/** Slot → eligible positions. Slots not listed (K, DEF, IDP_*, DL, LB, DB, …) are not optimized. */
-const SLOT_ELIGIBILITY: Readonly<Record<string, readonly string[]>> = {
-  QB: ["QB"],
-  RB: ["RB"],
-  WR: ["WR"],
-  TE: ["TE"],
-  WRRB_FLEX: ["RB", "WR"],
-  REC_FLEX: ["WR", "TE"],
-  FLEX: ["RB", "WR", "TE"],
-  SUPER_FLEX: ["QB", "RB", "WR", "TE"],
-};
-
 /** roster_positions entries that are not starter slots. */
 const NON_STARTER_SLOTS = new Set(["BN", "IR", "TAXI"]);
 
@@ -52,7 +41,7 @@ const INACTIVES_LEAD_MS = 90 * 60 * 1000;
 /** Default edge (points) a late replacement needs before a new slot order is proposed. */
 const DEFAULT_MIN_ORDER_BENEFIT = 2;
 
-/** Never matches a slot in SLOT_ELIGIBILITY, so `assignSlots` leaves it alone. */
+/** Not a known slot, so the lineup solver leaves it empty. */
 const LOCKED_SLOT = "LOCKED";
 
 export type ZeroReason = "bye" | "injury";
@@ -129,11 +118,6 @@ export function isUnavailableInjuryStatus(status: string | null | undefined): bo
   return !!status && UNAVAILABLE_INJURY_STATUSES.has(status.trim().toUpperCase());
 }
 
-/** Eligible positions for a slot, or null if the slot is not optimized (K, DEF, IDP…). */
-export function slotEligibility(slot: string): readonly string[] | null {
-  return SLOT_ELIGIBILITY[slot] ?? null;
-}
-
 /** Starter slots from league.roster_positions (bench/IR/taxi removed, order kept). */
 export function starterSlots(rosterPositions: readonly string[]): string[] {
   return rosterPositions.filter((slot) => !NON_STARTER_SLOTS.has(slot));
@@ -184,7 +168,7 @@ export function buildStartSitPlan(
     .filter((p) => !locked.has(p.playerId))
     .sort((a, b) => comparePlayers(a, b, currentStarterIds));
 
-  const picks = assignSlots(slots, pool, currentStarterIds).filter(
+  const picks = solveLineup(slots, pool).filter(
     // Filling an empty slot with someone who scores nothing is not a suggestion.
     (p): p is ScoredStartSitPlayer => !!p && (p.score > 0 || currentStarterIds.has(p.playerId)),
   );
@@ -235,88 +219,6 @@ function comparePlayers(
   const bStarter = currentStarterIds.has(b.playerId) ? 1 : 0;
   if (aStarter !== bStarter) return bStarter - aStarter;
   return a.playerId.localeCompare(b.playerId);
-}
-
-/**
- * Assign players to optimizable slots, most restrictive slot first.
- * Single-position slots are filled greedily (provably optimal); multi-position
- * (flex) slots are solved exactly with a small exhaustive search so that
- * overlapping flex types (e.g. WRRB_FLEX + REC_FLEX) cannot trap the greedy.
- * Objective: max total score, tie-break max retained current starters.
- */
-function assignSlots(
-  slots: readonly string[],
-  sortedPool: readonly ScoredStartSitPlayer[],
-  currentStarterIds: ReadonlySet<string>,
-): (ScoredStartSitPlayer | null)[] {
-  const result: (ScoredStartSitPlayer | null)[] = slots.map(() => null);
-  const used = new Set<string>();
-
-  const order = slots
-    .map((slot, index) => ({ index, eligible: slotEligibility(slot) }))
-    .filter((s): s is { index: number; eligible: readonly string[] } => s.eligible !== null)
-    .sort((a, b) => a.eligible.length - b.eligible.length || a.index - b.index);
-
-  const dedicated = order.filter((s) => s.eligible.length === 1);
-  const flex = order.filter((s) => s.eligible.length > 1);
-
-  for (const { index, eligible } of dedicated) {
-    const pick = sortedPool.find((p) => !used.has(p.playerId) && eligible.includes(p.position));
-    if (pick) {
-      used.add(pick.playerId);
-      result[index] = pick;
-    }
-  }
-
-  if (flex.length === 0) return result;
-
-  // Only the top-N remaining players per position can matter for N flex slots.
-  const perPosition = new Map<string, number>();
-  const flexPool = sortedPool.filter((p) => {
-    if (used.has(p.playerId)) return false;
-    if (!flex.some((s) => s.eligible.includes(p.position))) return false;
-    const count = perPosition.get(p.position) ?? 0;
-    if (count >= flex.length) return false;
-    perPosition.set(p.position, count + 1);
-    return true;
-  });
-
-  let best: { total: number; retained: number; picks: (ScoredStartSitPlayer | null)[] } | null =
-    null;
-  const picks: (ScoredStartSitPlayer | null)[] = flex.map(() => null);
-  const taken = new Set<string>();
-
-  const search = (depth: number, total: number, retained: number): void => {
-    if (depth === flex.length) {
-      if (
-        !best ||
-        total > best.total + EPSILON ||
-        (Math.abs(total - best.total) <= EPSILON && retained > best.retained)
-      ) {
-        best = { total, retained, picks: [...picks] };
-      }
-      return;
-    }
-    const { eligible } = flex[depth];
-    let any = false;
-    for (const p of flexPool) {
-      if (taken.has(p.playerId) || !eligible.includes(p.position)) continue;
-      any = true;
-      taken.add(p.playerId);
-      picks[depth] = p;
-      search(depth + 1, total + p.score, retained + (currentStarterIds.has(p.playerId) ? 1 : 0));
-      taken.delete(p.playerId);
-      picks[depth] = null;
-    }
-    if (!any) search(depth + 1, total, retained);
-  };
-  search(0, 0, 0);
-
-  const solution = best as { picks: (ScoredStartSitPlayer | null)[] } | null;
-  flex.forEach(({ index }, i) => {
-    result[index] = solution?.picks[i] ?? null;
-  });
-  return result;
 }
 
 /**
@@ -456,9 +358,7 @@ function bestWithout(
   const available = pool.filter(
     (p) => p.playerId !== scratched.playerId && p.score > 0 && isOpen(p),
   );
-  const filled = assignSlots(openSlots, available, new Set()).filter(
-    (p): p is ScoredStartSitPlayer => !!p,
-  );
+  const filled = solveLineup(openSlots, available).filter((p): p is ScoredStartSitPlayer => !!p);
   return { players: filled, total: filled.reduce((sum, p) => sum + p.score, 0) };
 }
 
