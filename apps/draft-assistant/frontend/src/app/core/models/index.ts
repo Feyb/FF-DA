@@ -499,8 +499,9 @@ export interface PlayerMatchup {
   grade: MatchupGrade | null;
 }
 
-/** Subset of a Sleeper weekly projection row. */
+/** Sleeper weekly projection row: raw stats (`pass_yd`, `rec`, …) and Sleeper's own points. */
 export interface SleeperWeeklyProjection {
+  [stat: string]: number | undefined;
   pts_ppr?: number;
   pts_half_ppr?: number;
   pts_std?: number;

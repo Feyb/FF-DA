@@ -196,8 +196,8 @@ healthy non-bye bench player out-projecting the starter by ≥ 2 pts (`MIN_PROJE
 the best healthy replacement for an out / bye starter. One bench player per slot.
 
 **Weekly projection**
-A player's Sleeper projected points for one week (`SleeperService.getWeeklyProjections`), read
-from `pts_ppr` / `pts_half_ppr` / `pts_std` to match the league's reception scoring. One fetch
+A player's Sleeper projected points for one week (`SleeperService.getWeeklyProjections`), calculated
+with the league's own scoring settings (`projectedPoints()`). One fetch
 feeds both the lineup suggestions and the Start/Sit plan. When unavailable the plan falls back
 to redraft consensus value (`StartSitScoreSource` = `"consensus"`).
 

@@ -23,7 +23,7 @@ export interface StartSitInput {
   /** Rostered players eligible to start (no IR / taxi). */
   players: readonly TeamViewPlayer[];
   /**
-   * Sleeper weekly projected points per playerId in the league's reception scoring
+   * Sleeper weekly projected points per playerId in the league's own scoring
    * (same numbers as the swap suggestions); null / empty → consensus fallback.
    */
   projections: ReadonlyMap<string, number> | null;

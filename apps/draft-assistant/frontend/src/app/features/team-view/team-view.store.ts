@@ -1,4 +1,5 @@
 import { effect, inject } from "@angular/core";
+import { projectedPoints, toScoringSettings } from "../../core/utils/fantasy-stats.util";
 import { matchPlayers } from "../../core/utils/player-match.util";
 import { patchState, signalStore, withHooks, withMethods, withState } from "@ngrx/signals";
 import { firstValueFrom } from "rxjs";
@@ -368,7 +369,7 @@ export const TeamViewStore = signalStore(
       };
 
       /**
-       * Sleeper weekly projected points for `players` in the league's reception scoring.
+       * Sleeper weekly projections for `players` in the league's own scoring (REQ-WP-01).
        * Null when the request fails (suggestions then only replace out / bye starters).
        */
       const fetchProjections = async (
@@ -378,11 +379,11 @@ export const TeamViewStore = signalStore(
       ): Promise<Map<string, number> | null> => {
         try {
           const raw = await firstValueFrom(sleeperService.getWeeklyProjections(season, week));
-          const ptsKey = projectionKey(appStore.selectedLeague()?.scoring_settings);
+          const scoring = toScoringSettings(appStore.selectedLeague()?.scoring_settings);
           const projections = new Map<string, number>();
           for (const p of players) {
-            const v = raw?.[p.playerId]?.[ptsKey];
-            if (typeof v === "number") projections.set(p.playerId, v);
+            const v = projectedPoints(raw?.[p.playerId], scoring, p.position);
+            if (v !== null) projections.set(p.playerId, v);
           }
           return projections;
         } catch {
@@ -615,19 +616,3 @@ export const TeamViewStore = signalStore(
     };
   }),
 );
-
-/** Label for the projection scoring used for a league ("PPR" / "Half-PPR" / "Standard"). */
-export function projectionScoringLabel(scoring: Record<string, unknown> | undefined): string {
-  const key = projectionKey(scoring);
-  return key === "pts_ppr" ? "PPR" : key === "pts_std" ? "Standard" : "Half-PPR";
-}
-
-/** Sleeper projection field matching the league's reception scoring. */
-export function projectionKey(
-  scoring: Record<string, unknown> | undefined,
-): "pts_ppr" | "pts_half_ppr" | "pts_std" {
-  const rec = Number(scoring?.["rec"] ?? 0.5);
-  if (rec >= 1) return "pts_ppr";
-  if (rec <= 0) return "pts_std";
-  return "pts_half_ppr";
-}

@@ -3,7 +3,8 @@ import { NgIcon } from "@ng-icons/core";
 import { ZardNativeSelectDirective } from "@/shared/components/native-select";
 import { TeamViewPlayer } from "../../core/models";
 import { AppStore } from "../../core/state/app.store";
-import { projectionScoringLabel, START_SIT_MAX_WEEK, TeamViewStore } from "./team-view.store";
+import { scoringLabel, toScoringSettings } from "../../core/utils/fantasy-stats.util";
+import { START_SIT_MAX_WEEK, TeamViewStore } from "./team-view.store";
 import { MIN_PROJECTION_GAIN } from "../../core/services/lineup-suggestion.service";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
@@ -94,7 +95,7 @@ export class TeamViewComponent {
   protected readonly maxWeek = START_SIT_MAX_WEEK;
   protected readonly minProjectionGain = MIN_PROJECTION_GAIN;
   protected readonly scoringLabel = computed(() =>
-    projectionScoringLabel(this.appStore.selectedLeague()?.scoring_settings),
+    scoringLabel(toScoringSettings(this.appStore.selectedLeague()?.scoring_settings)),
   );
 
   protected onRosterSelect(event: Event): void {
