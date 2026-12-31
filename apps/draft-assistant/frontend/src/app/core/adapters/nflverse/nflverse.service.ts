@@ -22,6 +22,10 @@ export interface NflversePlayerStats {
   rushing_tds: number;
   passing_yards: number;
   passing_tds: number;
+  /** Expected points added per dropback; only for passers with at least 100 dropbacks. */
+  epa_per_dropback?: number;
+  /** Expected points added by runs, per game; same passers. */
+  rush_epa_per_game?: number;
 }
 
 /** pfr_advstats record. */

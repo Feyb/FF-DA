@@ -482,6 +482,11 @@ export const DraftStore = signalStore(
         );
       });
 
+      /** Place among the available players, starting at 1. */
+      const rankingPlaceByPlayer = computed(
+        () => new Map(rankedAvailable().map((r, i) => [r.playerId, i + 1])),
+      );
+
       /**
        * Explanation signals per player — the inputs to `generateExplanation`.
        * Shared by the rule-based explanation (wcsExplanationByPlayer) and the
@@ -651,6 +656,7 @@ export const DraftStore = signalStore(
         preparedBoard,
         scoreByPlayer,
         rankedAvailable,
+        rankingPlaceByPlayer,
         /** True while the ranking order stands in for a missing ADP list (REQ-SRC-04). */
         adpFromRanking: computed(() => store.rows().length > 0 && preparedBoard().adpFromRanking),
         needMultiplierByPlayer,

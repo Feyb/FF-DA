@@ -24,6 +24,18 @@ export function snapShareByPlayer(rows, ids) {
   );
 }
 
+const MIN_DROPBACKS = 100;
+
+/** Expected points added of a passer; a handful of passes would distort the comparison. */
+function passerEpa(row) {
+  const dropbacks = (num(row.attempts) ?? 0) + (num(row.sacks_suffered) ?? 0);
+  if (dropbacks < MIN_DROPBACKS) return {};
+  return {
+    epa_per_dropback: (num(row.passing_epa) ?? 0) / dropbacks,
+    rush_epa_per_game: (num(row.rushing_epa) ?? 0) / (num(row.games) || 1),
+  };
+}
+
 export function buildPlayerStats(statRows, snapRows, ids) {
   const snapShare = snapShareByPlayer(snapRows, ids);
   const players = [];
@@ -49,6 +61,7 @@ export function buildPlayerStats(statRows, snapRows, ids) {
       rushing_tds: num(row.rushing_tds) ?? 0,
       passing_yards: num(row.passing_yards) ?? 0,
       passing_tds: num(row.passing_tds) ?? 0,
+      ...passerEpa(row),
     });
   }
   return players;

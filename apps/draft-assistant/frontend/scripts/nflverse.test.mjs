@@ -66,6 +66,10 @@ test("player stats: season totals by Sleeper ID, snap share without playoffs", a
   assert.ok(Math.abs(chase.snap_pct - 0.915) < 1e-9);
   assert.ok(Math.abs(find(players, ALLEN).snap_pct - 0.935) < 1e-9);
   assert.equal(find(players, ROBINSON).rushing_attempts, 287);
+  // 60.71 passing EPA over 460 passes and 40 sacks; 31.20 rushing EPA over 16 games.
+  assert.equal(find(players, ALLEN).epa_per_dropback.toFixed(3), "0.121");
+  assert.equal(find(players, ALLEN).rush_epa_per_game.toFixed(2), "1.95");
+  assert.equal(chase.epa_per_dropback, undefined);
 });
 
 test("weighted opportunity: half the carries plus the targets", async () => {

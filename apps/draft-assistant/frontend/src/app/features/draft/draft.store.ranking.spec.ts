@@ -160,6 +160,13 @@ describe("draft ranking over a whole draft", () => {
     });
   }
 
+  it("numbers the available players from 1, whatever their score", async () => {
+    const { real } = setup("startup");
+    await real.selectDraft("D");
+    const places = real.rankingPlaceByPlayer();
+    expect(order(real).map((id) => places.get(id))).toEqual(rows.map((_, i) => i + 1));
+  });
+
   it("age and NFL data do not change the order or the score", async () => {
     const run = async () => {
       const { real } = setup("startup");
