@@ -1,20 +1,6 @@
 /**
- * Rookie draft grading (REQ-DG-11 to REQ-DG-16).
- *
- * A rookie draft adds a few prospects to full dynasty rosters, so grading a
- * starting lineup built from the picks alone is meaningless. Instead:
- *
- *   score = 50% value-for-slot  +  50% need fit      (league z-scores)
- *
- *   value-for-slot = Σ (pick value − value expected at that pick number)
- *                    expected = the N-th best value in the rookie pool
- *   need fit       = Σ_pos w_pos × (strength_after − strength_before)
- *                    w = 1 for positions that were a need before the draft
- *                    (bottom half of the league), 0.25 otherwise
- *
- * Each team also gets its league rank per position before and after the draft.
- * Without league rosters (Direct URL drafts) need fit is 0 for every team, so
- * the grade falls back to value-for-slot alone.
+ * Why rookie drafts are not graded by lineup:
+ * docs/adr/0008-rosters-are-judged-against-the-league.md
  */
 import {
   findValueAndReach,
@@ -40,7 +26,6 @@ import {
 
 export const ROOKIE_VALUE_WEIGHT = 0.5;
 export const ROOKIE_NEED_WEIGHT = 0.5;
-/** Weight of strength gained at positions that were NOT a need. */
 export const NON_NEED_GAIN_WEIGHT = 0.25;
 
 export interface RookiePositionRank {
@@ -57,16 +42,13 @@ export interface RookieTeamGrade {
   name: string;
   isUser: boolean;
   picks: GradedPick[];
-  /** Σ (value − expected value at the pick number). */
   slotSurplus: number;
-  /** Weighted strength gained, need positions count fully. */
   needFit: number;
   valueZ: number;
   needZ: number;
   score: number;
   scoreZ: number;
   grade: LetterGrade;
-  /** Empty without league rosters. */
   positionRanks: RookiePositionRank[];
   bestValue: GradedPick | null;
   biggestReach: GradedPick | null;
@@ -76,18 +58,14 @@ export interface RookieTeamGrade {
 export interface RookieGradeInput {
   teams: GradeTeam[];
   picks: GradePick[];
-  /** Players by id; only the rookie pool has a consensusRank. */
   players: ReadonlyMap<string, GradePlayer>;
   teamsCount: number;
-  /** League rosters (may already contain this draft's picks); [] = unknown. */
   rosters: readonly TeamRoster[];
-  /** Every player that can sit on a roster, veterans included. */
   strengthPlayers: ReadonlyMap<string, StrengthPlayer>;
   rosterPositions: readonly string[];
   applyAgeDiscount: boolean;
 }
 
-/** Value expected at each pick number: the N-th best value of the pool (1-based). */
 export function expectedValueAtPick(poolValuesDesc: readonly number[], pickNo: number): number {
   if (poolValuesDesc.length === 0) return 0;
   return poolValuesDesc[Math.min(pickNo, poolValuesDesc.length) - 1];
@@ -102,7 +80,6 @@ const ordinal = (n: number): string => {
   return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 };
 
-/** One-line summary: biggest need filled, remaining weakest need, best value. */
 export function buildRookieSummary(
   ranks: readonly RookiePositionRank[],
   bestValue: GradedPick | null,
@@ -126,7 +103,6 @@ export function buildRookieSummary(
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
-/** Grade every team of a rookie draft; sorted by score (desc). */
 export function gradeRookieDraft(input: RookieGradeInput): RookieTeamGrade[] {
   const { teams, players, teamsCount } = input;
   if (teams.length === 0) return [];
@@ -138,7 +114,6 @@ export function gradeRookieDraft(input: RookieGradeInput): RookieTeamGrade[] {
     .filter((v): v is number => v !== null)
     .sort((a, b) => b - a);
 
-  // ── Value for slot ──────────────────────────────────────────────────────────
   const picksByTeam = new Map<string, GradedPick[]>(teams.map((t) => [t.key, []]));
   const surplusByTeam = new Map<string, number>(teams.map((t) => [t.key, 0]));
   const keeperIds = new Set(input.picks.filter((p) => p.isKeeper).map((p) => p.playerId));
@@ -167,7 +142,6 @@ export function gradeRookieDraft(input: RookieGradeInput): RookieTeamGrade[] {
     }
   }
 
-  // ── Need fit ────────────────────────────────────────────────────────────────
   const draftedIds = new Set(input.picks.map((p) => p.playerId));
   const beforeRosters = withoutPlayers(input.rosters, draftedIds);
   const pickLikes = input.picks

@@ -1,12 +1,3 @@
-// ── Tier color tokens ──────────────────────────────────────────────────────────
-// Shared by draft, players, team-view, tier-legend components.
-// Import in styles.scss to make these global utility classes.
-//
-// Tier N classes apply background + border coloring.
-// Dark-mode overrides are handled via `html.dark` context.
-// ──────────────────────────────────────────────────────────────────────────────
-
-// SCSS data: (tier, light-bg, light-border, dark-bg, dark-border)
 $_tiers: (
   (1, rgb(242 217 217), #f87171, rgb(60 20 20), #ef4444),
   (2, rgb(242 230 217), #fb923c, rgb(60 35 15), #f97316),
@@ -20,15 +11,13 @@ $_tiers: (
   (10, rgb(217 217 242), #a78bfa, rgb(30 15 80), #8b5cf6)
 );
 
-// ── Light-mode tier classes ────────────────────────────────────────────────────
 @each $tier, $bg, $border, $bg-dark, $border-dark in $_tiers {
   .tier-#{$tier} {
     border-width: 2px;
     border-style: solid;
     border-color: $border;
     background: $bg;
-    // CSS custom property tokens — consumed by PlayerCardComponent to
-    // override its component-scoped default border/background.
+    // Read by PlayerCardComponent to override its scoped default border and background.
     --tier-card-border: #{$border};
     --tier-card-bg: #{$bg};
   }
@@ -41,7 +30,6 @@ $_tiers: (
   --tier-card-bg: var(--surface-muted);
 }
 
-// ── Players-table row variants (prefixed with row-) ────────────────────────────
 @each $tier, $bg, $border, $bg-dark, $border-dark in $_tiers {
   .row-tier-#{$tier} {
     border-width: 2px;
@@ -56,10 +44,7 @@ $_tiers: (
   border: 2px solid var(--border-default);
 }
 
-// ── Dark-mode overrides ────────────────────────────────────────────────────────
-// Tier numeric backgrounds/borders use bespoke per-tier dark values; the
-// "unranked" neutral picks up its colors from the theme variables above and
-// needs no override.
+// The unranked tier needs no override: it uses theme variables.
 html.dark {
   @each $tier, $bg, $border, $bg-dark, $border-dark in $_tiers {
     .tier-#{$tier} {

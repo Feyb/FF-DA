@@ -57,20 +57,14 @@ interface MatchupView {
   phase: MatchupPhase;
   mine: MatchupTeam;
   theirs: MatchupTeam;
-  /** P(my team wins), 0–1. */
   winProbability: number;
   rows: MatchupSlotRow[];
   edges: EdgeGroupSummary[];
-  /** False when the projection request failed (projections shown as 0). */
   hasProjections: boolean;
 }
 
 type EmptyReason = "offseason" | "no-opponent" | "error" | null;
 
-/**
- * REQ-MU-01..08: Weekly Matchup Preview (Team view section, lazy via @defer).
- * Loads its own week data (Sleeper matchups + projections); all maths in matchup.util.
- */
 @Component({
   selector: "app-team-view-matchup",
   templateUrl: "./team-view-matchup.component.html",
@@ -84,9 +78,7 @@ export class TeamViewMatchupComponent {
   private readonly appStore = inject(AppStore);
 
   readonly rosterId = input<number | null>(null);
-  /** League standings — source of team names and avatars. */
   readonly standings = input<LeagueStandingEntry[]>([]);
-  /** Existing Start/Sit optimizer output (REQ-MU-07 hint). */
   readonly startSitPlan = input<StartSitPlan | null>(null);
   readonly startSitSource = input<StartSitScoreSource | null>(null);
   readonly startSitWeek = input<number | null>(null);
@@ -109,7 +101,6 @@ export class TeamViewMatchupComponent {
     return s ? clampWeek(s.display_week ?? s.week) : null;
   });
 
-  /** Optimal lineup projects higher than the current starters for this week. */
   protected readonly optimizerGain = computed(() => {
     const plan = this.startSitPlan();
     const v = this.view();
@@ -177,7 +168,6 @@ export class TeamViewMatchupComponent {
     return player.zeroReason === "bye" ? "BYE" : (player.injuryStatus ?? "OUT").toUpperCase();
   }
 
-  /** Main number per player: actual once the week started, else the projection. */
   protected mainPoints(player: MatchupPlayerLine, phase: MatchupPhase): string {
     return this.fmt(phase === "pre" ? player.projected : player.actual);
   }

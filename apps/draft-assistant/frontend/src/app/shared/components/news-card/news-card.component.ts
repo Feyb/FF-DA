@@ -12,7 +12,6 @@ interface Chip {
   followed: boolean;
 }
 
-/** One ESPN article: thumbnail, headline, blurb, time and tagged player/team chips. */
 @Component({
   selector: "app-news-card",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,7 +106,6 @@ export class NewsCardComponent {
   readonly isNew = input<boolean>(false);
   readonly followedPlayers = input<ReadonlySet<string>>(new Set());
   readonly followedTeams = input<ReadonlySet<string>>(new Set());
-  /** Max chips shown (followed first). */
   readonly maxChips = input<number>(5);
 
   readonly playerClick = output<string>();

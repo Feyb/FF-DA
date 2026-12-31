@@ -5,8 +5,6 @@ import { FlockPlayer } from "../../models";
 import { liveFirst } from "../../utils/live-data.util";
 import { nflSeason, rookieClass } from "../../utils/season.util";
 
-// Rankings come live from the public Flock API (CORS-open). The nightly assets
-// (scripts/fetch-flock-players.mjs) are the fallback when the API is unreachable.
 const FLOCK_API_URL = "https://api.flockfantasy.com/rankings";
 
 const FLOCK_ASSET_1QB_URL = "assets/flock/players-1qb.json";

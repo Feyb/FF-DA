@@ -15,7 +15,6 @@ export interface PlayerNewsSheetData {
   playerId: string;
 }
 
-/** One player's ESPN news plus the follow switch. Opened from player cards and news chips. */
 @Component({
   selector: "app-player-news-sheet",
   changeDetection: ChangeDetectionStrategy.OnPush,

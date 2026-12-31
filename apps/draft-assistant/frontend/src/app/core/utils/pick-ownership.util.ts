@@ -1,27 +1,17 @@
 import type { DraftPick, League, SleeperTradedPick } from "../models";
 import type { OwnedPick } from "../models/trade.models";
 
-/**
- * Seasons whose picks are tradeable: three seasons starting with the current
- * league season while its draft hasn't happened (pre_draft/drafting), otherwise
- * starting next season.
- */
 export function pickSeasons(league: Pick<League, "season" | "status">): string[] {
   const base = Number(league.season);
   const start = league.status === "pre_draft" || league.status === "drafting" ? base : base + 1;
   return [start, start + 1, start + 2].map(String);
 }
 
-/** Rookie-draft rounds from `league.settings.draft_rounds` (default 4). */
 export function draftRounds(league: Pick<League, "settings">): number {
   const n = Number(league.settings?.["draft_rounds"]);
   return Number.isFinite(n) && n > 0 ? n : 4;
 }
 
-/**
- * Who owns every pick: each roster starts with its own picks, then Sleeper's
- * league traded_picks move ownership (`roster_id` = original, `owner_id` = holder).
- */
 export function buildOwnedPicks(
   rosterIds: readonly number[],
   tradedPicks: readonly SleeperTradedPick[],
@@ -45,10 +35,8 @@ export function buildOwnedPicks(
 }
 
 /**
- * Future picks held by one roster, as Sleeper-style `DraftPick`s
- * (`roster_id` = current holder, `original_roster_id` = original owner).
- * Sleeper's `/league/{id}/rosters` does not return picks, so ownership is
- * rebuilt from the league's traded_picks.
+ * Sleeper's `/league/{id}/rosters` returns no picks, so ownership is rebuilt from the league's
+ * traded picks.
  */
 export function futurePicksForRoster(
   league: Pick<League, "season" | "status" | "settings">,

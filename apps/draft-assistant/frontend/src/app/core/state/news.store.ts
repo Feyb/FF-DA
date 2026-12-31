@@ -54,11 +54,9 @@ interface NewsState {
   error: string | null;
   lastRefreshAt: number | null;
   lastPlayerRefreshAt: number | null;
-  /** Articles newer than this count as unread. */
   lastSeenAt: number | null;
   gameDay: boolean;
   gameDayCheckedAt: number | null;
-  /** Ticks every minute so relative times / badge windows stay fresh. */
   now: number;
 }
 
@@ -67,10 +65,6 @@ function readCache(raw: StoredNewsCache | null): StoredNewsCache | null {
   return raw;
 }
 
-/**
- * ESPN news + Sleeper trending for the followed players and teams.
- * Polls every 5 min on game days (tab visible only), otherwise once a day.
- */
 export const NewsStore = signalStore(
   { providedIn: "root" },
   withState<NewsState>({
@@ -203,7 +197,6 @@ export const NewsStore = signalStore(
         }
       };
 
-      /** Refresh now; concurrent calls share the run (a player refresh is queued). */
       const refresh = async (opts: { players?: boolean } = {}): Promise<void> => {
         if (refreshing) {
           if (opts.players) pendingPlayers = true;
@@ -238,7 +231,6 @@ export const NewsStore = signalStore(
           });
         },
 
-        /** Polling tick: re-check game day, then refresh if due. Skipped while hidden. */
         async tick(hidden: boolean): Promise<void> {
           patchState(store, { now: Date.now() });
           if (hidden) return;
@@ -248,7 +240,6 @@ export const NewsStore = signalStore(
           }
         },
 
-        /** Fetch one player's ESPN feed (player news sheet). */
         async loadPlayer(playerId: string): Promise<void> {
           const players = await catalog();
           const espnId = espnIdFor(players, playerId);
@@ -287,7 +278,7 @@ export const NewsStore = signalStore(
         store.restore();
         const isHidden = (): boolean => document.visibilityState === "hidden";
 
-        // Wait until the followed set is known (rosters loaded) before the first fetch.
+        // The followed set is only known once the rosters are loaded.
         let baseline: string | null = null;
         let debounce: ReturnType<typeof setTimeout> | null = null;
         const tick = (): void => {
@@ -306,7 +297,6 @@ export const NewsStore = signalStore(
               return;
             }
             if (key === baseline) return;
-            // Followed set changed (star, switch, other user) → fetch new feeds soon.
             baseline = key;
             if (debounce) clearTimeout(debounce);
             debounce = setTimeout(() => void store.refresh({ players: true }), 1500);

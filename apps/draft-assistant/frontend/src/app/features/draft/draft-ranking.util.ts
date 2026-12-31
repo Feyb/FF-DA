@@ -5,7 +5,7 @@ export type DraftValueSource = "ktcValue" | "averageRank";
 
 export function resolveDraftTier(row: DraftPlayerRow, tierSrc: TierSource): number {
   const ktcTier = row.positionalTier ?? row.overallTier ?? null;
-  // Fall back to rookie Flock tier for prospects not present in veteran Flock rankings.
+  // Prospects are missing from Flock's veteran rankings, so their rookie tier stands in.
   const flockTier =
     row.flockAveragePositionalTier ?? row.flockAverageTier ?? row.flockRookieTier ?? null;
 

@@ -55,11 +55,6 @@ function readStored(raw: StoredPlayerAlerts | null): StoredPlayerAlerts | null {
   return raw;
 }
 
-/**
- * Player Alerts feed for the selected league. Root-provided so the nav badge
- * and the Home card share it; a check runs whenever the selected league or user
- * changes (app load included), at most once per ALERT_CHECK_INTERVAL_MS per league.
- */
 export const PlayerAlertsStore = signalStore(
   { providedIn: "root" },
   withState<PlayerAlertsState>({

@@ -78,7 +78,6 @@ describe("efficiency-score.util", () => {
     });
 
     it("computes z-scores within position groups (positional-relative, not cross-position)", () => {
-      // A WR pool and an RB pool scored together — each position z-normed separately.
       const inputs = [
         wrBase("wr1", { wopr: 0.6 }),
         wrBase("wr2", { wopr: 0.2 }),
@@ -86,7 +85,6 @@ describe("efficiency-score.util", () => {
         rbBase("rb2", { weightedOpportunity: 100 }),
       ];
       const result = computeEffScores(inputs);
-      // Within each group, the top player should be > 0 and bottom < 0.
       expect(result.get("wr1")!).toBeGreaterThan(0);
       expect(result.get("wr2")!).toBeLessThan(0);
       expect(result.get("rb1")!).toBeGreaterThan(0);

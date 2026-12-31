@@ -1,16 +1,10 @@
 import { DraftPlayerRow } from "../../core/models";
 import { effGradeFromScore } from "../draft/draft-display.util";
 
-/** Maximum number of players in a Compare selection (REQ-PC-03). */
 export const COMPARE_MAX_PLAYERS = 4;
-/** Minimum number of players needed to open the Compare view (REQ-PC-04). */
 export const COMPARE_MIN_PLAYERS = 2;
 
-/**
- * Frozen copy of one player's data taken when it is added to the Compare
- * selection. Every field except identity is optional because the Players page
- * only loads a subset of ranking sources while the Draft page loads all of them.
- */
+/** Optional, because the Players page loads fewer ranking sources than the Draft page. */
 export interface ComparePlayerSnapshot {
   playerId: string;
   fullName: string;
@@ -39,7 +33,6 @@ export interface ComparePlayerSnapshot {
   combinedPositionalTier?: number | null;
   baseValue?: number | null;
   weightedCompositeScore?: number | null;
-  /** EffScore z-composite (Draft page only). */
   effScore?: number | null;
   rookieScore?: number | null;
   schemeFit?: number | null;
@@ -48,7 +41,6 @@ export interface ComparePlayerSnapshot {
   breakoutAge?: number | null;
 }
 
-/** Anything row-shaped that can be turned into a snapshot (PlayerRow, DraftPlayerRow…). */
 export type CompareSourceRow = Pick<DraftPlayerRow, "playerId" | "fullName" | "position"> &
   Partial<DraftPlayerRow>;
 
@@ -84,7 +76,7 @@ const SNAPSHOT_KEYS: readonly (keyof ComparePlayerSnapshot)[] = [
   "breakoutAge",
 ];
 
-/** Copies only the compare-relevant fields of a row (keeps persisted payload small). */
+/** Only the compared fields, which keeps the persisted payload small. */
 export function toCompareSnapshot(
   row: CompareSourceRow,
   extras: { effScore?: number | null } = {},
@@ -105,9 +97,8 @@ export function toCompareSnapshot(
 }
 
 /**
- * Merges fresher data into an existing snapshot. Non-null incoming values win;
- * null/undefined incoming values keep the existing value so that refreshing from
- * the Players page (fewer sources) doesn't erase Draft-page data.
+ * Missing values keep the old ones, so that a refresh from the Players page (fewer sources) does
+ * not erase Draft page data.
  */
 export function mergeSnapshot(
   existing: ComparePlayerSnapshot,
@@ -122,14 +113,9 @@ export function mergeSnapshot(
 
 export interface SelectionToggleResult {
   next: ComparePlayerSnapshot[];
-  /** Player removed because the selection was full (oldest first), if any. */
   dropped: ComparePlayerSnapshot | null;
 }
 
-/**
- * Toggles a player in the selection. Removing keeps order; adding appends and,
- * when the selection exceeds `max`, drops the oldest entry.
- */
 export function toggleSelection(
   current: readonly ComparePlayerSnapshot[],
   player: ComparePlayerSnapshot,
@@ -144,7 +130,6 @@ export function toggleSelection(
   return { next: appended.slice(overflow), dropped: appended[overflow - 1] ?? null };
 }
 
-/** Validates a persisted selection; drops malformed entries and caps at `max`. */
 export function sanitizeSelection(
   raw: unknown,
   max = COMPARE_MAX_PLAYERS,
@@ -163,15 +148,11 @@ export function sanitizeSelection(
   return out.slice(-max);
 }
 
-// ── Row building ───────────────────────────────────────────────────────────────
-
-/** Which direction is "best" for a numeric row; null = no highlight. */
 export type CompareBetter = "higher" | "lower" | null;
 
 export type CompareRowGroup = "Profile" | "Values & ranks" | "Tiers" | "ADP" | "Scores" | "Trends";
 
 export interface CompareContext {
-  /** Sleeper 24h trending adds keyed by player id (top-100 only). */
   trendingAdds?: ReadonlyMap<string, number>;
 }
 
@@ -180,7 +161,6 @@ interface CompareRowDef {
   label: string;
   group: CompareRowGroup;
   better: CompareBetter;
-  /** Rows marked alwaysShow are rendered even when every value is missing. */
   alwaysShow?: boolean;
   value: (p: ComparePlayerSnapshot, ctx: CompareContext) => number | string | null | undefined;
   format?: (v: number | string, p: ComparePlayerSnapshot) => string;
@@ -207,7 +187,6 @@ const fmtPosRank = (v: number | string, p: ComparePlayerSnapshot): string =>
 const fmtSigned = (v: number | string): string =>
   typeof v === "number" && v > 0 ? `+${fmtNum(v)}` : fmtNum(v);
 
-/** Rounds to at most one decimal and adds thousands separators. */
 export function fmtNum(v: number | string): string {
   if (typeof v !== "number") return v;
   const rounded = Math.round(v * 10) / 10;
@@ -215,7 +194,6 @@ export function fmtNum(v: number | string): string {
 }
 
 const ROW_DEFS: readonly CompareRowDef[] = [
-  // Profile
   {
     key: "position",
     label: "Position",
@@ -256,7 +234,6 @@ const ROW_DEFS: readonly CompareRowDef[] = [
     alwaysShow: true,
     value: (p) => p.injuryStatus || "Healthy",
   },
-  // Values & ranks
   {
     key: "ktcValue",
     label: "KTC value",
@@ -326,7 +303,6 @@ const ROW_DEFS: readonly CompareRowDef[] = [
     better: "higher",
     value: (p) => p.baseValue,
   },
-  // Tiers
   {
     key: "combinedTier",
     label: "Combined tier",
@@ -375,7 +351,6 @@ const ROW_DEFS: readonly CompareRowDef[] = [
     value: (p) => p.flockAveragePositionalTier,
     format: fmtTier,
   },
-  // ADP
   {
     key: "fpAdp",
     label: "FantasyPros ADP",
@@ -385,7 +360,6 @@ const ROW_DEFS: readonly CompareRowDef[] = [
     format: fmtRank,
   },
   { key: "ffcAdp", label: "FFC ADP", group: "ADP", better: "lower", value: (p) => p.adpMean },
-  // Scores
   {
     key: "wcs",
     label: "WCS",
@@ -431,7 +405,6 @@ const ROW_DEFS: readonly CompareRowDef[] = [
     better: "lower",
     value: (p) => p.breakoutAge,
   },
-  // Trends
   {
     key: "trendingAdds",
     label: "Sleeper adds (24h)",
@@ -449,10 +422,6 @@ const ROW_DEFS: readonly CompareRowDef[] = [
   },
 ];
 
-/**
- * Indices of the best value(s) in a row. Returns an empty set when there is no
- * direction, fewer than two comparable values, or every value is equal.
- */
 export function bestIndices(
   values: readonly (number | null)[],
   better: CompareBetter,
@@ -469,7 +438,6 @@ export function bestIndices(
   return result;
 }
 
-/** Builds the Compare table rows for the given players (one cell per player, same order). */
 export function buildCompareRows(
   players: readonly ComparePlayerSnapshot[],
   ctx: CompareContext = {},

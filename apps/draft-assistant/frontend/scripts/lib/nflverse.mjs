@@ -1,9 +1,6 @@
 /**
- * Shared parts of the nflverse sync scripts.
- *
- * Every player asset is keyed by the Sleeper player ID (`player_id`), because the app only knows
- * Sleeper IDs. The nflverse files use GSIS or Pro Football Reference IDs; rosters.json (written by
- * fetch-nflverse-rosters.mjs, which runs first) translates them.
+ * Why Sleeper IDs: docs/adr/0007-sleeper-id-is-the-player-key.md. fetch-nflverse-rosters.mjs must
+ * run first, because its rosters.json translates the other IDs.
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -14,7 +11,7 @@ export const RELEASES = "https://github.com/nflverse/nflverse-data/releases/down
 
 const ASSET_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../src/assets/nflverse");
 
-/** Fetch and parse one file. Any failure throws, so the caller keeps its last good data. */
+/** Any failure throws, so the caller keeps its last good data. */
 export async function fetchRows(path) {
   const url = `${RELEASES}/${path}`;
   console.log(`Fetching ${url}…`);
@@ -23,14 +20,13 @@ export async function fetchRows(path) {
   return parseCsv(await res.text());
 }
 
-/** Number, or undefined when the source has no value (the asset then leaves the field out). */
+/** Undefined, so that the asset leaves the field out. */
 export function num(value) {
   if (value === undefined || value === "") return undefined;
   const n = Number(value);
   return Number.isFinite(n) ? n : undefined;
 }
 
-/** Lookups from the source IDs to Sleeper IDs. The first player listed for an ID wins. */
 export function sleeperIdLookup(rosterPlayers) {
   const byGsis = new Map();
   const byPfr = new Map();
@@ -49,7 +45,7 @@ export async function loadSleeperIds(dir = ASSET_DIR) {
   return ids;
 }
 
-/** Write an asset. An empty result throws and leaves the previous file untouched. */
+/** An empty result throws, so the previous file stays untouched. */
 export async function writeAsset(file, players, dir = ASSET_DIR) {
   if (!players.length) throw new Error(`No players for ${file}; keeping the last good data`);
   await mkdir(dir, { recursive: true });
@@ -58,7 +54,7 @@ export async function writeAsset(file, players, dir = ASSET_DIR) {
   console.log(`Wrote ${players.length} players → ${file}`);
 }
 
-/** Run `main` only when the script is started directly, not when a test imports it. */
+/** Tests import the scripts, so `main` must not run on import. */
 export function runWhenStarted(moduleUrl, main) {
   if (!process.argv[1] || moduleUrl !== pathToFileURL(process.argv[1]).href) return;
   main().catch((err) => {

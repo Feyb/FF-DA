@@ -55,7 +55,6 @@ export const HomeStore = signalStore(
               tapResponse({
                 next: (leagues) => {
                   patchState(store, { leagues, loading: false });
-                  // Auto-select the previously stored league using fresh data
                   const storedLeagueId = appStore.selectedLeague()?.league_id;
                   if (storedLeagueId) {
                     const match = leagues.find((l) => l.league_id === storedLeagueId);

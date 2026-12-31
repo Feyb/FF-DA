@@ -7,8 +7,8 @@ export type SortBy =
   | "ktcValue"
   | "team"
   | "weightedComposite"
-  // Fantasy stat sorts: applied by the Players component on top of the default
-  // order, because the season stats load separately from the player rows.
+  // Applied by the Players component, because the season stats load separately from the player
+  // rows.
   | "ppg"
   | "seasonPoints";
 export type SortDirection = "asc" | "desc";
@@ -30,7 +30,6 @@ export interface PlayerRow {
   flockAveragePositionalTier: number | null;
   sleeperRank: number;
   baseValue?: number | null;
-  // Optional extras carried through from DraftPlayerRow for the dense list.
   ktcPositionalRank?: number | null;
   flockAveragePositionalRank?: number | null;
   injuryStatus?: string | null;

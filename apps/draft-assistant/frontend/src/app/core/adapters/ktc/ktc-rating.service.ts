@@ -34,7 +34,6 @@ export class KtcRatingService {
   private readonly cache = new Map<string, Observable<KtcPlayer[]>>();
   private metadataCache: Observable<{ generatedAt: string } | null> | null = null;
 
-  /** Fetch KTC dynasty rankings page and extract the embedded playersArray. */
   fetchPlayers(superflex = false): Observable<KtcPlayer[]> {
     const format = superflex ? 2 : 1;
     const cacheKey = String(format);

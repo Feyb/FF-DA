@@ -1,30 +1,14 @@
-/**
- * Scheme Fit — measures how well a player's archetype matches their
- * team's offensive-coordinator tendencies.
- *
- * Returns a score in [−1, +1]. Applied in ContextMod as:
- *   schemeFitMult = 1 + 0.10 × schemeFit
- *
- * Player archetype is inferred from NGS/PFR stats (when available) or
- * falls back to positional heuristics. OC tendencies are hand-curated in
- * oc-tendencies.ts and updated each offseason.
- */
-
 import { OC_TENDENCIES, OcTendency, ProeBucket } from "../config/oc-tendencies";
 
 export interface SchemeFitInputs {
   playerId: string;
   position: string;
   team: string | null;
-  /** Average Depth of Target (yards) from NGS — indicates route style. */
   aDot: number | null;
-  /** Snap share 0–1 from nflverse rosters. */
   snapShare: number | null;
-  /** Depth chart order (1 = starter). */
   depthChartOrder: number | null;
 }
 
-// PROE bucket → pass-volume score (0–1).
 const PROE_VOLUME: Record<ProeBucket, number> = {
   elite: 1.0,
   high: 0.75,
@@ -41,7 +25,6 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
 
-// Compute a per-position scheme-fit score in [0, 1].
 function positionalFit(pos: string, tendency: OcTendency, inputs: SchemeFitInputs): number {
   const passVol = PROE_VOLUME[tendency.proe];
   const p11 = scoreBucket(tendency.personnel11);
@@ -83,12 +66,6 @@ function positionalFit(pos: string, tendency: OcTendency, inputs: SchemeFitInput
   }
 }
 
-/**
- * Compute scheme fit for a single player.
- *
- * @returns Value in [−1, +1] where +1 = ideal fit, −1 = adverse fit, 0 = neutral.
- *          Returns 0 when the team is unknown or not in the OC tendency table.
- */
 export function computeSchemeFit(inputs: SchemeFitInputs): number {
   if (!inputs.team) return 0;
   const tendency = OC_TENDENCIES[inputs.team.toUpperCase()];
@@ -96,14 +73,10 @@ export function computeSchemeFit(inputs: SchemeFitInputs): number {
 
   const rawFit = positionalFit(inputs.position, tendency, inputs);
 
-  // Map [0, 1] → [−1, +1] (0.5 → 0 = neutral).
   const centered = (rawFit - 0.5) * 2;
   return clamp(centered, -1, 1);
 }
 
-/**
- * Batch-compute scheme fit, returning Map<playerId, schemeFit>.
- */
 export function buildSchemeFitMap(inputs: SchemeFitInputs[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const inp of inputs) {
@@ -112,7 +85,6 @@ export function buildSchemeFitMap(inputs: SchemeFitInputs[]): Map<string, number
   return out;
 }
 
-/** Convert schemeFit [−1, +1] to a ContextMod multiplier. */
 export function schemeFitMult(schemeFit: number): number {
   return 1 + 0.1 * schemeFit;
 }

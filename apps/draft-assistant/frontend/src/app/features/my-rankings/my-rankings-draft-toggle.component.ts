@@ -5,10 +5,7 @@ import { DraftStore } from "../draft/draft.store";
 import { MyRankingsRepository } from "./my-rankings.repository";
 import { boardLabel } from "./my-rankings.util";
 
-/**
- * Draft page "Use my rankings" toggle + My Rank weight slider (REQ-MR-11/12).
- * Lives in the my-rankings feature so the Draft page hook stays one element.
- */
+/** Lives in the my-rankings feature, so that the Draft page only needs one element. */
 @Component({
   selector: "app-my-rankings-draft-toggle",
   changeDetection: ChangeDetectionStrategy.OnPush,

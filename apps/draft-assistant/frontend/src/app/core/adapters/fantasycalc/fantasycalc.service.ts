@@ -4,8 +4,6 @@ import { Observable, map, shareReplay } from "rxjs";
 import { FantasyCalcPlayer } from "../../models";
 import { liveFirst } from "../../utils/live-data.util";
 
-// Values come live from the FantasyCalc API (CORS-open). The nightly asset
-// (scripts/fetch-fantasycalc.mjs) is the fallback when the API is unreachable.
 const FC_API_URL = "https://api.fantasycalc.com/values/current";
 const FC_ASSET_1QB_DYNASTY = "assets/fantasycalc/values-1qb-dynasty.json";
 const FC_ASSET_SF_DYNASTY = "assets/fantasycalc/values-superflex-dynasty.json";
@@ -19,7 +17,6 @@ const FC_API_PARAMS: Record<FantasyCalcFormat, Record<string, string>> = {
   "superflex-redraft": { isDynasty: "false", numQbs: "2", numTeams: "12", ppr: "0.5" },
 };
 
-/** Raw FantasyCalc API entry (only the fields we use). */
 export interface FantasyCalcApiEntry {
   player?: { name?: string; sleeperId?: string | null; position?: string | null };
   value?: number;
@@ -33,7 +30,7 @@ export interface FantasyCalcApiEntry {
 
 const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
 
-/** Same mapping as scripts/fetch-fantasycalc.mjs → mapPlayers(). */
+/** Keep in sync with `mapPlayers()` in scripts/fetch-fantasycalc.mjs. */
 export function mapFantasyCalcEntries(entries: unknown): FantasyCalcPlayer[] {
   if (!Array.isArray(entries)) return [];
   return (entries as FantasyCalcApiEntry[])

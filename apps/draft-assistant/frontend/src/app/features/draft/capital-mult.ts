@@ -1,19 +1,12 @@
 /**
- * NFL draft round → fantasy hit-rate multiplier for rookies (yearsExp ≤ 2).
- *
- * Anchors:
- *   WR: FantasyPros R1 25% top-24 hit rate vs. 7% R3 (2019-2025)
- *   RB: Razzball/Peter Howard R1 67% vs. R3 18%
- *   TE: FantasyLife — 100% of rookie top-12 TEs came from R1-R2 since 2015
- *   QB: Multiplier is strongest because non-Day-1 QBs rarely start early
- *
- * Applied only when yearsExp ≤ 2; returns 1.0 for veterans.
- * Multiplier range clamped to [0.70, 1.30].
+ * Hit rates behind the numbers: WR top 24, round 1 25 % vs. round 3 7 % (FantasyPros, 2019 to
+ * 2025); RB round 1 67 % vs. round 3 18 % (Razzball, Peter Howard); every rookie top-12 TE since
+ * 2015 came from rounds 1 and 2 (FantasyLife); QBs drafted after day 1 rarely start early.
  */
 
 export type NflPosition = "QB" | "RB" | "WR" | "TE";
 
-/** Draft round; 8 = UDFA / undrafted free agent. */
+/** 8 = undrafted free agent. */
 export type NflDraftRound = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export const NFL_CAPITAL_MULT: Record<NflPosition, Record<NflDraftRound, number>> = {
@@ -23,11 +16,6 @@ export const NFL_CAPITAL_MULT: Record<NflPosition, Record<NflDraftRound, number>
   QB: { 1: 1.3, 2: 1.0, 3: 0.8, 4: 0.72, 5: 0.7, 6: 0.7, 7: 0.7, 8: 0.7 },
 };
 
-/**
- * Returns the capital multiplier for a player.
- *   - Veterans (yearsExp > 2) → 1.0 (capital no longer predictive)
- *   - Unknown position or round → 1.0
- */
 export function getCapitalMult(
   position: string,
   nflRound: number | null,

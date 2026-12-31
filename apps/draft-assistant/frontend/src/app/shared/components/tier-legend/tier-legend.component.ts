@@ -11,10 +11,8 @@ import { getTierColorClass } from "../../pipes/tier-color.pipe";
   imports: [CommonModule],
 })
 export class TierLegendComponent {
-  /** Array of tier values to display. Defaults to 1-10 for draft tiers. */
   readonly tiers = input<number[]>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
-  /** Function to compute CSS class for a tier value. Defaults to draft tier coloring. */
   readonly tierColorClass = input<(tier: number | null) => string>(getTierColorClass);
 
   protected getItemClass(tier: number): string {

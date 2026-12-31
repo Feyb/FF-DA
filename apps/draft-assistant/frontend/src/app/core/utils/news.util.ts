@@ -9,33 +9,19 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** Tunables for the News feed (REQ-NEWS). */
 export const NEWS_CONFIG = {
-  /** Articles older than this are dropped. */
   maxAgeMs: 7 * DAY,
-  /** Max articles kept in the cache. */
   cacheCap: 300,
-  /** General + team feeds refresh interval on game days. */
   gameDayIntervalMs: 5 * MINUTE,
-  /** Per-player feeds refresh interval on game days. */
   gameDayPlayerIntervalMs: 30 * MINUTE,
-  /** Refresh interval on non-game days. */
   offDayIntervalMs: DAY,
-  /** How often the scoreboard is re-checked for game-day state. */
   gameDayCheckIntervalMs: 30 * MINUTE,
-  /** Polling tick (checks whether something is due). */
   tickMs: MINUTE,
-  /** Window for the player-card news badge. */
   badgeWindowMs: 48 * HOUR,
-  /** Parallel ESPN requests. */
   concurrency: 4,
-  /** Size of the general ESPN feed. */
   generalLimit: 50,
 } as const;
 
-// ── Mapping ───────────────────────────────────────────────────────────────────
-
-/** ESPN athlete id → Sleeper player id, from the Sleeper catalog's `espn_id`. */
 export function buildEspnToSleeperMap(
   players: Record<string, { espn_id?: string | number | null } | null | undefined>,
 ): Map<string, string> {
@@ -48,7 +34,6 @@ export function buildEspnToSleeperMap(
   return map;
 }
 
-/** Sleeper id → ESPN athlete id (reverse of {@link buildEspnToSleeperMap}). */
 export function espnIdFor(
   players: Record<string, { espn_id?: string | number | null } | null | undefined>,
   sleeperId: string,
@@ -57,13 +42,11 @@ export function espnIdFor(
   return espnId === null || espnId === undefined || espnId === "" ? null : String(espnId);
 }
 
-/** Extra tags for an article fetched through a player- or team-specific feed. */
 export interface NewsTagHint {
   playerId?: string;
   team?: string;
 }
 
-/** Normalize one ESPN article. Returns null when it has no id, headline or date. */
 export function normalizeEspnArticle(
   article: EspnNewsArticle,
   espnToSleeper: ReadonlyMap<string, string>,
@@ -103,10 +86,6 @@ export function normalizeEspnArticle(
   };
 }
 
-/**
- * Merge new articles into the cache: dedupe by id (tags are unioned), drop
- * anything older than the max age, newest first, capped.
- */
 export function mergeNewsItems(
   existing: readonly NewsItem[],
   incoming: readonly NewsItem[],
@@ -133,9 +112,6 @@ export function mergeNewsItems(
     .slice(0, NEWS_CONFIG.cacheCap);
 }
 
-// ── Game day / scheduling ─────────────────────────────────────────────────────
-
-/** Calendar date (YYYY-MM-DD) of an instant in US Eastern time. */
 export function easternDateKey(ms: number): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/New_York",
@@ -145,7 +121,6 @@ export function easternDateKey(ms: number): string {
   }).format(new Date(ms));
 }
 
-/** True when a game is scheduled today (US Eastern) or any game is live. */
 export function isGameDay(scoreboard: EspnScoreboardResponse | null, now: number): boolean {
   const today = easternDateKey(now);
   return (scoreboard?.events ?? []).some((e) => {
@@ -159,14 +134,12 @@ export function isGameDayCheckDue(checkedAt: number | null, now: number): boolea
   return checkedAt === null || now - checkedAt >= NEWS_CONFIG.gameDayCheckIntervalMs;
 }
 
-/** General + team feeds. */
 export function isRefreshDue(lastRefreshAt: number | null, gameDay: boolean, now: number): boolean {
   if (lastRefreshAt === null) return true;
   const interval = gameDay ? NEWS_CONFIG.gameDayIntervalMs : NEWS_CONFIG.offDayIntervalMs;
   return now - lastRefreshAt >= interval;
 }
 
-/** Per-player feeds: throttled to 30 min on game days, otherwise with every refresh. */
 export function isPlayerRefreshDue(
   lastPlayerRefreshAt: number | null,
   gameDay: boolean,
@@ -176,15 +149,11 @@ export function isPlayerRefreshDue(
   return now - lastPlayerRefreshAt >= NEWS_CONFIG.gameDayPlayerIntervalMs;
 }
 
-// ── Following ─────────────────────────────────────────────────────────────────
-
-/** A player auto-followed because he's on one of the user's rosters. */
 export interface AutoFollowEntry {
   playerId: string;
   leagues: { id: string; name: string }[];
 }
 
-/** Rostered players across all leagues, deduplicated, with the leagues each is in. */
 export function buildAutoFollow(
   rostersByLeague: readonly {
     leagueId: string;
@@ -204,7 +173,6 @@ export function buildAutoFollow(
   return [...byId.values()];
 }
 
-/** (auto − excluded) ∪ starred. */
 export function resolveFollowedPlayerIds(
   auto: readonly AutoFollowEntry[],
   excluded: readonly string[],
@@ -224,7 +192,6 @@ export function isRelevant(
   return item.playerIds.some((id) => players.has(id)) || item.teams.some((t) => teams.has(t));
 }
 
-/** Articles per player published within the badge window. */
 export function countRecentByPlayer(
   items: readonly NewsItem[],
   now: number,
@@ -239,7 +206,6 @@ export function countRecentByPlayer(
   return counts;
 }
 
-/** Run `fn` over `items` with at most `limit` in flight; failures resolve to null. */
 export async function mapWithConcurrency<T, R>(
   items: readonly T[],
   limit: number,
@@ -261,7 +227,6 @@ export async function mapWithConcurrency<T, R>(
   return results;
 }
 
-/** "5m", "3h", "2d" style relative time. */
 export function relativeTime(ms: number, now: number): string {
   const diff = Math.max(0, now - ms);
   if (diff < MINUTE) return "now";

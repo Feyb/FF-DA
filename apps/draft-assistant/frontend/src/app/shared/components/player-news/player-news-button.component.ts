@@ -4,11 +4,6 @@ import { NewsFollowStore } from "../../../core/state/news-follow.store";
 import { NewsStore } from "../../../core/state/news.store";
 import { PlayerNewsLauncherService } from "./player-news-launcher.service";
 
-/**
- * Small 📰 button for player cards: shows the number of ESPN articles in the
- * last 48 h, is tinted violet when the player is followed, opens the player's
- * news sheet (with the follow switch).
- */
 @Component({
   selector: "app-player-news-button",
   changeDetection: ChangeDetectionStrategy.OnPush,

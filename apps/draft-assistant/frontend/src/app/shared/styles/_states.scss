@@ -1,8 +1,3 @@
-// ── Shared state utility classes ───────────────────────────────────────────────
-// Loading, error, empty, and warning patterns reused across all feature pages.
-// ──────────────────────────────────────────────────────────────────────────────
-
-// ── Loading ───────────────────────────────────────────────────────────────────
 .loading-row {
   display: flex;
   align-items: center;
@@ -10,7 +5,6 @@
   padding: 0.5rem 0;
 }
 
-// ── Error ─────────────────────────────────────────────────────────────────────
 .error-card {
   display: flex;
   align-items: center;
@@ -19,14 +13,12 @@
   padding: 1rem;
 }
 
-// ── Empty / no-data ───────────────────────────────────────────────────────────
 .empty-copy {
   font-size: 0.875rem;
   color: var(--text-muted);
   padding: 0.25rem 0;
 }
 
-// ── Warning banner ────────────────────────────────────────────────────────────
 .warning-banner {
   border-radius: 0.5rem;
   border: 1px solid var(--caution-border-soft);

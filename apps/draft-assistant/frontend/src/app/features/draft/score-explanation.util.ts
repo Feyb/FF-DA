@@ -1,11 +1,6 @@
 /**
- * Score-explanation utility: turns the ranking signals into a short, human-readable
- * "why this pick?" string.
- *
- * Reasons come first and name what the draft score uses (waiting cost, roster need,
- * stack, bye week) or what the draft board shows (tier, falling, position run). Facts
- * such as age, draft capital, efficiency and injuries follow after "Info", because they
- * do not change the score (REQ-EX-02).
+ * Facts such as age, draft capital and efficiency come last, after "Info", because they do not
+ * change the score.
  */
 
 import type { DraftMode } from "./config/mode-weights";
@@ -14,61 +9,38 @@ export interface ExplanationSignals {
   baseValue: number | null;
   baseValueDivergence: number | null;
   pAvailAtNext: number | null;
-  /** Part of the score: 0 to 0.15 for a position that gets worse until the next pick. */
   waitingBonus: number;
-  /** Expected value of the best player at the position at the user's next pick. */
   valueIfWaiting: number | null;
-  /** Overall ranking tier, 1 = best. */
   tier: number | null;
-  /** True when no other undrafted player at the position is in this tier. */
   lastInTier: boolean;
-  /** Pick number at which the player is usually drafted. */
   expectedPick: number | null;
-  /** Current pick number when the explanation was generated. */
   currentPickNumber: number;
-  /** Player age (for age-curve templates). */
   age: number | null;
-  /** Player position. */
   position: "QB" | "RB" | "WR" | "TE";
-  /** Number of position picks in the trailing run-window. */
   positionRunCount: number;
-  /** Run-window size (for the count denominator). */
   positionRunWindow: number;
-  /** NeedMultiplier for this player (from roster analysis). */
   needMultiplier?: number;
-  /** Active draft mode. */
   draftMode?: DraftMode;
-  /** Bye-week cluster flag (3+ of the user's picks share this player's bye week). */
   byeWeekCluster?: boolean;
-  /** NFL draft round (1-7; 8 = UDFA). Null after a player's third season. */
   nflRound?: number | null;
-  /** Efficiency score z-composite (position-normalized). */
   effScore?: number | null;
-  /** Position-specific display stats for efficiency template. */
   effDisplayStats?: {
     wopr?: number;
     cpoe?: number;
     weightedOpportunity?: number;
   } | null;
-  /** QB name on the user's roster that shares this player's team (pass-catchers only). */
   stackSynergyQbName?: string | null;
-  /** Number of Sleeper adds for this player in the last 24 h (null = not in top-100). */
   trendingAdds?: number | null;
-  /** Active Sleeper injury designation string (e.g. "Questionable", "Out", "IR"). */
   injuryStatus?: string | null;
-  /** Age at first 20% Dominator Rating season (lower = earlier breakout). */
   breakoutAge?: number | null;
-  /** Relative Athletic Score from NFL combine (0–10). */
   ras?: number | null;
 }
 
 export interface ExplanationOptions {
-  /** Maximum number of clauses to include (default 3). */
   maxClauses?: number;
 }
 
 interface Clause {
-  /** Magnitude used to rank clauses; larger = surfaced first. */
   magnitude: number;
   text: string;
 }
@@ -77,7 +49,6 @@ interface Clause {
 export const INFO_PREFIX = "ℹ️ Info: ";
 
 const POSITION_RUN_THRESHOLD = 0.45;
-/** Picks past the usual draft position before a player counts as falling. */
 const FALLING_MIN_PICKS = 2;
 const WAITING_BONUS_THRESHOLD = 0.05;
 /** Reachable in every mode; the rookie need multiplier ends at 1.1. */
@@ -97,7 +68,6 @@ const AGE_RISK_BY_POS: Record<string, number> = {
   QB: 35,
 };
 
-// Age range for "prime window" template (#10) — used in redraft mode.
 const PRIME_WINDOW_MIN = 27;
 const PRIME_WINDOW_MAX = 29;
 
@@ -110,7 +80,6 @@ export function generateExplanation(
   const info: Clause[] = [];
   const mode = signals.draftMode ?? "startup";
 
-  // #1 Falling: the current pick is past the usual draft position
   if (signals.expectedPick !== null) {
     const past = signals.currentPickNumber - signals.expectedPick;
     if (past >= FALLING_MIN_PICKS) {
@@ -121,7 +90,6 @@ export function generateExplanation(
     }
   }
 
-  // #2 Cost of waiting
   if (
     signals.waitingBonus >= WAITING_BONUS_THRESHOLD &&
     signals.baseValue !== null &&
@@ -135,7 +103,6 @@ export function generateExplanation(
     });
   }
 
-  // #15 Last player of the position in the tier
   if (signals.lastInTier && signals.tier !== null) {
     reasons.push({
       magnitude: 13,
@@ -143,7 +110,6 @@ export function generateExplanation(
     });
   }
 
-  // #3 Position run
   const runRate =
     signals.positionRunWindow > 0 ? signals.positionRunCount / signals.positionRunWindow : 0;
   if (runRate >= POSITION_RUN_THRESHOLD && signals.positionRunCount >= 3) {
@@ -153,7 +119,6 @@ export function generateExplanation(
     });
   }
 
-  // #4 Fills roster slot (NeedMultiplier high)
   if (signals.needMultiplier !== undefined && signals.needMultiplier >= NEED_MULT_THRESHOLD) {
     reasons.push({
       magnitude: (signals.needMultiplier - 1) * 40,
@@ -161,25 +126,21 @@ export function generateExplanation(
     });
   }
 
-  // #9 / #10 / #11 Age curve flags
   if (signals.age !== null) {
     const youngThreshold = YOUNG_AGE_BY_POS[signals.position];
     const riskThreshold = AGE_RISK_BY_POS[signals.position];
 
     if (mode === "redraft" && signals.age >= PRIME_WINDOW_MIN && signals.age <= PRIME_WINDOW_MAX) {
-      // #10 Prime window — redraft mode only
       info.push({
         magnitude: 9,
         text: `⏳ Prime window: age ${signals.age}, proven producer`,
       });
     } else if (youngThreshold !== undefined && signals.age <= youngThreshold) {
-      // #9 Young asset
       info.push({
         magnitude: 8,
         text: `🌱 Young (${signals.age}): rising side of the ${signals.position} curve`,
       });
     } else if (riskThreshold !== undefined && signals.age >= riskThreshold) {
-      // #11 Age risk
       info.push({
         magnitude: 6,
         text: `📉 Age risk (${signals.age}): ${signals.position} value drops sharply from here`,
@@ -187,7 +148,6 @@ export function generateExplanation(
     }
   }
 
-  // #5 Elite NFL draft capital (first three seasons, R1-R2)
   if (signals.nflRound !== null && signals.nflRound !== undefined && signals.nflRound <= 2) {
     info.push({
       magnitude: (3 - signals.nflRound) * 12,
@@ -195,7 +155,6 @@ export function generateExplanation(
     });
   }
 
-  // #6 Elite efficiency — WR / TE
   if (
     signals.effScore !== null &&
     signals.effScore !== undefined &&
@@ -210,7 +169,6 @@ export function generateExplanation(
     });
   }
 
-  // #7 Elite volume — RB
   if (
     signals.effScore !== null &&
     signals.effScore !== undefined &&
@@ -226,7 +184,6 @@ export function generateExplanation(
     });
   }
 
-  // #8 Elite accuracy — QB
   if (
     signals.effScore !== null &&
     signals.effScore !== undefined &&
@@ -242,7 +199,6 @@ export function generateExplanation(
     });
   }
 
-  // #14 Bye-week cluster warning
   if (signals.byeWeekCluster) {
     reasons.push({
       magnitude: 7,
@@ -250,7 +206,6 @@ export function generateExplanation(
     });
   }
 
-  // #16 Ranker divergence / splits
   if (signals.baseValueDivergence !== null && signals.baseValueDivergence >= 0.7) {
     info.push({
       magnitude: signals.baseValueDivergence * 5,
@@ -258,7 +213,6 @@ export function generateExplanation(
     });
   }
 
-  // #12 QB stack synergy
   if (signals.stackSynergyQbName && signals.position !== "QB") {
     reasons.push({
       magnitude: 11,
@@ -266,7 +220,6 @@ export function generateExplanation(
     });
   }
 
-  // #17 Sleeper trending adds
   if (signals.trendingAdds !== null && signals.trendingAdds !== undefined) {
     info.push({
       magnitude: 14,
@@ -274,7 +227,6 @@ export function generateExplanation(
     });
   }
 
-  // #21 Injury designation
   if (signals.injuryStatus) {
     info.push({
       magnitude: 100,
@@ -282,7 +234,6 @@ export function generateExplanation(
     });
   }
 
-  // #22 Win-now bonus — startup mode, prime age + strong base value
   if (
     mode === "startup" &&
     signals.age !== null &&
@@ -297,7 +248,6 @@ export function generateExplanation(
     });
   }
 
-  // #18 Early breakout age (rookie)
   if (
     signals.breakoutAge !== null &&
     signals.breakoutAge !== undefined &&
@@ -311,7 +261,6 @@ export function generateExplanation(
     });
   }
 
-  // #19 Elite athleticism (RAS)
   if (signals.ras !== null && signals.ras !== undefined && signals.ras >= 8.5) {
     info.push({
       magnitude: (signals.ras - 8.5) * 10 + 8,

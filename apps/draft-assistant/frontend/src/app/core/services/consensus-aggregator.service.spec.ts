@@ -91,7 +91,6 @@ describe("ConsensusAggregatorService", () => {
   });
 
   it("uses one cross-positional scale: overall rank decides, not positional rank", () => {
-    // Elite RB at overall #2 vs. the TE1 at #15 and a mid TE at #110.
     const inputs: ConsensusInput[] = [
       {
         playerId: "rb1",
@@ -118,7 +117,6 @@ describe("ConsensusAggregatorService", () => {
     const rb1 = out.get("rb1")?.baseValue ?? 0;
     expect(rb1).toBeCloseTo(100, 5);
     expect(out.get("te1")?.baseValue).toBeLessThan(rb1);
-    // A mid TE is worth well under half of an elite RB.
     expect(out.get("te9")?.baseValue).toBeLessThan(rb1 * 0.4);
   });
 
@@ -127,8 +125,6 @@ describe("ConsensusAggregatorService", () => {
   });
 
   it("trims the single min and single max source value when at least 4 sources observed", () => {
-    // 4 sources rank player A consistently top, but one outlier source ranks them last.
-    // With trimming, the outlier is dropped and A's baseValue should still be high.
     const inputs: ConsensusInput[] = [
       {
         playerId: "a",
@@ -137,7 +133,7 @@ describe("ConsensusAggregatorService", () => {
           { source: "s1", rank: 1 },
           { source: "s2", rank: 1 },
           { source: "s3", rank: 1 },
-          { source: "s4", rank: 5 }, // outlier (will be trimmed as max-rank, i.e. min-z)
+          { source: "s4", rank: 5 },
         ],
       },
       {
@@ -177,21 +173,18 @@ describe("ConsensusAggregatorService", () => {
           { source: "s1", rank: 5 },
           { source: "s2", rank: 5 },
           { source: "s3", rank: 5 },
-          { source: "s4", rank: 1 }, // counter-outlier so trimming is symmetric
+          { source: "s4", rank: 1 },
         ],
       },
     ];
     const weights = { s1: 0.25, s2: 0.25, s3: 0.25, s4: 0.25 };
     const out = service.aggregate(inputs, { weights });
-    // Player A should still be among the top.
     expect(out.get("a")?.baseValue).toBeGreaterThan(out.get("c")?.baseValue ?? 0);
     // Trimming reported only the surviving sources for A (4 - 2 = 2).
     expect(out.get("a")?.contributingSources).toBe(2);
   });
 
   it("renormalizes weights when a source is missing for a player", () => {
-    // Two sources, equal weight. Player A only has one source; that source's
-    // signal should drive A's baseValue without zero-padding.
     const inputs: ConsensusInput[] = [
       {
         playerId: "a",
@@ -217,7 +210,7 @@ describe("ConsensusAggregatorService", () => {
     ];
     const out = service.aggregate(inputs, { weights: { ktc: 0.5, fp: 0.5 } });
     expect(out.get("a")?.contributingSources).toBe(1);
-    expect(out.get("a")?.baseValue).toBeCloseTo(100, 5); // best rank in single source
+    expect(out.get("a")?.baseValue).toBeCloseTo(100, 5);
   });
 
   it("reports divergence as the sd of per-source z-scores before trim", () => {

@@ -27,16 +27,12 @@ import {
 
 export type MyRankingsPosition = "QB" | "RB" | "WR" | "TE";
 
-/** One row of the (filtered) view. */
 export interface MyRankingViewRow {
   entry: MyRankingEntry;
-  /** 0-based index in the full board. */
   index: number;
   rank: number;
   tier: number;
-  /** True when this row is the first visible row of its tier. */
   tierStart: boolean;
-  /** True when a tier break sits directly above this row in the full list. */
   hasBreakAbove: boolean;
 }
 
@@ -50,7 +46,6 @@ interface MyRankingsState {
   error: string | null;
   positions: MyRankingsPosition[];
   search: string;
-  /** Players merged into the board on the last load (shown once as a hint). */
   lastMergeCount: number;
 }
 
@@ -74,7 +69,6 @@ export const MyRankingsStore = signalStore(
     lastMergeCount: 0,
   }),
   withComputed((store, aggregator = inject(ConsensusAggregatorService)) => {
-    /** Consensus order of the loaded rows — the Draft page's BaseValue (REQ-MR-03). */
     const consensusRows = computed((): DraftPlayerRow[] => {
       const rows = store.rows();
       if (rows.length === 0) return [];
@@ -150,7 +144,6 @@ export const MyRankingsStore = signalStore(
         if (next !== board) save(next);
       };
 
-      /** Merge consensus players missing from the stored board (REQ-MR-04). */
       const mergeIfNeeded = (): void => {
         const board = store.board();
         const consensus = store.consensusRows();
@@ -196,7 +189,6 @@ export const MyRankingsStore = signalStore(
       };
 
       return {
-        /** Default board: league type × league format (REQ-MR-02). */
         initFromLeague(): void {
           const league = appStore.selectedLeague();
           const mode = resolveDraftMode(null, league);
@@ -216,7 +208,6 @@ export const MyRankingsStore = signalStore(
           patchState(store, { rowsKey: null });
           void loadRows();
         },
-        /** Seed (or reset) the board from consensus (REQ-MR-03). */
         startFromConsensus(): void {
           const consensus = store.consensusRows();
           if (consensus.length === 0) return;
@@ -251,7 +242,6 @@ export const MyRankingsStore = signalStore(
             return updateEntry(b, playerId, { avoid: !current });
           });
         },
-        /** Store an imported board in its own slot and switch to it (REQ-MR-10). */
         importBoard(board: MyRankingBoard): void {
           repo.saveBoard({ ...board, updatedAt: Date.now() });
           this.selectBoard({ mode: board.mode, superflex: board.superflex });

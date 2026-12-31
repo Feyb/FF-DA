@@ -1,14 +1,5 @@
 /**
- * Fetch ESPN public roster/depth-chart data for injury status and depth order.
- *
- * Sources (public ESPN JSON):
- *   https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/{id}/roster
- *
- * Output: src/assets/nflverse/espn-depth.json
- * Usage: node scripts/fetch-espn-rosters.mjs
- *
- * Note: ESPN does not have a gsis_id — we match by full_name + team.
- * The NflverseService resolves the final ID mapping at runtime.
+ * ESPN lists neither GSIS nor Sleeper IDs, so players are matched by name and team at runtime.
  */
 
 import { mkdir, writeFile } from "node:fs/promises";
@@ -19,7 +10,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUTPUT_DIR = resolve(__dirname, "../src/assets/nflverse");
 const OUTPUT_FILE = resolve(OUTPUT_DIR, "espn-depth.json");
 
-// All 32 NFL team IDs (ESPN internal IDs, stable).
 const TEAM_IDS = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
   28, 29, 30, 33, 34,

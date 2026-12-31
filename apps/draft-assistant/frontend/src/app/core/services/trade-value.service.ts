@@ -16,13 +16,7 @@ export { buildOwnedPicks, draftRounds, pickSeasons };
 import { lineupScore } from "../../features/trades/trade-engine.util";
 import { PlayerNormalizationService } from "./player-normalization.service";
 
-/**
- * Consensus Trade Value (REQ-TR-02/03): one cross-positional scale (#1 asset of
- * each source = 10000) covering players and draft picks.
- *
- * ConsensusAggregatorService is deliberately NOT used: it z-scores within
- * position, so it cannot compare a QB to a WR and has no picks.
- */
+/** Why this is not the BaseValue scale: docs/adr/0006-trade-values-have-their-own-scale.md */
 
 export const SOURCE_WEIGHTS = { fc: 0.35, ktc: 0.35, flock: 0.15, fp: 0.15 } as const;
 export type TradeValueSource = keyof typeof SOURCE_WEIGHTS;
@@ -33,16 +27,11 @@ export function isRedraftLeague(league: Pick<League, "settings">): boolean {
   return Number(league.settings?.["type"] ?? 0) === 0;
 }
 
-/** Linear rescale so the source's #1 asset = 10000. */
 export function rescaleTo10k(value: number, max: number): number {
   if (!(max > 0) || !(value > 0)) return 0;
   return (value * 10000) / max;
 }
 
-/**
- * Weighted mean of the available (already rescaled) source values, with the
- * weights renormalised over the sources present. No source → 0 (not tradeable).
- */
 export function blendDynastyValue(
   values: Partial<Record<TradeValueSource, number | null>>,
 ): number {
@@ -57,10 +46,6 @@ export function blendDynastyValue(
   return weight > 0 ? sum / weight : 0;
 }
 
-/**
- * Rank → value curve from a value list (sorted desc inside). Fractional ranks are
- * interpolated; ranks past the end get the last value.
- */
 export function buildRankToValueCurve(values: readonly number[]): (rank: number) => number {
   const sorted = values.filter((v) => v > 0).sort((a, b) => b - a);
   return (rank: number): number => {
@@ -80,9 +65,8 @@ export interface ParsedFcPick {
 }
 
 /**
- * Parse a FantasyCalc PICK entry. Handles "2027 1st" / "2026 Early 1st" style
- * names, "2026 Pick 1.05" slot names (bucketed into Early/Mid/Late) and the
- * generic `FP_{season}_{round}` sleeperId.
+ * FantasyCalc names picks "2027 1st", "2026 Early 1st" or "2026 Pick 1.05"; the generic id is
+ * `FP_{season}_{round}`.
  */
 export function parseFcPickEntry(
   entry: Pick<FantasyCalcPlayer, "playerName" | "sleeperId">,
@@ -109,7 +93,6 @@ export function parseFcPickEntry(
 const pickKey = (season: string, round: number, tier: PickTier | null): string =>
   `${season}:${round}:${tier ?? "any"}`;
 
-/** Map `season:round:tier|any` → mean raw FC value. */
 export function buildPickValueTable(fcEntries: readonly FantasyCalcPlayer[]): Map<string, number> {
   const acc = new Map<string, { sum: number; n: number }>();
   for (const e of fcEntries) {
@@ -123,10 +106,6 @@ export function buildPickValueTable(fcEntries: readonly FantasyCalcPlayer[]): Ma
   return new Map([...acc].map(([k, { sum, n }]) => [k, sum / n]));
 }
 
-/**
- * Value for a pick. Tiered (next season): exact tier → generic → mean of tiers.
- * Generic (later seasons): generic → Mid → mean of tiers. Unknown → 0.
- */
 export function resolvePickValue(
   table: ReadonlyMap<string, number>,
   season: string,
@@ -142,10 +121,6 @@ export function resolvePickValue(
   return value ?? 0;
 }
 
-/**
- * Early/Mid/Late from the original owner's standing (1 = strongest):
- * bottom third → Early, middle → Mid, top third → Late.
- */
 export function pickTierForStanding(rank: number, teamCount: number): PickTier {
   if (teamCount <= 0) return "Mid";
   const p = rank - 1;
@@ -173,20 +148,16 @@ export interface TradeValueInput {
   fcDynasty: readonly FantasyCalcPlayer[];
   rosters: readonly LeagueRoster[];
   rosterPositions: readonly string[];
-  /** Owned picks per roster; empty for redraft leagues. */
   ownedPicks: ReadonlyMap<number, OwnedPick[]>;
   pickSeasons: readonly string[];
 }
 
 export interface TradeValueMap {
   assets: Map<string, TradeAsset>;
-  /** rosterId → standing (1 = strongest by contend lineup score). */
   standings: Map<number, number>;
-  /** Pick asset id → roster id that currently owns it. */
   pickOwners: Map<string, number>;
 }
 
-/** Pure assembly of the value map (players first, standings, then picks). */
 export function buildTradeValueMap(input: TradeValueInput): TradeValueMap {
   const fcPlayers = input.fcDynasty.filter((p) => p.position !== "PICK");
   const fcMax = Math.max(0, ...fcPlayers.map((p) => p.value));
@@ -207,8 +178,8 @@ export function buildTradeValueMap(input: TradeValueInput): TradeValueMap {
       fp: row.fpAdpRank !== null ? rescaleTo10k(curve(row.fpAdpRank), curveMax) : null,
     });
     const fcRedraft = fc?.redraftValue ?? null;
-    // No redraft value means no help this season, e.g. a stash (REQ-TR-02). Only when the
-    // whole source is missing does the dynasty value stand in for it.
+    // No redraft value means no help this season, e.g. a stash. Only when the whole source is
+    // missing does the dynasty value stand in for it.
     const redraftValue =
       fcRedraftMax > 0 ? rescaleTo10k(fcRedraft ?? 0, fcRedraftMax) : dynastyValue;
     if (dynastyValue <= 0 && redraftValue <= 0) continue;
@@ -272,10 +243,6 @@ export class TradeValueService {
   private readonly playerNormalization = inject(PlayerNormalizationService);
   private readonly fcService = inject(FantasyCalcService);
 
-  /**
-   * Fetch sources (format-aware) and build the Consensus Trade Value map for a
-   * league. Picks are skipped for redraft leagues.
-   */
   async buildValueMap(input: {
     league: League;
     rosters: LeagueRoster[];

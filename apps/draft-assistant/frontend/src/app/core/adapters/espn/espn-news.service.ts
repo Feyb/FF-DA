@@ -6,14 +6,11 @@ import { EspnNewsResponse, EspnScoreboardResponse } from "./espn-news.models";
 const BASE = "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
 
 export interface EspnNewsQuery {
-  /** ESPN athlete id. */
   athlete?: string | number;
-  /** ESPN team id. */
   team?: string | number;
   limit?: number;
 }
 
-/** ESPN public NFL JSON (no key). Called directly from the browser. */
 @Injectable({ providedIn: "root" })
 export class EspnNewsService {
   private readonly http = inject(HttpClient);

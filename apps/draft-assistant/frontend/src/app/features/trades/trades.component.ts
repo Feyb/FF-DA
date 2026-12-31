@@ -42,7 +42,6 @@ export class TradesComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  /** A shared calculator link (`?calc=`) opens the Calculator tab (REQ-TC-01/08). */
   protected readonly tab = signal<TradesTab>(
     this.route.snapshot.queryParamMap.has("calc") ? "calculator" : "suggestions",
   );

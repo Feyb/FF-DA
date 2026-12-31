@@ -1,7 +1,4 @@
-/**
- * Pure trade-engine functions (REQ-TR-04 … REQ-TR-08). Imported by the
- * trade-engine web worker and by unit tests — no Angular imports allowed here.
- */
+/** Imported by the trade engine worker: no Angular imports here. */
 import type {
   TradeAsset,
   TradeDirection,
@@ -13,7 +10,6 @@ import type {
 import { slotEligibility, solveLineup } from "../../core/utils/lineup-solver.util";
 import { buildTradeReasons } from "./trade-reason.util";
 
-// ── Tunables (spec §5/§6) ──────────────────────────────────────────────────────
 export const FAIRNESS_BAND = 0.1;
 export const CONSOLIDATION_EXPONENT = 1.5;
 export const BENCH_DEPTH_WEIGHT = 0.15;
@@ -25,7 +21,6 @@ export const SUBSET_DEDUPE_RATIO = 0.95;
 export const TOP_PER_PARTNER = 5;
 export const TOP_OVERALL = 25;
 
-// ── Lineup slots ───────────────────────────────────────────────────────────────
 const FLEX_SLOTS = new Set(["REC_FLEX", "WRRB_FLEX", "FLEX", "SUPER_FLEX"]);
 
 const SLOT_LABEL_PREFIX: Record<string, string> = {
@@ -36,7 +31,6 @@ const SLOT_LABEL_PREFIX: Record<string, string> = {
 };
 
 export interface LineupSlot {
-  /** Human label, e.g. "RB2", "FLEX", "SUPERFLEX2". */
   label: string;
   slot: string;
   asset: TradeAsset | null;
@@ -57,7 +51,6 @@ interface SlotLayout {
 
 const layoutCache = new Map<string, SlotLayout>();
 
-/** Starting slots ordered most-restrictive first, with labels (memoised per league shape). */
 function slotLayout(rosterPositions: readonly string[]): SlotLayout {
   const key = rosterPositions.join(",");
   const cached = layoutCache.get(key);
@@ -82,11 +75,6 @@ function slotLayout(rosterPositions: readonly string[]): SlotLayout {
   return layout;
 }
 
-/**
- * Fill the league's starting slots (QB, RB, WR, TE, FLEX, SUPER_FLEX, REC_FLEX,
- * WRRB_FLEX; K/DEF/BN/IDP ignored) with the best possible lineup. Score = starters + 0.15 × top-N bench, where N is
- * the number of flex-type slots.
- */
 export function computeLineup(
   assets: readonly TradeAsset[],
   rosterPositions: readonly string[],
@@ -130,7 +118,6 @@ export function lineupScore(
   return computeLineup(assets, rosterPositions, valueKey).score;
 }
 
-/** Position → [age, factor] points; the factor changes evenly between them (REQ-TR-07). */
 const AGE_FACTOR_POINTS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
   RB: [
     [24, 1.15],
@@ -154,7 +141,6 @@ const AGE_FACTOR_POINTS: Readonly<Record<string, readonly (readonly [number, num
   ],
 };
 
-/** Age multiplier for the Rebuild team score (spec §4). */
 export function ageFactor(asset: TradeAsset): number {
   if (asset.kind === "pick") return 1.1;
   const points = AGE_FACTOR_POINTS[asset.position];
@@ -169,12 +155,10 @@ export function ageFactor(asset: TradeAsset): number {
   return points[points.length - 1][1];
 }
 
-/** Σ dynastyValue × ageFactor over every asset (players and picks). */
 export function rebuildScore(assets: readonly TradeAsset[]): number {
   return assets.reduce((sum, a) => sum + a.dynastyValue * ageFactor(a), 0);
 }
 
-/** Team score: Contend = lineup on redraftValue (picks 0); Rebuild = age-adjusted dynasty sum. */
 export function teamScore(
   assets: readonly TradeAsset[],
   direction: TradeDirection,
@@ -185,25 +169,18 @@ export function teamScore(
     : rebuildScore(assets);
 }
 
-/** Relative change; a zero baseline counts as +100 % if anything is gained. */
 export function relativeGain(before: number, after: number): number {
   if (before <= 0) return after > 0 ? 1 : 0;
   return (after - before) / before;
 }
 
-// ── Fairness ───────────────────────────────────────────────────────────────────
-
-/**
- * KTC-style consolidation premium: 10000 × (Σ (v/10000)^1.5)^(1/1.5).
- * Two 5000 assets ≈ 7937 — less than one 10000 asset.
- */
+/** KTC-style: one great asset is worth more than several good ones with the same sum. */
 export function consolidatedValue(values: readonly number[]): number {
   const p = CONSOLIDATION_EXPONENT;
   const sum = values.reduce((acc, v) => acc + Math.pow(Math.max(v, 0) / 10000, p), 0);
   return 10000 * Math.pow(sum, 1 / p);
 }
 
-/** Signed fairness: positive = the user receives more adjusted value. */
 export function fairnessPct(giveAdjusted: number, getAdjusted: number): number {
   const max = Math.max(giveAdjusted, getAdjusted);
   if (max <= 0) return 0;
@@ -214,24 +191,17 @@ export function isFair(giveAdjusted: number, getAdjusted: number): boolean {
   return Math.abs(fairnessPct(giveAdjusted, getAdjusted)) <= FAIRNESS_BAND + 1e-9;
 }
 
-// ── Roster limit ───────────────────────────────────────────────────────────────
-
-/** Max active roster: starters and bench, without IR and taxi spots. */
 export function maxActiveRoster(rosterPositions: readonly string[]): number {
   return rosterPositions.filter((slot) => slot !== "IR" && slot !== "TAXI").length;
 }
 
-/** Players on active roster spots: everyone but IR and taxi. Picks never count. */
 export function activeCount(team: TradeTeamInput): number {
   const inactive = new Set(team.inactivePlayerIds);
   const withValue = team.assets.filter((a) => a.kind === "player" && !inactive.has(a.id)).length;
   return withValue + team.otherActivePlayers;
 }
 
-/**
- * Reject when the active count after the trade is above the max AND above the
- * current count (an already-full roster may still do even trades).
- */
+/** A roster that is already too full may still make even trades. */
 export function respectsRosterLimit(
   currentActive: number,
   sent: readonly TradeAsset[],
@@ -245,9 +215,6 @@ export function respectsRosterLimit(
   return !(after > maxActive && after > currentActive);
 }
 
-// ── Generation ─────────────────────────────────────────────────────────────────
-
-/** All subsets of size 1..maxSize (in index order). */
 export function subsets<T>(items: readonly T[], maxSize: number): T[][] {
   const out: T[][] = [];
   const walk = (start: number, current: T[]): void => {
@@ -282,11 +249,7 @@ export function tradeId(partnerRosterId: number, give: TradeAsset[], get: TradeA
   return `${partnerRosterId}|${ids(give)}|${ids(get)}`;
 }
 
-/**
- * Drop a trade when a strict-subset trade with the same partner (subset on both
- * sides, at least one strictly smaller) scores ≥ 95 % of it — simpler wins.
- * Input must already pass every hard filter.
- */
+/** A simpler trade that is nearly as good wins. */
 export function dedupeSubsetTrades(trades: readonly TradeSuggestion[]): TradeSuggestion[] {
   const byId = new Map(trades.map((t) => [t.id, t]));
   return trades.filter((t) => {
@@ -308,7 +271,6 @@ interface SideCombo {
   adjusted: number;
 }
 
-/** Overall rank (1 = best) of every player in the league by the fairness key. */
 export function buildLeagueRanks(
   teams: readonly TradeTeamInput[],
   key: TradeValueKey,
@@ -320,10 +282,6 @@ export function buildLeagueRanks(
   return new Map(players.map((p, i) => [p.id, i + 1]));
 }
 
-/**
- * Every fair 1-for-1 … 3-for-3 trade with one partner where both teams gain,
- * ranked by score, subset-deduped, top 5.
- */
 export function generateTradesForPartner(
   user: TradeTeamInput,
   partner: TradeTeamInput,
@@ -420,7 +378,6 @@ export function generateTradesForPartner(
     }));
 }
 
-/** Top 25 overall from the per-partner lists. */
 export function selectTopOverall(
   trades: readonly TradeSuggestion[],
   limit = TOP_OVERALL,
@@ -428,7 +385,6 @@ export function selectTopOverall(
   return [...trades].sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-/** Runs the whole engine; `onProgress` is called after each partner. */
 export function runTradeEngine(
   req: TradeEngineRequest,
   onProgress?: (done: number, total: number) => void,
@@ -444,7 +400,6 @@ export function runTradeEngine(
   return all.sort((a, b) => b.score - a.score);
 }
 
-/** Roster assets after sending `sent` and receiving `received`. */
 export function applyTrade(
   assets: readonly TradeAsset[],
   sent: readonly TradeAsset[],

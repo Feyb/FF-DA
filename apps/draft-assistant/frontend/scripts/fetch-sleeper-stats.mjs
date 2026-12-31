@@ -1,21 +1,3 @@
-/**
- * Fetch Sleeper per-player season stats and write them as bundled static assets.
- *
- * Usage:
- *   node ./scripts/fetch-sleeper-stats.mjs
- *
- * Environment variables:
- *   STATS_YEAR(S) – season(s) to fetch, comma-separated (default: last + current NFL season).
- *
- * Fetches the Sleeper bulk weekly stats endpoint for every regular-season week
- * (weeks 1–18).  All numeric stat fields are summed across weeks per player.
- * `snap_pct` is averaged (not summed) across weeks where the player had snaps.
- *
- * Output files:
- *   src/assets/sleeper-stats/players-{YEAR}.json  – per-player season totals
- *   src/assets/sleeper-stats/metadata.json        – run metadata
- */
-
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,8 +8,6 @@ const __dirname = dirname(__filename);
 
 const OUTPUT_DIR = resolve(__dirname, "../src/assets/sleeper-stats");
 
-// Default: last completed season + the current one (partial while in season).
-// Override with STATS_YEAR=2024 or STATS_YEARS=2024,2025.
 const YEARS = (
   process.env.STATS_YEARS ??
   process.env.STATS_YEAR ??
@@ -38,7 +18,6 @@ const YEARS = (
   .filter(Boolean);
 const REGULAR_SEASON_WEEKS = 18;
 
-/** Stat fields to track. snap_pct is averaged, all others are summed. */
 const STAT_FIELDS = [
   "pass_yd",
   "pass_td",
@@ -92,12 +71,6 @@ async function fetchWeekStats(year, week) {
   return data ?? {};
 }
 
-/**
- * Merge a single week's stats into the running totals map.
- *
- * @param {Map<string, { totals: Record<string, number>; snapWeeks: number }>} totalsMap
- * @param {Record<string, Record<string, number>>} weekData
- */
 function mergeWeekStats(totalsMap, weekData) {
   for (const [playerId, stats] of Object.entries(weekData)) {
     if (!playerId || !stats || typeof stats !== "object") continue;
@@ -113,8 +86,6 @@ function mergeWeekStats(totalsMap, weekData) {
       if (typeof value !== "number") continue;
 
       if (field === "snap_pct") {
-        // snap_pct is accumulated into a running sum so we can average at the end.
-        // snapWeeks tracks how many weeks the player had snap data.
         entry.totals["snap_pct"] += value;
         entry.snapWeeks += 1;
       } else {
@@ -130,11 +101,9 @@ function buildOutputStats(totalsMap) {
   for (const [playerId, { totals, snapWeeks }] of totalsMap.entries()) {
     const playerStats = { ...totals };
 
-    // Average snap_pct across weeks with snap data; 0 if no snap data at all.
     playerStats["snap_pct"] =
       snapWeeks > 0 ? Math.round((totals["snap_pct"] / snapWeeks) * 1000) / 1000 : 0;
 
-    // Round all values to reasonable precision.
     for (const field of STAT_FIELDS) {
       if (field !== "snap_pct") {
         playerStats[field] = Math.round(playerStats[field]);

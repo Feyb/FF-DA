@@ -1,4 +1,4 @@
-// ── Raw ESPN JSON (site.api.espn.com, undocumented public API) ────────────────
+// site.api.espn.com is an undocumented public API.
 
 export interface EspnNewsCategory {
   type?: string;
@@ -42,15 +42,11 @@ export interface EspnScoreboardResponse {
   events?: EspnScoreboardEvent[];
 }
 
-// ── App model ─────────────────────────────────────────────────────────────────
-
-/** One normalized news article. Player ids are Sleeper ids, teams Sleeper abbreviations. */
 export interface NewsItem {
   id: string;
   source: "espn";
   headline: string;
   description: string;
-  /** Epoch ms. */
   published: number;
   url: string | null;
   imageUrl: string | null;

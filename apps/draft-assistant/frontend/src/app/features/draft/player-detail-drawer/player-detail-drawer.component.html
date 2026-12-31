@@ -1,6 +1,5 @@
 <div class="drawer-panel">
   @if (detail(); as d) {
-    <!-- ── Header ───────────────────────────────────────────────────── -->
     <div class="drawer-header">
       <img
         class="drawer-avatar"
@@ -44,7 +43,6 @@
       </button>
     </div>
 
-    <!-- ── Consensus Rankings ────────────────────────────────────────── -->
     <section class="drawer-section">
       <h3 class="drawer-section-title">Consensus Rankings</h3>
       <table class="stat-table">
@@ -178,7 +176,6 @@
       </table>
     </section>
 
-    <!-- ── Draft score breakdown ─────────────────────────────────────── -->
     <section class="drawer-section">
       <h3 class="drawer-section-title">Draft Score</h3>
       <table class="stat-table">
@@ -266,13 +263,11 @@
       </p>
     </section>
 
-    <!-- ── Fantasy stats (shared panel: PPG, finishes, game log, usage, career) ── -->
     <section class="drawer-section">
       <h3 class="drawer-section-title">Fantasy Stats</h3>
       <app-player-stats-panel [playerId]="d.row.playerId" [position]="d.row.position" />
     </section>
 
-    <!-- ── Advanced Metrics ──────────────────────────────────────────── -->
     <section class="drawer-section">
       <h3 class="drawer-section-title">
         Advanced Metrics
@@ -370,7 +365,6 @@
       </table>
     </section>
 
-    <!-- ── College Metrics ───────────────────────────────────────────── -->
     <section class="drawer-section">
       <h3 class="drawer-section-title">College Metrics</h3>
       <table class="stat-table">

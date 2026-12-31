@@ -6,7 +6,6 @@
 .summary {
   @apply rounded-xl px-3 py-2.5 grid gap-x-5 gap-y-2 items-center;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
-  // Shared gradient: the card and its chips (KPIs, tiles, picks) use the same tint
   --summary-gradient: linear-gradient(
     120deg,
     color-mix(in srgb, var(--primary) 14%, transparent),
@@ -84,7 +83,6 @@
   color: color-mix(in srgb, var(--on-surface) 55%, transparent);
 }
 
-// ── Position tiles ──────────────────────────────────────────────────────
 .tiles {
   @apply grid grid-cols-4 gap-2;
 }
@@ -146,7 +144,6 @@
   color: color-mix(in srgb, var(--on-surface) 60%, transparent);
 }
 
-// ── Picks ───────────────────────────────────────────────────────────────
 .picks {
   @apply flex flex-col gap-1;
 

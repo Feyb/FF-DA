@@ -5,10 +5,6 @@ import { CompareLauncherService } from "../compare-launcher.service";
 import { CompareStore } from "../compare.store";
 import { ComparePlayerSnapshot } from "../compare.util";
 
-/**
- * Floating "Compare (n)" bar (REQ-PC-04). Rendered at the end of a page; sticks
- * to the bottom of the scroll viewport once ≥ 2 players are selected.
- */
 @Component({
   selector: "app-compare-bar",
   templateUrl: "./compare-bar.component.html",
@@ -20,10 +16,6 @@ export class CompareBarComponent {
   protected readonly store = inject(CompareStore);
   private readonly launcher = inject(CompareLauncherService);
 
-  /**
-   * Optional lookup into the host page's current data. When given, the selected
-   * snapshots are refreshed with it right before the Compare view opens.
-   */
   readonly snapshotFor = input<((playerId: string) => ComparePlayerSnapshot | null) | null>(null);
 
   protected readonly names = computed(() =>

@@ -60,7 +60,6 @@ export const AppStore = signalStore(
       if (rawDarkMode !== null) {
         patchState(store, { darkMode: rawDarkMode === "true" });
       } else {
-        // Fall back to OS preference
         const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ?? false;
         patchState(store, { darkMode: prefersDark });
       }

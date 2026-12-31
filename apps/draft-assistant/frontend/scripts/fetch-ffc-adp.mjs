@@ -1,23 +1,3 @@
-/**
- * Fetch FantasyFootballCalculator ADP (with stddev / hi / lo / times_drafted)
- * and write them as bundled static assets.
- *
- * Usage:
- *   node ./scripts/fetch-ffc-adp.mjs
- *
- * Environment variables:
- *   FFC_YEAR          – Season year (default: current year).
- *   FFC_TEAMS         – League size (default: 12).
- *   FFC_SYNC_STRICT   – "true" to fail on errors (default: false).
- *
- * API endpoint: https://fantasyfootballcalculator.com/api/v1/adp/{format}
- *   format: half-ppr | ppr | standard | dynasty | rookie | 2qb
- *   query : ?teams=12&year={Y}
- *
- * The API is keyless and free; we mirror it nightly into bundled JSON to avoid
- * runtime CORS issues and keep the SPA fully static.
- */
-
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -65,19 +45,6 @@ async function fetchWithRetry(url, options = {}, retries = 2) {
   throw lastError;
 }
 
-/**
- * Map a raw FFC entry to the slim shape consumed by the app.
- *
- * API response shape:
- * {
- *   "status": "Success",
- *   "meta": { "type", "scoring", "teams", "total_drafts" },
- *   "players": [
- *     { "player_id", "name", "position", "team", "adp", "adp_formatted",
- *       "times_drafted", "high", "low", "stdev", "bye" }
- *   ]
- * }
- */
 function mapPlayers(rawPlayers) {
   if (!Array.isArray(rawPlayers)) return [];
   return rawPlayers

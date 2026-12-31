@@ -11,7 +11,6 @@ interface StatChip {
   value: string;
 }
 
-/** PPG / total points / positional finish for one season, from live Sleeper stats. */
 export interface PlayerSeasonLine {
   ppg: number | null;
   points: number | null;
@@ -27,16 +26,13 @@ export interface PlayerSeasonLine {
   imports: [NgClass, ZardButtonComponent, NgIcon, PlayerNewsButtonComponent],
 })
 export class PlayerCardComponent {
-  // ── Required ──────────────────────────────────────────────────────────────────
   readonly player = input.required<PlayerCardData>();
 
-  // ── Stats (optional – shown as second row when provided) ─────────────────────
   readonly stats = input<SleeperPlayerStats | null>(null);
 
   /**
-   * Fantasy season line for the dense stat columns (Players page). When set,
-   * the dense row renders PPG / Pts / Finish cells before WCS — the parent list
-   * must carry `.player-dense-list--stats` so the grid has room for them.
+   * The parent list needs `.player-dense-list--stats`, so that the grid has room for these
+   * columns.
    */
   readonly seasonLine = input<PlayerSeasonLine | null | undefined>(undefined);
 
@@ -50,74 +46,45 @@ export class PlayerCardComponent {
     };
   });
 
-  // ── Display options ───────────────────────────────────────────────────────────
-  /** CSS class string for the tier coloring applied to the card border. */
   readonly tierColorClass = input<string>("");
-  /** Rank number displayed in the card header (e.g., the list position). */
   readonly rank = input<number | null>(null);
-  /** Short label prefix shown before the rank number (e.g. "KTC", "Flock", "CT"). */
   readonly rankLabel = input<string>("");
-  /** Overall tier resolved from the active tier source (Flock by default). */
   readonly tier = input<number | null>(null);
-  /** Positional tier resolved from the active tier source (Flock by default). */
   readonly positionalTier = input<number | null>(null);
 
-  // ── Draft-specific (all optional) ─────────────────────────────────────────────
   readonly isDrafted = input<boolean>(false);
   readonly availabilityRisk = input<"safe" | "at-risk" | "gone">("safe");
   readonly isGoingSoon = input<boolean>(false);
   readonly adpDelta = input<number | null>(null);
   readonly valueGap = input<number | null>(null);
 
-  /** WCS (Weighted Composite Score) value; shown as a colored pill badge. */
   readonly wcsScore = input<number | null>(null);
-  /** Positional rank from the active sort source (e.g. 12 → "WR12"). */
   readonly positionRank = input<number | null>(null);
-  /** Positional board tier label, e.g. "WR T1"; replaces the position-rank cell when set. */
   readonly posTierLabel = input<string | null>(null);
-  /** Marks the last available player of a positional tier (a tier drop follows). */
   readonly posTierLast = input<boolean>(false);
-  /** True when the player is a current-year rookie. */
   readonly isRookie = input<boolean>(false);
-  /** True when the player is on the user's avoid list (My Rankings, REQ-MR-14). */
   readonly avoided = input<boolean>(false);
-  /** Injury designation string (e.g. "Out", "Questionable", "IR"). */
   readonly injuryStatus = input<string | null>(null);
-  /** FantasyCalc 30-day value trend; positive = trending up. */
   readonly trendingAdds = input<number | null>(null);
-  /** Efficiency letter grade derived from the player's EffScore (A+, A, B, C, D). */
   readonly effGrade = input<string | null>(null);
-  /** WCS explanation text shown below the pills row. */
   readonly explanation = input<string | null>(null);
 
-  /** 📰 news badge + follow sheet (REQ-NEWS). On by default everywhere. */
   readonly showNews = input<boolean>(true);
 
-  // ── Star / bookmark ───────────────────────────────────────────────────────────
   readonly showStar = input<boolean>(false);
   readonly starred = input<boolean>(false);
 
-  /**
-   * Dense single-line row (Sleeper-style list). Columns line up with
-   * `.player-dense-cols` header rows (shared/styles/_dense-list.scss).
-   * Stats and explanation are moved into the row tooltip.
-   */
   readonly dense = input<boolean>(false);
 
-  // ── Compare toggle (REQ-PC-01) ────────────────────────────────────────────────
   readonly showCompare = input<boolean>(false);
   readonly compared = input<boolean>(false);
 
-  /** When true, the whole card acts as a button and emits cardClick on click / Enter / Space. */
   readonly clickable = input<boolean>(false);
 
   readonly starToggle = output<string>();
-  /** Emits the player's Sleeper ID when the Compare toggle is clicked. */
   readonly compareToggle = output<string>();
-  /** Emits the player's Sleeper ID when the card is clicked (only when clickable=true). */
   readonly cardClick = output<string>();
 
-  // ── Internal ──────────────────────────────────────────────────────────────────
   protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
 
   /** Ranks ≤ 0 are "unranked" placeholders from some sources; show them as "—". */
@@ -160,7 +127,6 @@ export class PlayerCardComponent {
       ];
     }
 
-    // WR / TE
     return [
       { label: "Rec", value: String(s.rec) },
       { label: "Rec Yds", value: String(s.rec_yd) },
@@ -234,7 +200,6 @@ export class PlayerCardComponent {
     return "vg-high";
   });
 
-  /** Tooltip for dense rows: WCS explanation + season stats. */
   protected readonly denseTitle = computed((): string => {
     const parts: string[] = [];
     const explanation = this.explanation();

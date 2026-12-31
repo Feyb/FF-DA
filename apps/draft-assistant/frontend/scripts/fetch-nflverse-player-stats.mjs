@@ -1,16 +1,7 @@
-/**
- * Fetch the season totals of the latest finished regular season.
- *
- * Sources: stats_player/stats_player_reg_{season}.csv  (totals and usage shares)
- *          snap_counts/snap_counts_{season}.csv        (share of offensive snaps, per game)
- *          The old `player_stats` release is frozen since 2025 and must not be used.
- * Output: src/assets/nflverse/player-stats.json
- * Usage: node scripts/fetch-nflverse-player-stats.mjs
- */
+/** The old `player_stats` release is frozen since 2025 and must not be used. */
 import { fetchRows, loadSleeperIds, num, runWhenStarted, writeAsset } from "./lib/nflverse.mjs";
 import { latestFinishedSeason } from "./lib/season.mjs";
 
-/** Average share of the offensive snaps over the regular-season games with at least one snap. */
 export function snapShareByPlayer(rows, ids) {
   const shares = new Map();
   for (const row of rows) {
@@ -26,7 +17,7 @@ export function snapShareByPlayer(rows, ids) {
 
 const MIN_DROPBACKS = 100;
 
-/** Expected points added of a passer; a handful of passes would distort the comparison. */
+/** A handful of passes would distort the comparison. */
 function passerEpa(row) {
   const dropbacks = (num(row.attempts) ?? 0) + (num(row.sacks_suffered) ?? 0);
   if (dropbacks < MIN_DROPBACKS) return {};

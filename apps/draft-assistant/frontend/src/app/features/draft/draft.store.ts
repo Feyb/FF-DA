@@ -80,21 +80,18 @@ export { DRAFT_MODE_LABELS };
 
 export { positionalRankForSortSource, rankForSortSource };
 
-/** A DraftPlayerRow enriched with runtime draft-session state for UI display. */
 export interface DraftPlayerDisplayRow extends DraftPlayerRow {
   isDrafted: boolean;
   availabilityRisk: "safe" | "at-risk" | "gone";
   isGoingSoon: boolean;
 }
 
-/** Best-available entry for one position (REQ-BA-01 to REQ-BA-08). */
 export interface BestAvailableEntry {
   position: DraftPositionFilter;
   player: DraftPlayerRow | null;
   availabilityRisk: "safe" | "at-risk" | "gone";
 }
 
-/** Tier drop alert (REQ-TD-01 to REQ-TD-07). */
 export interface TierDropAlert {
   id: string;
   position: DraftPositionFilter;
@@ -103,7 +100,6 @@ export interface TierDropAlert {
   createdAt: number;
 }
 
-/** Per-position roster need entry (REQ-PN-01 to REQ-PN-08). */
 export interface PositionalNeedEntry {
   position: string;
   configured: number;
@@ -138,26 +134,19 @@ interface DraftState {
   tierSource: TierSource;
   valueSource: DraftValueSource;
   sortSource: DraftSortSource;
-  /** Search query for player list filtering (REQ-SN-01). */
   searchQuery: string;
-  /** When true, show only positions with remaining roster slots (REQ-PL-11). */
   neededPositionsOnly: boolean;
-  /** Active tier-drop alerts (REQ-TD-01 to REQ-TD-07). */
   tierDropAlerts: TierDropAlert[];
-  /** Draft mode controls source weights, ContextMod severity, and NeedMultiplier params. */
   draftMode: DraftMode;
-  /** Player IDs already on the user's dynasty roster before this draft started. */
   existingRosterPlayerIds: string[];
-  /** Every league roster before this draft (Sleeper roster.players); [] without a league. */
   leagueRosters: TeamRoster[];
-  /** Sleeper player ID currently shown in the detail drawer; null = closed. */
   selectedDetailPlayerId: string | null;
 }
 
 const RECOMMENDATION_COUNT = 30;
 const DEFAULT_POSITIONS: DraftPositionFilter[] = ["QB", "RB", "WR", "TE"];
 const BEST_AVAILABLE_POSITIONS: DraftPositionFilter[] = ["QB", "RB", "WR", "TE"];
-/** A manual mode choice counts for one draft only (REQ-DM-03). */
+/** A manual mode choice counts for one draft only. */
 const draftModeStorageKey = (draftId: string): string => `draftAssistant.draftMode.${draftId}`;
 const VALID_DRAFT_MODES: DraftMode[] = ["startup", "rookie", "redraft"];
 
@@ -169,12 +158,10 @@ function isDraftMode(value: unknown): value is DraftMode {
   return VALID_DRAFT_MODES.includes(value as DraftMode);
 }
 
-/** "At risk" when the player is more likely gone than still there at the user's next pick (REQ-PA-05). */
 function riskLabel(pAvailAtNext: number | null): "safe" | "at-risk" {
   return pAvailAtNext !== null && pAvailAtNext < 0.5 ? "at-risk" : "safe";
 }
 
-/** Generate a unique alert ID without module-level mutable state. */
 function generateAlertId(position: string, tier: number): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `tier-drop-${crypto.randomUUID()}`;
@@ -227,10 +214,6 @@ export const DraftStore = signalStore(
       return ids;
     }),
 
-    /**
-     * Derive the user's roster_id from draft_order and slot_to_roster_id.
-     * Used to identify "my picks" (REQ-SM-04, REQ-SM-05).
-     */
     userRosterId: computed((): number | null => {
       const userId = appStore.user()?.user_id;
       const draft = store.drafts().find((d) => d.draft_id === store.selectedDraftId()) ?? null;
@@ -241,7 +224,6 @@ export const DraftStore = signalStore(
       return typeof rosterId === "number" ? rosterId : null;
     }),
 
-    /** Pick on the clock: the first pick not made yet (REQ-PO-04). */
     nextPickNumber: computed(() => currentPickNumber(store.picks())),
 
     userDraftSlot: computed((): number | null => {
@@ -260,10 +242,6 @@ export const DraftStore = signalStore(
         : false;
     }),
 
-    /**
-     * The user's next pick in the real pick order; while on the clock, the
-     * following one (REQ-PA-02, REQ-PA-03, REQ-PO-01 to REQ-PO-03).
-     */
     userNextPickNumber: computed((): number | null => {
       const draft = store.selectedDraft();
       const slot = store.userDraftSlot();
@@ -273,9 +251,6 @@ export const DraftStore = signalStore(
     }),
   })),
 
-  // Draft ranking (utils/draft-score.util.ts, shared with the mock draft): overall tier
-  // first, then draft score = consensus value × roster need × (1 + waiting bonus).
-  // NFL stats, age and college metrics are information only and never change the score.
   withComputed(
     (
       store,
@@ -287,10 +262,6 @@ export const DraftStore = signalStore(
       sleeperService = inject(SleeperService),
       myRankingsRepo = inject(MyRankingsRepository),
     ) => {
-      /**
-       * The user's own ranking board for the current mode × format when "Use my
-       * rankings" is on (REQ-MR-11). null = off or no board: the pipeline is untouched.
-       */
       const myRanking = computed((): MyRankingContext | null => {
         const selected = appStore.selectedLeague();
         const league = selected?.league_id === store.selectedLeagueId() ? selected : null;
@@ -298,16 +269,13 @@ export const DraftStore = signalStore(
         return myRankingsRepo.contextFor({ mode: store.draftMode(), superflex });
       });
 
-      // Nflverse data signals — load once, shareReplay(1) inside the service.
       const playerStatsMap = toSignal(nflverse.playerStats$, {
         initialValue: new Map(),
       });
 
-      // CFBD rookie metrics keyed by normalized player name.
       const cfbdMetricsByName = toSignal(cfbd.rookieMetricsByName$, { initialValue: new Map() });
 
-      // Sleeper trending adds — top 100 most-added players in last 24 h.
-      // catchError so a Sleeper outage never crashes the WCS pipeline.
+      // A Sleeper outage must not break the draft score.
       const trendingRaw = toSignal(
         sleeperService.getTrendingPlayers("add", 100).pipe(catchError(() => of([]))),
         { initialValue: [] as { player_id: string; count: number }[] },
@@ -330,7 +298,6 @@ export const DraftStore = signalStore(
       );
       const baseValueByPlayer = computed(() => preparedBoard().base);
 
-      /** Opponents' picks before the user's next one; null when the user has no later pick. */
       const opponentPicks = computed((): number[] | null => {
         const next = store.userNextPickNumber();
         // The user's own pick on the clock is not an opponent's pick.
@@ -344,8 +311,6 @@ export const DraftStore = signalStore(
       );
       const hazardFactors = computed(() => runHazardFactors(store.picks(), positionById()));
 
-      // Maps NFL team code → QB name on the user's current roster (existing + session picks).
-      // Shared between NeedMultiplier (γ stack-synergy) and wcsExplanationByPlayer (#12 template).
       const userQbByTeam = computed((): Map<string, string> => {
         const rowByPlayerId = new Map(store.rows().map((r) => [r.playerId, r]));
         const out = new Map<string, string>();
@@ -364,8 +329,6 @@ export const DraftStore = signalStore(
         return out;
       });
 
-      // Counts the user's drafted picks per bye week.
-      // Shared between NeedMultiplier (δ bye-cluster penalty) and wcsExplanationByPlayer (#14 template).
       const userByeWeekCounts = computed((): Map<number, number> => {
         const rowByPlayerId = new Map(store.rows().map((r) => [r.playerId, r]));
         const userRosterId = store.userRosterId();
@@ -382,7 +345,6 @@ export const DraftStore = signalStore(
         return out;
       });
 
-      /** Smart roster needs; inactive without league rosters, e.g. for a draft opened by URL. */
       const smartNeeds = computed(() =>
         computeSmartNeeds({
           mode: store.draftMode(),
@@ -396,9 +358,6 @@ export const DraftStore = signalStore(
         }),
       );
 
-      // NeedMultiplier: roster-aware position need score per player.
-      // Slot mode: clamp(1 + α·unfilledGap − β·stackedPenalty + γ·stackSynergy − δ·byeCluster)
-      // Smart mode: the need term comes from league-relative strength (smartNeedTerm).
       const needMultiplierByPlayer = computed((): Map<string, number> => {
         const mode = store.draftMode();
         const smart = smartNeeds();
@@ -423,8 +382,6 @@ export const DraftStore = signalStore(
         );
       });
 
-      // EffScore: position-specific composite from nflverse data (WOPR/YPRR/etc.).
-      // Returns null for players with < 6 games (insufficient sample).
       const effScoreByPlayer = computed((): Map<string, number | null> => {
         const rows = store.rows();
         if (rows.length === 0) return new Map();
@@ -440,14 +397,12 @@ export const DraftStore = signalStore(
         return computeEffScores(inputs);
       });
 
-      // SchemeFit: positional archetype vs OC tendency profile.
       const schemeFitByPlayer = computed((): Map<string, number> => {
         const rows = store.rows();
         if (rows.length === 0) return new Map();
         return buildSchemeFitMap(buildSchemeFitInputs(rows));
       });
 
-      // RookieScore: capital + CFBD composite for yearsExp ≤ 2 in rookie/startup mode.
       const rookieScoreByPlayer = computed((): Map<string, number | null> => {
         const rows = store.rows();
         if (rows.length === 0) return new Map();
@@ -472,7 +427,6 @@ export const DraftStore = signalStore(
           new Map([...scoreByPlayer()].map(([playerId, s]) => [playerId, s.score])),
       );
 
-      /** Undrafted players in ranking order: tier first, then draft score (REQ-TF-01). */
       const rankedAvailable = computed((): DraftPlayerRow[] => {
         const picked = store.pickedPlayerIds();
         return sortByRanking(
@@ -482,16 +436,10 @@ export const DraftStore = signalStore(
         );
       });
 
-      /** Place among the available players, starting at 1. */
       const rankingPlaceByPlayer = computed(
         () => new Map(rankedAvailable().map((r, i) => [r.playerId, i + 1])),
       );
 
-      /**
-       * Explanation signals per player — the inputs to `generateExplanation`.
-       * Shared by the rule-based explanation (wcsExplanationByPlayer) and the
-       * AI Draft context (ai-context.util).
-       */
       const wcsSignalsByPlayer = computed((): Map<string, ExplanationSignals> => {
         const baseMap = baseValueByPlayer();
         const scores = scoreByPlayer();
@@ -512,9 +460,7 @@ export const DraftStore = signalStore(
           number
         >;
 
-        // #12 StackSynergy — reuse the shared QB-by-team signal.
         const qbByTeam = userQbByTeam();
-        // #14 ByeWeekCluster — reuse the shared bye-week histogram signal.
         const byeWeekCounts = userByeWeekCounts();
         const { delta } = NEED_WEIGHTS[store.draftMode()];
         const trendingMap = trendingTopTenMap();
@@ -578,10 +524,8 @@ export const DraftStore = signalStore(
         return out;
       });
 
-      // MC tie-break: when the top-3 WCS scores are within 2 pts, simulate 1 000
-      // drafts to estimate each player's P(still on board at userNextPick).
-      // Also include the currently selected detail player so the drawer can show
-      // MC Survival even when tie-break mode is not active.
+      // The player open in the detail drawer is always simulated, because the drawer shows the
+      // survival odds.
       const mcTriggerSignal = computed((): McSimRequest | null => {
         const pickNumbers = opponentPicks();
         if (!pickNumbers || pickNumbers.length === 0) return null;
@@ -657,7 +601,7 @@ export const DraftStore = signalStore(
         scoreByPlayer,
         rankedAvailable,
         rankingPlaceByPlayer,
-        /** True while the ranking order stands in for a missing ADP list (REQ-SRC-04). */
+        /** True while the ranking order stands in for a missing ADP list. */
         adpFromRanking: computed(() => store.rows().length > 0 && preparedBoard().adpFromRanking),
         needMultiplierByPlayer,
         effScoreByPlayer,
@@ -672,10 +616,6 @@ export const DraftStore = signalStore(
         ngsStatsMap,
         ffOppMap,
         draftPicksMap,
-        /**
-         * Player rows with WCS-pipeline fields back-filled. Drives the
-         * weighted-composite sort and any UI surface that needs the new signals.
-         */
         enrichedRows: computed((): DraftPlayerRow[] => {
           const baseMap = baseValueByPlayer();
           const scores = scoreByPlayer();
@@ -708,11 +648,8 @@ export const DraftStore = signalStore(
     },
   ),
 
-  // Second withComputed block — can access userRosterId and userNextPickNumber from the first block.
+  // A second block, because it reads userRosterId and userNextPickNumber from the first.
   withComputed((store, appStore = inject(AppStore)) => ({
-    /**
-     * Positional need entries derived from League roster_positions config (REQ-PN-01 to REQ-PN-08).
-     */
     positionalNeeds: computed((): PositionalNeedEntry[] => {
       const league = appStore.selectedLeague();
       const rosterPositions = league?.roster_positions ?? [];
@@ -727,12 +664,6 @@ export const DraftStore = signalStore(
       return computeStarterSlotNeeds(configuredByPos, filledByPos);
     }),
 
-    /**
-     * All player rows (including drafted) sorted by the active sortSource.
-     * Filtered by searchQuery and neededPositionsOnly when active.
-     * Drafted players carry isDrafted=true and availability risk info for display.
-     * REQ-PL-01, REQ-PL-02, REQ-PL-05, REQ-PL-06, REQ-SN-01 to REQ-SN-07, REQ-PL-11.
-     */
     allPlayerRows: computed((): DraftPlayerDisplayRow[] => {
       const sortSrc = store.sortSource();
       const selected = new Set(store.selectedPositions());
@@ -745,11 +676,10 @@ export const DraftStore = signalStore(
       const query = store.searchQuery().toLowerCase().trim();
       const neededOnly = store.neededPositionsOnly();
 
-      // Compute needed positions when filter is active
       const neededPositions = new Set<string>();
       const smart = store.smartNeeds();
       if (neededOnly && smart.active) {
-        // Smart mode: bottom-half positions; never empty — fall back to the weakest.
+        // The filter must never be empty, so it falls back to the weakest position.
         for (const need of smart.needs) if (need.isNeed) neededPositions.add(need.position);
         if (neededPositions.size === 0 && smart.needs[0]) {
           neededPositions.add(smart.needs[0].position);
@@ -788,16 +718,11 @@ export const DraftStore = signalStore(
     }),
 
     /**
-     * Board tiers for the player list (REQ-BT-01 to REQ-BT-06), over undrafted rows of
-     * the active pool in display order. Tier 1 is always the first undrafted row and
-     * tiers never go back up. The draft score sort shows the ranking tiers; rank sorts
-     * show tiers calculated from the consensus value.
-     * Sorts that are not value orders (ADP delta, value gap) and the legacy
-     * tier sorts return an empty map (callers fall back to their own labels).
+     * ADP delta, value gap and the legacy tier sorts are not value orders, so they have no board
+     * tiers.
      */
     boardTierByPlayer: computed((): Map<string, BoardTierInfo> => {
       const src = store.sortSource();
-      // The ranking tiers head the ranking (REQ-TF-05); my tiers head every sort (REQ-MR-13).
       if (src === "weightedComposite" || store.myRanking()) {
         const selected = new Set(store.selectedPositions());
         const picked = store.pickedPlayerIds();
@@ -817,8 +742,7 @@ export const DraftStore = signalStore(
       ) {
         return new Map();
       }
-      // Active pool: position + rookie filters, undrafted. Search and "Needs only"
-      // are view filters and must not renumber tiers.
+      // Search and "Needs only" are view filters and must not renumber the tiers.
       const selected = new Set(store.selectedPositions());
       const picked = store.pickedPlayerIds();
       const pool = store
@@ -870,10 +794,6 @@ export const DraftStore = signalStore(
         });
     }),
 
-    /**
-     * The best undrafted players in the order of the main list (REQ-BA-09), "avoid"
-     * players last (REQ-MR-14). Position filters do not apply.
-     */
     recommendations: computed((): DraftPlayerRow[] => {
       const byId = new Map(store.enrichedRows().map((r) => [r.playerId, r]));
       const avoidIds = store.myRanking()?.avoidIds;
@@ -909,9 +829,6 @@ export const DraftStore = signalStore(
         });
     }),
 
-    /**
-     * My roster picks — picks belonging to the current user's team (REQ-SM-04).
-     */
     myRosterPicks: computed(() => {
       const rosterId = store.userRosterId();
       if (rosterId === null) return [];
@@ -922,9 +839,6 @@ export const DraftStore = signalStore(
         .sort((a, b) => a.pick_no - b.pick_no);
     }),
 
-    /**
-     * My roster player rows — enriched rows for the user's drafted players (REQ-SM-04 to REQ-SM-06).
-     */
     myRosterRows: computed((): DraftPlayerRow[] => {
       const rosterId = store.userRosterId();
       if (rosterId === null) return [];
@@ -944,11 +858,6 @@ export const DraftStore = signalStore(
       [...store.picks()].sort((a, b) => b.pick_no - a.pick_no).slice(0, 10),
     ),
 
-    /**
-     * Best available player per position: the main list's top player at each one
-     * (REQ-BA-02 to REQ-BA-08), "avoid" players only when nobody else is left.
-     * Positions are ordered by need (REQ-BA-07).
-     */
     bestAvailableByPosition: computed((): BestAvailableEntry[] => {
       const selected = store.selectedPositions();
       const byId = new Map(store.enrichedRows().map((r) => [r.playerId, r]));
@@ -964,7 +873,6 @@ export const DraftStore = signalStore(
         store.existingRosterPlayerIds(),
       );
       const needs = positionStarterNeeds(configuredByPos, filledByPos);
-      // Smart mode orders by league-relative weakness (weakest first).
       const smart = store.smartNeeds();
       const weaknessByPos = new Map(smart.needs.map((n) => [n.position as string, n.rankFraction]));
       const urgency = (pos: DraftPositionFilter): number =>
@@ -1003,7 +911,6 @@ export const DraftStore = signalStore(
         `draftAssistant.positions.${leagueId}`;
       let modeRequest = 0;
 
-      /** The mode for a draft: the user's choice for this draft, else what the draft is (REQ-DM-01). */
       const modeFor = (
         draft: SleeperDraft | null,
         league: League | null,
@@ -1247,11 +1154,6 @@ export const DraftStore = signalStore(
         };
       };
 
-      /**
-       * Detect tier drops after new picks are received (REQ-TD-01 to REQ-TD-07).
-       * Returns alerts for each position whose last undrafted player of a tier was taken.
-       * Deduplicates by (position, droppedTier) to handle multiple picks in one poll.
-       */
       const detectTierDrops = (
         newPickedIds: Set<string>,
         prevPickedIds: Set<string>,
@@ -1260,11 +1162,9 @@ export const DraftStore = signalStore(
         const newlyPickedIds = [...newPickedIds].filter((id) => !prevPickedIds.has(id));
         if (newlyPickedIds.length === 0) return [];
 
-        // Overall ranking tier (REQ-TF-01), the same tiers that order the board.
         const { tiers } = store.preparedBoard();
         const tierOf = (row: DraftPlayerRow): number | null => tiers.get(row.playerId) ?? null;
 
-        // Group remaining undrafted rows by position + tier
         const undraftedByPosTier = new Map<string, DraftPlayerRow[]>();
         for (const row of rows) {
           if (newPickedIds.has(row.playerId)) continue;
@@ -1276,7 +1176,7 @@ export const DraftStore = signalStore(
           undraftedByPosTier.set(key, existing);
         }
 
-        // Deduplicate: only one alert per (position, droppedTier) per refresh
+        // One poll can bring several picks from the same tier.
         const seen = new Set<string>();
         const alerts: TierDropAlert[] = [];
 
@@ -1290,10 +1190,8 @@ export const DraftStore = signalStore(
 
           const remaining = undraftedByPosTier.get(key) ?? [];
 
-          // If nobody at the position remains in this tier → tier drop
           if (remaining.length === 0) {
             seen.add(key);
-            // Find the next available tier for this position
             const undraftedSamePosRows = rows
               .filter(
                 (r) =>
@@ -1568,8 +1466,8 @@ export const DraftStore = signalStore(
           });
         },
         /**
-         * Manual mode for the open draft (REQ-DM-03). The mode decides which values and
-         * ADP are loaded, so mode and player rows change together.
+         * The mode decides which values and ADP are loaded, so mode and player rows change
+         * together.
          */
         async setDraftMode(draftMode: DraftMode): Promise<void> {
           const draft = store.selectedDraft();
@@ -1627,10 +1525,6 @@ export const DraftStore = signalStore(
 
           storage.setItem(starStorageKey(leagueId), next);
         },
-        /**
-         * Clears all session-specific storage keys and resets the draft state.
-         * Returns the app to the draft-source selection screen (REQ-SM-08).
-         */
         resetSession(): void {
           stopPolling();
           const leagueId = store.selectedLeagueId();
@@ -1661,21 +1555,17 @@ export const DraftStore = signalStore(
         stopPolling(): void {
           stopPolling();
         },
-        /** Update search query (REQ-SN-01 to REQ-SN-07). */
         setSearchQuery(query: string): void {
           patchState(store, { searchQuery: query });
         },
-        /** Toggle "needed positions only" filter (REQ-PL-11). */
         toggleNeededPositionsOnly(): void {
           patchState(store, { neededPositionsOnly: !store.neededPositionsOnly() });
         },
-        /** Dismiss a specific tier-drop alert by id (REQ-TD-03). */
         dismissTierAlert(id: string): void {
           patchState(store, {
             tierDropAlerts: store.tierDropAlerts().filter((a) => a.id !== id),
           });
         },
-        /** Open the player detail drawer for the given Sleeper player ID; null closes it. */
         selectDetailPlayer(id: string | null): void {
           patchState(store, { selectedDetailPlayerId: id });
         },

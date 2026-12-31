@@ -1,6 +1,5 @@
 <div class="board-outer p-2" [style.--board-teams]="teamCount()">
   @if (isLoading() || teamCount() === 0) {
-    <!-- Skeleton loading state -->
     <div
       class="board-skeleton"
       [ngStyle]="{
@@ -17,7 +16,6 @@
       }
     </div>
   } @else {
-    <!-- Team header row -->
     <div class="board-headers" [ngStyle]="{ 'grid-template-columns': gridColumnsStyle() }">
       @for (header of headers(); track header.slot) {
         <div class="header-cell" [class.header-mine]="header.isMyTeam">
@@ -35,7 +33,6 @@
       }
     </div>
 
-    <!-- Grid rows -->
     @for (row of gridRows(); track row.round) {
       <div class="board-row" [ngStyle]="{ 'grid-template-columns': gridColumnsStyle() }">
         @for (cell of row.cells; track cell.pickNo) {

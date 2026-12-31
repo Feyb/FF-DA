@@ -52,7 +52,6 @@
     }
 
     @if (showKeepers()) {
-      <!-- REQ-KP-01: lazy chunk, only loaded when the Keepers tab is opened -->
       @defer {
         <app-team-view-keepers [selectedRosterId]="store.selectedRosterId()" />
       } @placeholder {
@@ -101,7 +100,6 @@
         />
       }
 
-      <!-- REQ-MU-01: Weekly Matchup Preview (lazy chunk) -->
       @defer {
         <app-team-view-matchup
           [rosterId]="store.selectedRosterId()"

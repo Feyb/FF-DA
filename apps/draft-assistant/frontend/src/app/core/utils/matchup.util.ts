@@ -1,23 +1,10 @@
-/**
- * Weekly Matchup Preview — pure functions (REQ-MU-*).
- *
- * - Opponent lookup from Sleeper `/league/{id}/matchups/{week}` (shared `matchup_id`).
- * - Per-player projected / actual / remaining points.
- * - Slot-by-slot pairing (both sides share league.roster_positions).
- * - Normal-approximation win probability and position-group edge summary.
- *
- * Projections themselves (Sleeper weekly projections in the league's reception scoring)
- * and the unavailable rule (`isUnavailableInjuryStatus`) are shared with Start/Sit.
- */
 import { SleeperMatchupEntry } from "../models";
 import { isUnavailableInjuryStatus, starterSlots } from "./start-sit.util";
 
-/** pre = no game played yet, live = week in progress, final = week completed. */
 export type MatchupPhase = "pre" | "live" | "final";
 
 export type MatchupZeroReason = "bye" | "injury";
 
-/** Coefficient of variation per position (SD ≈ cv × projection). */
 export const POSITION_CV: Readonly<Record<string, number>> = {
   QB: 0.35,
   RB: 0.5,
@@ -28,13 +15,11 @@ export const POSITION_CV: Readonly<Record<string, number>> = {
 };
 export const DEFAULT_CV = 0.55;
 
-/** Position groups of the edge summary, in display order. */
 export const EDGE_GROUPS = ["QB", "RB", "WR", "TE", "FLEX", "K", "DEF", "IDP"] as const;
 export type EdgeGroup = (typeof EDGE_GROUPS)[number];
 
 const FLEX_SLOTS = new Set(["FLEX", "SUPER_FLEX", "WRRB_FLEX", "REC_FLEX"]);
 const EMPTY_SLOT_ID = "0";
-/** Below this difference (points) a row / group is a push. */
 const EDGE_EPSILON = 0.05;
 
 export interface MatchupPlayerInput {
@@ -44,9 +29,7 @@ export interface MatchupPlayerInput {
   team: string | null;
   injuryStatus: string | null;
   onBye: boolean;
-  /** Sleeper projection in league reception scoring; null = none. */
   projection: number | null;
-  /** Actual points from the matchup entry (`players_points`); null = none. */
   actual: number | null;
 }
 
@@ -56,13 +39,9 @@ export interface MatchupPlayerLine {
   position: string;
   team: string | null;
   injuryStatus: string | null;
-  /** Projection used (0 when on bye / unavailable / no projection). */
   projected: number;
-  /** Actual points; null before the week started. */
   actual: number | null;
-  /** Projected points still to come (0 once the player is considered played). */
   remaining: number;
-  /** actual + remaining (pre: projection; final: actual). */
   expected: number;
   zeroReason: MatchupZeroReason | null;
 }
@@ -71,19 +50,14 @@ export interface MatchupSlotRow {
   slot: string;
   mine: MatchupPlayerLine | null;
   theirs: MatchupPlayerLine | null;
-  /** Expected-points difference (mine − theirs). */
   diff: number;
   edge: "mine" | "theirs" | "even";
 }
 
 export interface MatchupSideTotals {
-  /** Actual points so far (null pre-game). */
   actual: number | null;
-  /** Sum of the starters' projections. */
   projected: number;
-  /** Mean of the final score: actual + remaining projection (pre: projection). */
   mean: number;
-  /** Standard deviation of the final score (remaining players only). */
   sd: number;
 }
 
@@ -95,7 +69,6 @@ export interface EdgeGroupSummary {
   edge: "mine" | "theirs" | "even";
 }
 
-/** The opponent entry for `rosterId` (same non-null matchup_id), or null (bye / eliminated). */
 export function findOpponentEntry(
   entries: readonly SleeperMatchupEntry[],
   rosterId: number,
@@ -106,11 +79,6 @@ export function findOpponentEntry(
   return theirs ? { mine, theirs } : null;
 }
 
-/**
- * Phase of a week. Weeks before the current one are final; later weeks have not started.
- * The current week is live as soon as any roster in the league has points.
- * In the post-season every regular-season week is final.
- */
 export function matchupPhase(
   week: number,
   currentWeek: number,
@@ -124,9 +92,8 @@ export function matchupPhase(
 }
 
 /**
- * Score one starter for the phase.
- * Live limitation: Sleeper's public API has no per-game status, so a player with 0 actual
- * points in a live week is treated as not yet played (remaining = projection).
+ * Sleeper's public API has no per-game status, so a player with 0 actual points in a live week
+ * counts as not yet played.
  */
 export function scoreMatchupPlayer(
   input: MatchupPlayerInput,
@@ -169,7 +136,6 @@ export function scoreMatchupPlayer(
   };
 }
 
-/** Starter ids of a matchup entry aligned with the league's starter slots (null = empty). */
 export function alignStarters(
   rosterPositions: readonly string[],
   starters: readonly (string | null)[] | null | undefined,
@@ -182,7 +148,6 @@ export function alignStarters(
   return { slots, ids };
 }
 
-/** Pair both lineups slot by slot (same slot order for both sides). */
 export function pairSlots(
   slots: readonly string[],
   mine: readonly (MatchupPlayerLine | null)[],
@@ -200,7 +165,7 @@ export function positionCv(position: string): number {
   return POSITION_CV[position] ?? DEFAULT_CV;
 }
 
-/** Team SD = sqrt(Σ (cv_pos × remaining_i)²) — only players still to play add variance. */
+/** Only players still to play add variance. */
 export function teamStdDev(lines: readonly (MatchupPlayerLine | null)[]): number {
   let variance = 0;
   for (const line of lines) {
@@ -212,8 +177,7 @@ export function teamStdDev(lines: readonly (MatchupPlayerLine | null)[]): number
 }
 
 /**
- * Totals for one side. `entryPoints` = the matchup entry's team `points` (authoritative
- * actual total when present; else the starters' actual points are summed).
+ * The entry's team points are the authoritative total, so they win over the sum of the starters.
  */
 export function sideTotals(
   lines: readonly (MatchupPlayerLine | null)[],
@@ -239,10 +203,7 @@ export function sideTotals(
   };
 }
 
-/**
- * Standard normal CDF Φ(x). Abramowitz & Stegun 7.1.26 erf approximation
- * (absolute error < 1.5e-7).
- */
+/** Abramowitz & Stegun 7.1.26 (absolute error below 1.5e-7). */
 export function normalCdf(x: number): number {
   if (!Number.isFinite(x)) return x > 0 ? 1 : 0;
   if (x === 0) return 0.5; // exact (the approximation is off by ~5e-10 here)
@@ -255,10 +216,6 @@ export function normalCdf(x: number): number {
   return x >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf);
 }
 
-/**
- * P(A beats B) = Φ((meanA − meanB) / sqrt(sdA² + sdB²)).
- * Zero total variance: 1 / 0 by the sign of the difference, 0.5 for a tie.
- */
 export function winProbability(meanA: number, sdA: number, meanB: number, sdB: number): number {
   const diff = meanA - meanB;
   const sd = Math.sqrt(sdA * sdA + sdB * sdB);
@@ -269,7 +226,6 @@ export function winProbability(meanA: number, sdA: number, meanB: number, sdB: n
   return normalCdf(diff / sd);
 }
 
-/** Edge-summary group of a lineup slot. */
 export function slotGroup(slot: string): EdgeGroup {
   if (slot === "QB" || slot === "RB" || slot === "WR" || slot === "TE") return slot;
   if (FLEX_SLOTS.has(slot)) return "FLEX";
@@ -278,7 +234,6 @@ export function slotGroup(slot: string): EdgeGroup {
   return "IDP";
 }
 
-/** Expected points per position group (by slot) for both sides; only groups present. */
 export function edgeSummary(rows: readonly MatchupSlotRow[]): EdgeGroupSummary[] {
   const sums = new Map<EdgeGroup, { mine: number; theirs: number }>();
   for (const row of rows) {

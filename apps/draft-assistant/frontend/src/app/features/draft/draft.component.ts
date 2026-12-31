@@ -66,7 +66,6 @@ import { draftTeamsCount } from "./draft-report/draft-report-input.util";
 export class DraftComponent {
   protected readonly store = inject(DraftStore);
 
-  /** Fresh draft data (incl. WCS + EffScore) for the Compare view (REQ-PC-02). */
   protected readonly compareSnapshotFor = (playerId: string): ComparePlayerSnapshot | null => {
     const row = this.store.enrichedRows().find((r) => r.playerId === playerId);
     if (!row) return null;
@@ -78,28 +77,23 @@ export class DraftComponent {
   protected readonly aiSettings = inject(AiSettingsStore);
   protected readonly aiStore = inject(AiAssistantStore);
   protected readonly isAiDesktop = injectIsAiDesktop();
-  /**
-   * Mobile AI Assistant bottom sheet (declared in the template so it shares DraftStore).
-   * Resets to closed whenever the layout switches to desktop or AI becomes unconfigured.
-   */
+  /** Declared in the template, so that it shares DraftStore. */
   protected readonly aiSheetOpen = linkedSignal({
     source: () => this.isAiDesktop() || !this.aiSettings.isConfigured(),
     computation: () => false,
   });
   /**
-   * Keeps the sheet content alive until its close animation ends. Linked to the same source
-   * because the sheet is removed (no zAfterClose) when the layout switches to desktop.
+   * Linked to the same source, because zAfterClose does not fire when the sheet is removed on a
+   * switch to desktop.
    */
   protected readonly aiSheetRendered = linkedSignal({
     source: () => this.isAiDesktop() || !this.aiSettings.isConfigured(),
     computation: () => false,
   });
-  /** Full-screen Draft report dialog; its content is @defer-loaded (REQ-DG-10). */
   protected readonly draftReportOpen = signal(false);
-  /** Report content exists only while the dialog is shown (incl. its close animation). */
+  /** Keeps the content until the close animation ends. */
   protected readonly draftReportRendered = signal(false);
 
-  /** Draft report: enabled after one full round (REQ-DG-01). */
   protected readonly draftReportAvailable = computed(() =>
     isDraftReportAvailable(
       this.store.picks().filter((p) => !!p.player_id).length,
@@ -118,7 +112,6 @@ export class DraftComponent {
   );
 
   constructor() {
-    // "Why this pick?" (or any openPanel call) opens the bottom sheet on mobile.
     let lastSeq = this.aiStore.openRequestSeq();
     effect(() => {
       const seq = this.aiStore.openRequestSeq();

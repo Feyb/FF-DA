@@ -16,11 +16,7 @@ interface SlotRow {
   changed: boolean;
 }
 
-/**
- * REQ-SS-01: Start/Sit lineup optimizer card (presentational). Shows current vs optimal
- * totals, bye/injury flags and the slot-by-slot lineup; the swap list itself is the
- * page's lineup suggestions (same projections, ≥ 2 pt edge) so there is one list only.
- */
+/** The swaps shown are the page's lineup suggestions, so that there is only one list. */
 @Component({
   selector: "app-team-view-start-sit",
   templateUrl: "./team-view-start-sit.component.html",
@@ -35,11 +31,8 @@ export class TeamViewStartSitComponent {
   readonly selectedWeek = input<number | null>(null);
   readonly currentWeek = input<number | null>(null);
   readonly maxWeek = input(18);
-  /** Projection scoring shown in the header, e.g. "Half-PPR". */
   readonly scoringLabel = input("Half-PPR");
-  /** Number of swap suggestions shown above (LineupSuggestionService.buildSuggestions). */
   readonly suggestionCount = input(0);
-  /** Projected-points edge a swap needs before it is suggested. */
   readonly minGain = input(2);
   readonly weekChange = output<number>();
 
@@ -83,7 +76,6 @@ export class TeamViewStartSitComponent {
     return `+${this.formatScore(value)} ${unit}`;
   }
 
-  /** Why two starters trade slots (REQ-SS-08), kickoff times in the user's time zone. */
   protected orderReason(change: LineupOrderChange): string {
     const { later, earlier, replacement } = change;
     return (

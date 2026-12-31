@@ -1,14 +1,6 @@
 /**
- * Hand-curated offensive-coordinator tendency profiles for all 32 NFL teams.
- * Updated for the 2026 season. Used by the SchemeFit utility.
- *
- * Fields:
- *   proe          — Pass Rate Over Expected bucket (elite|high|avg|low|run_heavy)
- *   pace          — Offensive pace (hurry_up|fast|avg|slow)
- *   personnel11   — 11 personnel (1 RB + 1 TE) usage rate (high|avg|low)
- *   motion        — Pre-snap motion / shift rate (high|avg|low)
- *   passConc      — Aerial concentration index: degree to which targets
- *                   concentrate on top-1 WR vs. spreading (high|avg|low)
+ * Hand-curated for the 2026 season. `proe` = pass rate over expected, `passConc` = how much the
+ * targets concentrate on the top receiver.
  */
 
 export type ProeBucket = "elite" | "high" | "avg" | "low" | "run_heavy";

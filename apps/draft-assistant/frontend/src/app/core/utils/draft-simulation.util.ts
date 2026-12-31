@@ -1,16 +1,12 @@
 import { ExpectedPick, pickHazard } from "./survival.util";
 
-/** Monte Carlo draft simulation; runs in draft-mc.worker.ts. */
-
 export interface McSimPlayer extends ExpectedPick {
   playerId: string;
-  /** > 1 while the player's position is on a run. */
   hazardFactor: number;
 }
 
 export interface McSimRequest {
   players: McSimPlayer[];
-  /** Overall numbers of the opponents' picks before the user's next pick. */
   pickNumbers: number[];
   targetPlayerIds: string[];
   trials: number;
@@ -20,9 +16,6 @@ export interface McSimResult {
   confidence: { playerId: string; survivalRate: number }[];
 }
 
-// ── Math helpers ─────────────────────────────────────────────────────────────
-
-/** Returns the sampled index, or -1 when all weights are zero. */
 function weightedSampleIndex(weights: number[]): number {
   let total = 0;
   for (const w of weights) total += w;
@@ -35,12 +28,10 @@ function weightedSampleIndex(weights: number[]): number {
   return weights.length - 1;
 }
 
-// ── Simulation ────────────────────────────────────────────────────────────────
-
 export function runSimulation(req: McSimRequest): McSimResult {
   const { players, pickNumbers, targetPlayerIds, trials } = req;
 
-  // Every pick takes one player, sampled by the same hazard the formula uses (survival.util.ts).
+  // The same hazard as in survival.util.ts, so that the simulation and the formula agree.
   const hazards = pickNumbers.map((n) => players.map((p) => pickHazard(n, p) * p.hazardFactor));
 
   // Precompute id→index map once so inner loops avoid O(n) indexOf scans.
@@ -60,7 +51,6 @@ export function runSimulation(req: McSimRequest): McSimResult {
       if (idx >= 0) available[idx] = false;
     }
 
-    // Check which target players survived to the user's next pick.
     for (let i = 0; i < targetPlayerIds.length; i++) {
       const idx = targetIndices[i];
       if (idx < 0 || available[idx]) {

@@ -22,32 +22,23 @@ import { buildFullName } from "../utils/player-name.util";
 type ActivePositions = readonly ("QB" | "RB" | "WR" | "TE")[];
 const DEFAULT_ACTIVE_POSITIONS: ActivePositions = ["QB", "RB", "WR", "TE"];
 
-/**
- * Identifies which external ranking source should be fetched and merged into
- * the normalised `DraftPlayerRow`.
- */
 export type RankingSource = "ktc" | "flock" | "flockRookie" | "fpAdp" | "fc" | "ffc";
 
 const ALL_SOURCES: readonly RankingSource[] = ["ktc", "flock", "flockRookie", "fpAdp", "fc", "ffc"];
 
-/** The league shape that decides which list of each source is loaded (REQ-SRC-01). */
 export interface LeagueFormat {
   isSuperflex: boolean;
   mode: DraftMode;
-  /** Points per reception, for the redraft ADP list. Default: Half PPR. */
   receptionPoints?: number;
 }
 
 export interface BuildPlayerRowsInput {
   format: LeagueFormat;
   season: number;
-  /** Defaults to all sources. Pass a subset to skip fetches the caller does not need. */
   sources?: readonly RankingSource[];
-  /** Defaults to QB/RB/WR/TE. */
   positions?: ActivePositions;
 }
 
-/** The source entries that belong to one player. */
 interface PlayerSources {
   ktc?: KtcPlayer;
   flock?: FlockPlayer;
@@ -63,15 +54,6 @@ function fullNameOf(source: SleeperCatalogPlayer): string {
   return source.full_name?.trim() || buildFullName(source.first_name ?? "", source.last_name ?? "");
 }
 
-/**
- * Owns the pipeline that turns the Sleeper player catalog into a
- * `DraftPlayerRow[]`. Internally fetches every ranking adapter required by the
- * caller's `SourceSet`, joins them to the catalog, normalises each player,
- * and computes `sleeperRank` plus `adpDelta`.
- *
- * Callers pass a `LeagueFormat` and the `RankingSource`s they care about; they
- * never see adapter Maps.
- */
 @Injectable({ providedIn: "root" })
 export class PlayerNormalizationService {
   private readonly sleeperService = inject(SleeperService);
@@ -138,8 +120,8 @@ export class PlayerNormalizationService {
       }))
       .filter((p) => p.fullName.length > 0);
 
-    // Flock's playerId looks like a Sleeper ID but is a different number for newer
-    // players, so only FantasyCalc is joined by ID (REQ-MATCH-01).
+    // Flock's playerId looks like a Sleeper ID but is a different number for newer players, so
+    // only FantasyCalc is joined by ID.
     const ktc = matchPlayers(catalog, ktcPlayers);
     const flock = matchPlayers(catalog, flockPlayers);
     const flockRookie = matchPlayers(catalog, flockRookies);
@@ -189,8 +171,7 @@ export class PlayerNormalizationService {
     const flockAverageRank = flockPlayer?.averageRank ?? null;
     const fpAdpRank = fpAdpPlayer?.adpRank ?? null;
 
-    // SRS §3.1: combinedTier = sum of all available source tiers (lower = better).
-    // For prospects absent from veteran Flock rankings, fall back to rookie Flock tier.
+    // Prospects are missing from Flock's veteran rankings, so their rookie tier stands in.
     const flockRookieTierVal = flockRookiePlayer?.averageTier ?? null;
     const effectiveFlockTier = flockTier ?? flockRookieTierVal;
     const combinedTier =
@@ -205,10 +186,9 @@ export class PlayerNormalizationService {
         ? (ktcPositionalTier ?? 0) + (effectiveFlockPositionalTier ?? 0)
         : null;
 
-    // ADP: use flockAverageRank as proxy for Sleeper ADP (REQ-DS-05 / REQ-ADP-01).
+    // Flock's average rank stands in for Sleeper ADP.
     const adpRank = flockAverageRank;
 
-    // valueGap = |ktcOverallTier – flockAverageTier| (REQ-VG-01).
     let valueGap: number | null = null;
     if (ktcOverallTier !== null && flockTier !== null) {
       valueGap = Math.abs(ktcOverallTier - flockTier);
@@ -259,7 +239,6 @@ export class PlayerNormalizationService {
     };
   }
 
-  /** Assigns `sleeperRank` via KTC rank, then `adpDelta` (REQ-ADP-02). */
   private rankRows(rawRows: UnrankedRow[]): DraftPlayerRow[] {
     const sorted = [...rawRows].sort(
       (a, b) => (a.ktcRank ?? Number.MAX_SAFE_INTEGER) - (b.ktcRank ?? Number.MAX_SAFE_INTEGER),
@@ -269,9 +248,8 @@ export class PlayerNormalizationService {
     return rawRows.map((row) => {
       const sleeperRank = rankMap.get(row.playerId) ?? Number.MAX_SAFE_INTEGER;
 
-      // REQ-ADP-02: adpDelta = adpRank (flockAverageRank) minus average expert consensus (sleeperRank + ktcRank) / 2.
-      // flockAverageRank is intentionally excluded from the denominator to avoid including
-      // the ADP reference value on both sides of the comparison (circular logic).
+      // The Flock rank is left out of the expert average; otherwise it would be on both sides of
+      // the comparison.
       let adpDelta: number | null = null;
       if (row.adpRank !== null) {
         const expertRanks: number[] = [sleeperRank];

@@ -15,7 +15,6 @@ import { buildMockPool } from "../mock-draft/mock-draft.testing";
 import { DraftMode } from "./config/mode-weights";
 import { DraftStore } from "./draft.store";
 
-/** The smallest mock draft. */
 const TEAMS = 8;
 const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
 const SLOT = 2;
@@ -109,7 +108,6 @@ describe("draft ranking over a whole draft", () => {
   const order = (store: InstanceType<typeof DraftStore>) =>
     store.rankedAvailable().map((r) => r.playerId);
 
-  /** Mirrors the picks of the mock draft into the real one. */
   async function mirror(s: ReturnType<typeof setup>): Promise<void> {
     sleeperPicks = s.mock.picks().map(
       (p) =>

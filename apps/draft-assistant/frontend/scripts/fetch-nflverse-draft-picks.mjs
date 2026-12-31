@@ -1,10 +1,3 @@
-/**
- * Fetch the NFL draft round and overall pick per player.
- *
- * Source: draft_picks/draft_picks.csv
- * Output: src/assets/nflverse/draft-picks.json
- * Usage: node scripts/fetch-nflverse-draft-picks.mjs
- */
 import { fetchRows, loadSleeperIds, num, runWhenStarted, writeAsset } from "./lib/nflverse.mjs";
 
 export function buildDraftPicks(rows, ids) {

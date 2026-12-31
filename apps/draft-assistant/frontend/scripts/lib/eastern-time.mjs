@@ -16,10 +16,6 @@ function easternWallClock(epochMs) {
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
 }
 
-/**
- * nflverse `gameday` (YYYY-MM-DD) + `gametime` (HH:MM, US Eastern) → ISO UTC.
- * Null when the time is missing (not scheduled yet).
- */
 export function easternToIso(gameday, gametime) {
   const wall = Date.parse(`${gameday}T${gametime}:00Z`);
   if (Number.isNaN(wall)) return null;

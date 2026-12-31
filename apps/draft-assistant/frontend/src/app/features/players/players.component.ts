@@ -86,7 +86,6 @@ export class PlayersComponent {
   private readonly statsService = inject(SleeperStatsService);
   protected readonly compareStore = inject(CompareStore);
 
-  /** Fresh page data for the Compare view (REQ-PC-02). */
   protected readonly compareSnapshotFor = (playerId: string): ComparePlayerSnapshot | null => {
     const row = this.store.displayedRows().find((r) => r.playerId === playerId);
     return row ? toCompareSnapshot(row) : null;
@@ -113,13 +112,11 @@ export class PlayersComponent {
 
   private static readonly PAGE_SIZE = 150;
 
-  /** Rendered row count; resets whenever filters/sort change the result set. */
   private readonly rowLimit = linkedSignal(() => {
     this.store.displayedRows();
     return PlayersComponent.PAGE_SIZE;
   });
 
-  // ── Fantasy season stats (live Sleeper, league scoring) ─────────────────────
   private readonly playerStats = inject(PlayerStatsService);
   protected readonly statsSeason = this.playerStats.primarySeason;
   protected readonly scoringLabel = this.playerStats.scoringLabel;
@@ -138,7 +135,6 @@ export class PlayersComponent {
       : { ppg: null, points: null, finish: null, gp: null };
   }
 
-  /** Store order, re-sorted by PPG / season points when one of those sorts is picked. */
   protected readonly sortedRows = computed(() => {
     const rows = this.store.displayedRows();
     const sortBy = this.store.sortBy();
@@ -150,7 +146,6 @@ export class PlayersComponent {
       if (!s) return null;
       return sortBy === "ppg" ? (s.ppgRank !== null ? s.ppg : null) : s.points;
     };
-    // Players without stats (or too few games for a PPG rank) always sink to the bottom.
     return [...rows].sort((a, b) => {
       const ka = key(a.playerId);
       const kb = key(b.playerId);

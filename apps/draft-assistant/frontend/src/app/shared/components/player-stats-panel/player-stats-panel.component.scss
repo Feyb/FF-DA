@@ -16,7 +16,6 @@
   min-width: 0;
 }
 
-// Wide (inline on the Players page): summary/usage left, game log + career right.
 @container (min-width: 820px) {
   .cols {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -110,7 +109,6 @@
   }
 }
 
-// ── Metric tiles ───────────────────────────────────────────────────────
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -156,7 +154,6 @@
   font-size: 0.8125rem;
 }
 
-// ── Chart ─────────────────────────────────────────────────────────────
 .chart-wrap {
   overflow-x: auto;
 }
@@ -219,7 +216,6 @@
   fill: color-mix(in srgb, var(--on-surface) 55%, transparent);
 }
 
-// ── Tables ────────────────────────────────────────────────────────────
 .table-scroll {
   overflow-x: auto;
 }

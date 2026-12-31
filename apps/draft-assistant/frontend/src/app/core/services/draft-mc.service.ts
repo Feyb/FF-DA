@@ -4,11 +4,6 @@ import type { McSimRequest, McSimResult } from "../utils/draft-simulation.util";
 
 export type { McSimRequest, McSimResult } from "../utils/draft-simulation.util";
 
-/**
- * Manages the Monte Carlo simulation Web Worker for draft tie-break analysis.
- * Each call to runSimulation() terminates any in-progress simulation and starts
- * a fresh one, so the caller should debounce/switchMap as needed.
- */
 @Injectable({ providedIn: "root" })
 export class DraftMcService {
   private worker: Worker | null = null;

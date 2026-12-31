@@ -1,7 +1,6 @@
 import type { DraftMode } from "../../../features/draft/config/mode-weights";
 import type { ExplanationSignals } from "../../../features/draft/score-explanation.util";
 
-/** Models selectable in AI settings. */
 export type AiModel = "claude-haiku-5-5" | "claude-sonnet-5-5";
 
 export const AI_MODELS: readonly { value: AiModel; label: string }[] = [
@@ -10,8 +9,6 @@ export const AI_MODELS: readonly { value: AiModel; label: string }[] = [
 ];
 
 export const DEFAULT_AI_MODEL: AiModel = "claude-haiku-5-5";
-
-// ── Anthropic request / stream ──────────────────────────────────────────────
 
 export interface AiTextBlock {
   type: "text";
@@ -24,16 +21,13 @@ export interface AiRequestMessage {
   content: string | AiTextBlock[];
 }
 
-/** One request to the Messages API (model comes from AiSettingsStore). */
 export interface AiRequest {
   system?: AiTextBlock[];
   messages: AiRequestMessage[];
   maxTokens: number;
-  /** Overrides the model from settings (used by "Test key"). */
   model?: AiModel;
 }
 
-/** Token usage reported by the API on the final message. */
 export interface AiUsage {
   input_tokens: number;
   output_tokens: number;
@@ -52,7 +46,6 @@ export type AiErrorKind =
 
 export interface AiError {
   kind: AiErrorKind;
-  /** Short user-facing message. */
   message: string;
 }
 
@@ -71,8 +64,6 @@ export type AiStreamEvent =
   | { type: "done"; usage: AiUsage }
   | { type: "error"; error: AiError };
 
-// ── Draft context ───────────────────────────────────────────────────────────
-
 export interface AiPlayer {
   id: string;
   name: string;
@@ -81,14 +72,11 @@ export interface AiPlayer {
   age: number | null;
   tier: number | null;
   wcs: number | null;
-  /** 1-based rank in the current recommendation order. */
   rank: number;
   pAvailAtNext: number | null;
   adp: number | null;
   injury: string | null;
-  /** Existing generateExplanation() text. */
   ruleExplanation: string | null;
-  /** Explanation signals with null/undefined fields dropped. */
   signals: Partial<ExplanationSignals>;
 }
 
@@ -119,7 +107,6 @@ export interface AiDraftContext {
   };
   myRoster: AiRosterPlayer[];
   needs: { pos: string; need: number }[];
-  /** League-relative position strength (smart needs); rank 1 = strongest. */
   positionRanks?: { pos: string; rank: number; teams: number; isNeed: boolean }[];
   available: AiPlayer[];
   focusPlayerId?: string;

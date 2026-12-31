@@ -9,7 +9,6 @@ import { ZardSidebarImports } from "@/shared/components/sidebar";
 import { PlayerAlertsStore } from "../../../core/state/player-alerts.store";
 import { navTitleForUrl } from "../../nav-links.constant";
 
-/** Top bar inside the sidebar inset (Zard dashboard-01 "site header"). */
 @Component({
   selector: "app-site-header",
   changeDetection: ChangeDetectionStrategy.OnPush,

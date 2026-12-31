@@ -1,5 +1,3 @@
-// The toolbar itself uses the global .toolbar / .dense-field / .chip-toggle
-// classes from shared/styles/_dense-controls.scss.
 :host {
   display: block;
 }
@@ -131,6 +129,3 @@
     width: 100%;
   }
 }
-
-// All status, label, and pill colors come from theme variables and swap
-// automatically between light and dark mode — no html.dark block needed.

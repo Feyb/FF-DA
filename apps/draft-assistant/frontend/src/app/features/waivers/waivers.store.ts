@@ -42,7 +42,6 @@ import {
 } from "./waivers.util";
 
 const STORAGE_KEY_FILTERS = "draftAssistant.waiverFilters";
-/** Number of suggestions rendered after filtering (REQ-WW-02). */
 export const WAIVER_DISPLAY_LIMIT = 50;
 
 interface WaiversState extends FreeAgentFilters {

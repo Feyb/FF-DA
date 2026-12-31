@@ -1,13 +1,6 @@
 /**
- * My Rankings & Tiers — pure helpers (REQ-MR-*).
- *
- * A ranking board is the user's own ordered cheat sheet for one draft mode ×
- * format. Tiers are stored as `tierBreaks`: sorted entry indices where a new
- * tier starts (index 0 never appears; tier 1 always starts at the top).
- *
- * Editing treats tier dividers like items in the list: moving a player never
- * changes another player's tier — the moved player joins the tier of the
- * player whose place it takes, and a tier that becomes empty disappears.
+ * Tier dividers behave like items of the list, so that moving a player never changes another
+ * player's tier.
  */
 import type { DraftPlayerRow } from "../../core/models";
 import type { ConsensusOutput } from "../../core/services/consensus-aggregator.service";
@@ -15,15 +8,12 @@ import { rankToValue } from "../../core/services/consensus-aggregator.service";
 import type { DraftMode } from "../draft/config/mode-weights";
 
 export const MY_RANKINGS_SCHEMA_VERSION = 1;
-/** Max players seeded from consensus (rookie boards are naturally smaller). */
 export const MY_RANKINGS_MAX_PLAYERS = 400;
 export const MY_RANKINGS_POSITIONS = ["QB", "RB", "WR", "TE"] as const;
 export const MY_RANKINGS_MODES: readonly DraftMode[] = ["startup", "rookie", "redraft"];
-/** Default share of "My Rank" in the Draft page BaseValue (REQ-MR-12). */
 export const DEFAULT_MY_RANK_WEIGHT_PCT = 50;
-/** WCS multiplier for players flagged "avoid" (REQ-MR-14). */
 export const AVOID_WCS_FACTOR = 0.85;
-/** Max note length (keeps localStorage small). */
+/** Keeps localStorage small. */
 export const MY_RANKING_NOTE_MAX = 200;
 
 export interface MyRankingEntry {
@@ -41,7 +31,6 @@ export interface MyRankingBoard {
   mode: DraftMode;
   superflex: boolean;
   entries: MyRankingEntry[];
-  /** Sorted, unique entry indices (1 … n−1) where a new tier starts. */
   tierBreaks: number[];
   updatedAt: number;
 }
@@ -64,16 +53,12 @@ export function isDraftModeValue(value: unknown): value is DraftMode {
   return MY_RANKINGS_MODES.includes(value as DraftMode);
 }
 
-// ─── Tiers ────────────────────────────────────────────────────────────────
-
-/** Sorted, unique, integer breaks inside 1 … n−1. */
 export function normalizeTierBreaks(breaks: readonly number[], n: number): number[] {
   return [...new Set(breaks.filter((b) => Number.isInteger(b) && b > 0 && b < n))].sort(
     (a, b) => a - b,
   );
 }
 
-/** Tier (1-based) of every entry index. */
 export function assignTiers(n: number, tierBreaks: readonly number[]): number[] {
   const breaks = new Set(tierBreaks);
   const out: number[] = [];
@@ -85,7 +70,6 @@ export function assignTiers(n: number, tierBreaks: readonly number[]): number[] 
   return out;
 }
 
-/** Insert or remove the tier divider directly above entry `index`. */
 export function toggleTierBreak(board: MyRankingBoard, index: number): MyRankingBoard {
   const n = board.entries.length;
   if (index <= 0 || index >= n) return board;
@@ -93,8 +77,6 @@ export function toggleTierBreak(board: MyRankingBoard, index: number): MyRanking
   const next = has ? board.tierBreaks.filter((b) => b !== index) : [...board.tierBreaks, index];
   return { ...board, tierBreaks: normalizeTierBreaks(next, n) };
 }
-
-// ─── Sequence model (players + dividers) ──────────────────────────────────
 
 type SeqItem = { kind: "player"; entry: MyRankingEntry } | { kind: "divider" };
 
@@ -131,13 +113,8 @@ function seqIndexOf(seq: readonly SeqItem[], playerId: string): number {
   return seq.findIndex((s) => s.kind === "player" && s.entry.playerId === playerId);
 }
 
-// ─── Reordering ───────────────────────────────────────────────────────────
-
 /**
- * Move `playerId` into the place of `targetId` (REQ-MR-05). Moving down puts it
- * directly after the target, moving up directly before it; either way it joins
- * the target's tier and no other player changes tier. Works the same in a
- * filtered view: the target is the visible neighbour at the drop position.
+ * Works the same in a filtered view: the target is the visible neighbour at the drop position.
  */
 export function moveRelativeTo(
   board: MyRankingBoard,
@@ -155,7 +132,6 @@ export function moveRelativeTo(
   return { ...board, ...fromSequence(seq) };
 }
 
-/** Move to overall rank `rank` (1-based, clamped) — REQ-MR-06. */
 export function moveToRank(board: MyRankingBoard, playerId: string, rank: number): MyRankingBoard {
   const n = board.entries.length;
   if (n === 0 || !Number.isFinite(rank)) return board;
@@ -163,10 +139,7 @@ export function moveToRank(board: MyRankingBoard, playerId: string, rank: number
   return moveRelativeTo(board, playerId, board.entries[index].playerId);
 }
 
-/**
- * Move one step up/down among the visible ids (filtered view) — REQ-MR-06.
- * `visibleIds` must be in board order.
- */
+/** `visibleIds` must be in board order. */
 export function moveStep(
   board: MyRankingBoard,
   playerId: string,
@@ -179,7 +152,6 @@ export function moveStep(
   return moveRelativeTo(board, playerId, target);
 }
 
-/** Drag-drop in a (possibly filtered) view: indices are positions in `visibleIds`. */
 export function moveInView(
   board: MyRankingBoard,
   visibleIds: readonly string[],
@@ -191,8 +163,6 @@ export function moveInView(
   if (playerId === undefined || targetId === undefined) return board;
   return moveRelativeTo(board, playerId, targetId);
 }
-
-// ─── Entry edits ──────────────────────────────────────────────────────────
 
 export function updateEntry(
   board: MyRankingBoard,
@@ -212,19 +182,12 @@ export function updateEntry(
   };
 }
 
-// ─── Consensus seeding / merge ────────────────────────────────────────────
-
 export function entryFromRow(
   row: Pick<DraftPlayerRow, "playerId" | "fullName" | "position" | "team">,
 ): MyRankingEntry {
   return { playerId: row.playerId, name: row.fullName, position: row.position, team: row.team };
 }
 
-/**
- * Consensus order for a board (REQ-MR-03): BaseValue desc (the Draft page's
- * consensus, same weights), ties by Sleeper rank; QB/RB/WR/TE only, rookies
- * only for rookie boards, capped at MY_RANKINGS_MAX_PLAYERS.
- */
 export function consensusOrder(
   rows: readonly DraftPlayerRow[],
   consensus: ReadonlyMap<string, Pick<ConsensusOutput, "baseValue">>,
@@ -257,13 +220,6 @@ export function createBoard(
   };
 }
 
-/**
- * Merge players that appear in the consensus order but not in the board
- * (REQ-MR-04). Each new player is inserted directly after the nearest player
- * that precedes it in consensus order (joining that player's tier), or at the
- * top when none precedes it. Name/team snapshots of existing entries are
- * refreshed. Existing order, tiers, notes and flags are kept.
- */
 export function mergeNewPlayers(
   board: MyRankingBoard,
   consensusRows: readonly Pick<DraftPlayerRow, "playerId" | "fullName" | "position" | "team">[],
@@ -294,11 +250,8 @@ export function mergeNewPlayers(
   return { board: { ...board, ...fromSequence(seq) }, added };
 }
 
-// ─── Import / export ──────────────────────────────────────────────────────
-
 export type ImportResult = { ok: true; board: MyRankingBoard } | { ok: false; error: string };
 
-/** Validate a parsed JSON value as a ranking board (REQ-MR-10). */
 export function validateBoard(raw: unknown): ImportResult {
   if (!raw || typeof raw !== "object") return { ok: false, error: "Not a rankings file." };
   const o = raw as Record<string, unknown>;
@@ -363,22 +316,17 @@ export function exportFileName(key: MyRankingBoardKey): string {
   return `ffda-my-rankings-${boardId(key)}.json`;
 }
 
-// ─── Draft page integration ───────────────────────────────────────────────
-
-/** Rank → value decay for My Rank; rookie boards are a smaller pool (like Flock rookie). */
+/** Rookie boards are a smaller pool, like Flock's rookie ranking. */
 export function myRankDecay(mode: DraftMode): number {
   return mode === "rookie" ? 25 : 100;
 }
 
-/** My rank (1-based) → 0–100 source value on the BaseValue scale (REQ-MR-12). */
 export function myRankToValue(rank: number, mode: DraftMode): number {
   return 100 * rankToValue(rank, myRankDecay(mode));
 }
 
-/** What the Draft page needs from a board. */
 export interface MyRankingContext {
   mode: DraftMode;
-  /** 0–1 share of My Rank in BaseValue. */
   weight: number;
   rankById: Map<string, number>;
   tierById: Map<string, number>;
@@ -405,13 +353,8 @@ export function buildMyRankingContext(board: MyRankingBoard, weightPct: number):
 }
 
 /**
- * Blend My Rank into consensus BaseValue (REQ-MR-12):
- *   BaseValue' = (1 − w) · consensus + w · myRankToValue(myRank)
- * then a ratio-preserving rescale so the best player is 100 again. Applied
- * after the aggregator (not as a raw source) so outlier trimming can never
- * drop the user's own opinion. Players not on the board keep their consensus
- * value; players only on the board get their My Rank value. Divergence is
- * left untouched. w = 0 returns the input map unchanged.
+ * Applied after the aggregator and not as another source, so that outlier trimming can never drop
+ * the user's own opinion.
  */
 export function blendMyRankBaseValues<T extends { baseValue: number | null }>(
   consensus: ReadonlyMap<string, T>,
@@ -438,7 +381,6 @@ export function blendMyRankBaseValues<T extends { baseValue: number | null }>(
   return blended;
 }
 
-/** Stable partition: non-avoided first (REQ-MR-14). */
 export function avoidLast<T>(items: readonly T[], isAvoided: (item: T) => boolean): T[] {
   return [...items.filter((i) => !isAvoided(i)), ...items.filter((i) => isAvoided(i))];
 }

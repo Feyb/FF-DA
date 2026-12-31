@@ -1,7 +1,4 @@
-/**
- * Hallucination guard — parses Player references (`[[Display Name|playerId]]`)
- * out of model output and flags ids not present in the Draft context.
- */
+/** Guards against hallucinated players: ids that are not in the Draft context are flagged. */
 
 export type AiSegment =
   | { kind: "text"; text: string }
@@ -20,11 +17,7 @@ function pushText(segments: AiSegment[], text: string): void {
 }
 
 /**
- * Split text into text and player segments.
- *
- * @param streaming When true (stream still running), an unclosed `[[` (or a
- *   lone trailing `[`) at the end is held back until it closes or the stream
- *   ends. When false, any unclosed tail is emitted as plain text.
+ * While streaming, an unclosed `[[` at the end is held back until it closes or the stream ends.
  */
 export function parsePlayerRefs(
   text: string,

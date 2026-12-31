@@ -13,33 +13,22 @@ import {
   isUnavailableInjuryStatus,
 } from "../utils/start-sit.util";
 
-/** Where the Start/Sit weekly scores came from (REQ-SS-06). */
 export type StartSitScoreSource = "projections" | "consensus";
 
 export interface StartSitInput {
   rosterPositions: readonly string[];
-  /** roster.starters, slot-aligned. */
   starterIds: readonly (string | null)[];
-  /** Rostered players eligible to start (no IR / taxi). */
   players: readonly TeamViewPlayer[];
-  /**
-   * Sleeper weekly projected points per playerId in the league's own scoring
-   * (same numbers as the swap suggestions); null / empty → consensus fallback.
-   */
   projections: ReadonlyMap<string, number> | null;
-  /** nflverse matchups for the week (confirmed byes). */
   matchups: ReadonlyMap<string, PlayerMatchup>;
-  /** Fallback redraft consensus value per playerId. */
   consensusValues: ReadonlyMap<string, number>;
 }
 
 const SKILL_POSITIONS = new Set(["QB", "RB", "WR", "TE"]);
-/** Minimum projected-points edge (per week) before suggesting a swap. */
 export const MIN_PROJECTION_GAIN = 2;
 
 @Injectable({ providedIn: "root" })
 export class LineupSuggestionService {
-  /** Map a defense rank (1–32) to a matchup grade. 1 = easiest = A. */
   gradeRank(rank: number): MatchupGrade {
     if (rank <= 8) return "A";
     if (rank <= 16) return "B";
@@ -113,20 +102,13 @@ export class LineupSuggestionService {
     return map;
   }
 
-  /** True when a Sleeper injury designation means the player will (very likely) not play. */
   isUnavailable(player: TeamViewPlayer): boolean {
     return isUnavailableInjuryStatus(player.injuryStatus);
   }
 
   /**
-   * Start/sit suggestions per starter slot (same position only).
-   *
-   * - With projections: suggest the best healthy bench player when they out-project the
-   *   starter by at least MIN_PROJECTION_GAIN (or the starter is out / on bye).
-   * - Without projections: only replace starters that are out / on bye, using the
-   *   healthiest, most valuable bench player. Matchup rank alone never triggers a swap —
-   *   it ignores player quality and would bench a WR2 for a WR6.
-   * - Injured (Out/IR/Doubtful/…) or bye-week bench players are never suggested.
+   * Matchup rank alone never triggers a swap: it ignores player quality and would bench a WR2 for
+   * a WR6.
    */
   buildSuggestions(
     starters: TeamViewPlayer[],
@@ -215,12 +197,6 @@ export class LineupSuggestionService {
     return `${why} ${cand}`;
   }
 
-  /**
-   * REQ-SS-01: Start/Sit optimizer. Scores every eligible player for the week with the
-   * same Sleeper projections as `buildSuggestions` (else redraft consensus value) and
-   * compares the optimal lineup with the actual Sleeper starters. Unavailable / bye
-   * rules are shared with `buildSuggestions` (`isUnavailableInjuryStatus`, nflverse byes).
-   */
   buildStartSitPlan(input: StartSitInput): { plan: StartSitPlan; source: StartSitScoreSource } {
     const projections = input.projections;
     const source: StartSitScoreSource =

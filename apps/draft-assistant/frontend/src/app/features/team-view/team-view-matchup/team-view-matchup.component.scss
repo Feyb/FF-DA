@@ -1,5 +1,3 @@
-// Compact card — shell comes from the shared .dense-card / .detail-chips
-// classes (shared/styles/_dense-controls.scss).
 :host {
   display: block;
   min-width: 0;
@@ -36,7 +34,6 @@
   opacity: 0.6;
 }
 
-// ── Header: both teams + totals ───────────────────────────────────────────
 .matchup-score {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -105,7 +102,6 @@
   background: linear-gradient(135deg, var(--primary), #3b82f6);
 }
 
-// ── Win probability bar ───────────────────────────────────────────────────
 .win-bar {
   display: flex;
   height: 0.5rem;
@@ -132,7 +128,6 @@
   color: color-mix(in srgb, var(--on-surface) 70%, transparent);
 }
 
-// ── Optimizer hint ────────────────────────────────────────────────────────
 .optimizer-hint {
   display: flex;
   align-items: center;
@@ -164,7 +159,6 @@
   }
 }
 
-// ── Position-group edge chips ─────────────────────────────────────────────
 .edge-chips {
   border-top: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent);
 
@@ -177,7 +171,6 @@
   }
 }
 
-// ── Head-to-head table ────────────────────────────────────────────────────
 .h2h-table {
   display: flex;
   flex-direction: column;

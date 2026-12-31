@@ -13,7 +13,6 @@ export interface SourcePlayer {
   team?: string | null;
 }
 
-/** Team codes used by ranking sources that differ from Sleeper's. */
 const TEAM_ALIASES: Readonly<Record<string, string>> = {
   GBP: "GB",
   JAC: "JAX",
@@ -28,7 +27,6 @@ const TEAM_ALIASES: Readonly<Record<string, string>> = {
 const teamCode = (team: string | null | undefined): string | null =>
   team ? (TEAM_ALIASES[team] ?? team) : null;
 
-/** How well a catalog player with the same cleaned name fits a source entry; 0 = not the same player. */
 function fitScore(player: CatalogPlayer, entry: SourcePlayer): number {
   const samePosition = !entry.position || entry.position === player.position;
   const sameTeam = !!entry.team && teamCode(entry.team) === teamCode(player.team);
@@ -39,13 +37,7 @@ function fitScore(player: CatalogPlayer, entry: SourcePlayer): number {
   );
 }
 
-/**
- * Joins a ranking source to the Sleeper catalog and returns playerId → entry
- * (REQ-MATCH-01 to REQ-MATCH-04). An entry goes to at most one player: by Sleeper
- * ID when the source has one, otherwise by name without suffix, with position and
- * team separating players who share a name. An ambiguous entry is left out,
- * because a missing value is better than another player's value.
- */
+/** Matching rules: docs/adr/0007-sleeper-id-is-the-player-key.md */
 export function matchPlayers<T extends SourcePlayer>(
   catalog: readonly CatalogPlayer[],
   source: readonly T[],

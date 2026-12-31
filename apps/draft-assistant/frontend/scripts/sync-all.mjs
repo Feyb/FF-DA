@@ -1,16 +1,7 @@
 /**
- * sync-all.mjs — runs every data sync script and reports per source.
- *
- * - Independent sources run in parallel (limited concurrency).
- * - Dependent sources run afterwards (the nflverse player files need the Sleeper IDs
- *   in nflverse/rosters.json, cfbd reads nflverse/combine.json).
- * - A failing source never stops the others. Each script keeps its previous
- *   file on failure, so the build uses the last good data for that source.
- * - Writes a Markdown summary to $GITHUB_STEP_SUMMARY when running in Actions.
- *
- * Exit code: 0 unless ALL sources failed (or SYNC_STRICT=true and any failed).
- *
- * Usage: node scripts/sync-all.mjs [source ...]   (default: all)
+ * A failing source never stops the others: each script keeps its previous file, so the build uses
+ * the last good data. Dependent sources run afterwards, because the nflverse player files read
+ * rosters.json and cfbd reads combine.json.
  */
 import { spawn } from "node:child_process";
 import { appendFile } from "node:fs/promises";
@@ -21,7 +12,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const STRICT = (process.env.SYNC_STRICT ?? "false").toLowerCase() === "true";
 const CONCURRENCY = Number(process.env.SYNC_CONCURRENCY ?? 6);
 
-/** [name, script, dependsOn[]] */
 const SOURCES = [
   ["ktc", "fetch-ktc-players.mjs"],
   ["flock", "fetch-flock-players.mjs"],

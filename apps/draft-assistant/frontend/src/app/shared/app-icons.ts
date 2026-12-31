@@ -51,11 +51,7 @@ import {
   lucideX,
 } from "@ng-icons/lucide";
 
-/**
- * App-wide Lucide icon registry (replaces the Material Icons font).
- * Use in templates as `<ng-icon name="lucideX" />` with `NgIcon` imported.
- * Every icon name used in app templates must be listed here.
- */
+/** Every icon used in a template must be registered here. */
 export const provideAppIcons = () =>
   provideIcons({
     lucideArrowDown,

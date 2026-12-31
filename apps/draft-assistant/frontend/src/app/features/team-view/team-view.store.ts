@@ -50,14 +50,12 @@ interface TeamViewState {
   currentWeek: number | null;
   matchupsByPlayerId: Map<string, PlayerMatchup>;
   lineupSuggestions: LineupSuggestion[];
-  /** Week the Start/Sit optimizer is showing (REQ-SS-07). */
   selectedWeek: number | null;
   startSitLoading: boolean;
   startSitPlan: StartSitPlan | null;
   startSitSource: StartSitScoreSource | null;
 }
 
-/** Regular-season weeks offered by the Start/Sit week selector. */
 export const START_SIT_MAX_WEEK = 18;
 
 const emptySections = (): TeamViewRosterSections => ({
@@ -279,8 +277,8 @@ export const TeamViewStore = signalStore(
         const numericSeason = Number(seasonCache);
         const league = appStore.selectedLeague();
         const leagueType = Number(league?.settings?.["type"]);
-        // Sleeper's rosters endpoint carries no picks; rebuild ownership from traded_picks
-        // for keeper/dynasty leagues (redraft leagues have no future picks).
+        // Sleeper's rosters endpoint carries no picks, so ownership is rebuilt from the traded
+        // picks. Redraft leagues have no future picks.
         const rosterPicks = selectedRoster.picks?.length
           ? selectedRoster.picks
           : league && (leagueType === 1 || leagueType === 2)
@@ -368,10 +366,6 @@ export const TeamViewStore = signalStore(
         }
       };
 
-      /**
-       * Sleeper weekly projections for `players` in the league's own scoring (REQ-WP-01).
-       * Null when the request fails (suggestions then only replace out / bye starters).
-       */
       const fetchProjections = async (
         season: string,
         week: number,
@@ -391,7 +385,6 @@ export const TeamViewStore = signalStore(
         }
       };
 
-      /** REQ-SS-06: redraft consensus fallback (FantasyCalc redraft value, by Sleeper id or name). */
       const fetchConsensusValues = async (
         players: readonly TeamViewPlayer[],
       ): Promise<Map<string, number>> => {
@@ -412,11 +405,6 @@ export const TeamViewStore = signalStore(
         return values;
       };
 
-      /**
-       * Matchups, swap suggestions and the Start/Sit plan for one week (REQ-SS-07).
-       * One projection fetch feeds both the suggestions and the optimizer; stale
-       * responses (week / roster changed meanwhile) are discarded.
-       */
       const loadWeekData = async (
         sections: TeamViewRosterSections,
         week: number,
@@ -472,7 +460,6 @@ export const TeamViewStore = signalStore(
         }
       };
 
-      /** Weekly lineup data only during the regular season; defaults to the current week. */
       const loadMatchupData = async (sections: TeamViewRosterSections): Promise<void> => {
         const nflState = await fetchNflState();
         if (!nflState || nflState.season_type !== "regular") return;
@@ -582,7 +569,6 @@ export const TeamViewStore = signalStore(
           }
         },
 
-        /** REQ-SS-07: switch the Start/Sit week. */
         selectWeek(week: number): void {
           if (!Number.isInteger(week) || week < 1 || week > START_SIT_MAX_WEEK) return;
           if (!selectedRosterCache || !nflSeasonCache) return;

@@ -1,10 +1,4 @@
-/**
- * Pure building blocks of the Weighted Composite Score (WCS) pipeline.
- *
- * Extracted from DraftStore so other features (e.g. the Mock Draft Simulator)
- * can rank players exactly like the Draft page without duplicating the math.
- * DraftStore composes these inside its signal computeds; behaviour is identical.
- */
+/** Shared with the mock draft, so that both rank players the same way. */
 import type { DraftPlayerRow } from "../../../core/models";
 import {
   computeLeagueStrengths,
@@ -25,13 +19,11 @@ import type { RookieScoreInputs } from "./rookie-score.util";
 import type { SchemeFitInputs } from "./scheme-fit.util";
 import { slotEligibility } from "../../../core/utils/lineup-solver.util";
 
-/** Minimal pick shape needed to attribute a drafted player to a roster. */
 export interface RosterPickLike {
   roster_id?: number | null;
   player_id: string;
 }
 
-/** Count configured and filled roster slots from existing dynasty players + current draft picks. */
 export function buildRosterFillInfo(
   rosterPositions: string[],
   picks: readonly RosterPickLike[],
@@ -47,7 +39,6 @@ export function buildRosterFillInfo(
   const playerPositionById = new Map(rows.map((row) => [row.playerId, row.position] as const));
   const filledByPos: Record<string, number> = {};
   const countedIds = new Set<string>();
-  // Seed with players already on the dynasty roster before this draft.
   for (const playerId of existingRosterPlayerIds) {
     const pos = playerPositionById.get(playerId) ?? null;
     if (pos) {
@@ -55,7 +46,7 @@ export function buildRosterFillInfo(
       countedIds.add(playerId);
     }
   }
-  // Add players picked in this draft session, skipping keepers already seeded above.
+  // Keepers are already seeded above.
   if (userRosterId !== null) {
     for (const pick of picks) {
       if (pick.roster_id !== userRosterId || countedIds.has(pick.player_id)) continue;
@@ -67,9 +58,8 @@ export function buildRosterFillInfo(
 }
 
 /**
- * ADP → value: the FantasyCalc value of the player drafted at that place. Puts both
- * redraft sources on one scale, so a player missing from one of them is not over- or
- * underrated. Null without FantasyCalc values.
+ * Puts both redraft sources on one scale, so that a player missing from one of them is not over-
+ * or underrated.
  */
 function adpToValueCurve(rows: readonly DraftPlayerRow[]): ((adp: number) => number) | null {
   const values = rows
@@ -84,7 +74,6 @@ function adpToValueCurve(rows: readonly DraftPlayerRow[]): ((adp: number) => num
   };
 }
 
-/** Stage 1 input: one ConsensusInput per row that has at least one ranking source. */
 export function buildConsensusInputs(
   rows: readonly DraftPlayerRow[],
   mode: DraftMode,
@@ -113,11 +102,8 @@ export function buildConsensusInputs(
   return inputs;
 }
 
-/** Starter spots of the league and who fills them. */
 interface StarterFill {
-  /** Flex slot → spots still open. */
   openFlex: Map<string, number>;
-  /** Flex slot → position → spots taken by that position's extra players. */
   flexUse: Map<string, Record<string, number>>;
 }
 
@@ -154,15 +140,11 @@ function fillFlexSpots(
 }
 
 export interface PositionStarterNeed {
-  /** Open starting spots this position can fill, flex spots included. */
   open: number;
-  /** Starting spots this position can fill at all. */
   capacity: number;
-  /** Players beyond the spots they can start in plus one backup. */
   extra: number;
 }
 
-/** Starter need per position with FLEX and SUPERFLEX counted (REQ-NEED-01 to REQ-NEED-03). */
 export function positionStarterNeeds(
   configuredByPos: Record<string, number>,
   filledByPos: Record<string, number>,
@@ -185,11 +167,6 @@ export function positionStarterNeeds(
   return { QB: needFor("QB"), RB: needFor("RB"), WR: needFor("WR"), TE: needFor("TE") };
 }
 
-/**
- * NeedMultiplier:
- * clamp(1 + α·openShare − β·extraShare + γ·stackSynergy − δ·byeCluster, needMin, needMax)
- * (clamp range per mode from NEED_LIMITS).
- */
 export function computeNeedMultipliers(
   rows: readonly DraftPlayerRow[],
   mode: DraftMode,
@@ -210,8 +187,6 @@ export function computeNeedMultipliers(
       out.set(row.playerId, 1.0);
       continue;
     }
-    // Need term — smart mode: league-relative position strength (REQ-SN2-05);
-    // slot mode: share of open starting spots minus players who could not start.
     let needTerm: number;
     if (smartNeeds) {
       needTerm = smartNeedTerm(smartNeeds.get(pos), alpha, beta);
@@ -230,7 +205,7 @@ export function computeNeedMultipliers(
   return out;
 }
 
-/** SchemeFit inputs (aDot/snapShare/depth chart not yet wired). */
+/** aDOT, snap share and depth chart order are not connected yet. */
 export function buildSchemeFitInputs(rows: readonly DraftPlayerRow[]): SchemeFitInputs[] {
   return rows.map((row) => ({
     playerId: row.playerId,
@@ -242,7 +217,7 @@ export function buildSchemeFitInputs(rows: readonly DraftPlayerRow[]): SchemeFit
   }));
 }
 
-/** NFL draft round for the explanation: only says something in a player's first three seasons. */
+/** Draft capital only says something in a player's first three seasons. */
 export function recentNflRound(
   row: Pick<DraftPlayerRow, "playerId" | "yearsExp">,
   draftPicks: ReadonlyMap<string, { round: number | null }>,
@@ -251,7 +226,6 @@ export function recentNflRound(
   return draftPicks.get(row.playerId)?.round ?? null;
 }
 
-/** RookieScore inputs from rows + nflverse draft round + CFBD college metrics. */
 export function buildRookieScoreInputs(
   rows: readonly DraftPlayerRow[],
   draftRoundByPlayer: Map<string, { round?: number | null }>,
@@ -266,7 +240,6 @@ export function buildRookieScoreInputs(
   }));
 }
 
-/** Per-position starter-slot fill entry (REQ-PN-01 to REQ-PN-08). */
 export interface StarterSlotNeed {
   position: string;
   configured: number;
@@ -274,10 +247,6 @@ export interface StarterSlotNeed {
   remaining: number;
 }
 
-/**
- * Starter slots filled vs configured, with FLEX / SUPER_FLEX filled by the
- * surplus of eligible positions. K/DEF and other slots are listed as configured.
- */
 export function computeStarterSlotNeeds(
   configuredByPos: Record<string, number>,
   filledByPos: Record<string, number>,
@@ -306,7 +275,6 @@ export function computeStarterSlotNeeds(
     });
 }
 
-/** True when every QB/RB/WR/TE/FLEX/SUPER_FLEX starter slot is filled. */
 export function offensiveStartersFilled(needs: readonly StarterSlotNeed[]): boolean {
   return needs.filter((n) => slotEligibility(n.position) !== null).every((n) => n.remaining === 0);
 }
@@ -317,11 +285,6 @@ export interface SmartNeeds {
   beforeDraft: PositionNeed[];
 }
 
-/**
- * Smart roster needs (REQ-SN2-01 to REQ-SN2-09): league-relative position strength of
- * every roster (existing players + picks in this draft). Active in rookie drafts, and in
- * startup/redraft once the user's offensive starter slots are filled.
- */
 export function computeSmartNeeds(input: {
   mode: DraftMode;
   rosterPositions: string[];

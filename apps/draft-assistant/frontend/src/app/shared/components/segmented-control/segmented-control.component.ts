@@ -6,15 +6,10 @@ import { ZardButtonGroupComponent } from "@/shared/components/button-group";
 export interface SegmentedOption<T> {
   value: T;
   label: string;
-  /** Optional Lucide icon name registered in app-icons.ts. */
   icon?: string;
   tooltip?: string;
 }
 
-/**
- * Single-select segmented control built on Zard button-group.
- * Exactly one option is always selected; clicking an option selects it.
- */
 @Component({
   selector: "app-segmented-control",
   changeDetection: ChangeDetectionStrategy.OnPush,

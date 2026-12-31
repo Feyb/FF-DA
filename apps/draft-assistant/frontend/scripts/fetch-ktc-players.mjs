@@ -1,21 +1,6 @@
 /**
- * fetch-ktc-players.mjs
- *
- * Builds the KTC dynasty value assets from KTC's public, server-rendered ranking pages.
- *
- * KTC no longer embeds the full player list (`var playersArray`) in the page; every
- * ranking page now renders 50 rows per `?page=N`. We read three page families per format:
- *
- *   /dynasty-rankings?page=N                      → overall rank, overall tier, value
- *   /dynasty-rankings/{qb,rb,wr,te}-rankings      → positional rank, positional tier
- *   /dynasty-rankings/rookie-rankings/{pos}-...   → rookie flag
- *
- * Output schema is unchanged (see KtcPlayer in ktc-rating.service.ts):
- *   src/assets/ktc/players-1qb.json, players-superflex.json, metadata.json
- *
- * Env:
- *   (exit code 1 when any format fails; its previous file is kept)
- *   KTC_DELAY_MS=500       pause between page requests (be polite)
+ * KTC no longer embeds the full player list in its pages; every ranking page renders 50 rows per
+ * `?page=N`.
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -70,7 +55,6 @@ const decode = (s) =>
     .replace(/&gt;/g, ">")
     .trim();
 
-/** Parse the server-rendered `.onePlayer` rows of one ranking page. */
 export function parseRankingRows(html) {
   const chunks = html.split('class="onePlayer"').slice(1);
   const rows = [];
@@ -104,7 +88,6 @@ export function parseRankingRows(html) {
   return rows;
 }
 
-/** Walk `?page=0..N` until a page brings no new player IDs. */
 async function fetchAllPages(path, format, extraQuery = "") {
   const byId = new Map();
   let pages = 0;
@@ -140,7 +123,7 @@ async function buildFormat({ key, format }) {
     for (const r of res.rows) rookieIds.add(r.playerID);
   }
 
-  // Union: overall list is the backbone; position pages fill anyone it missed.
+  // The position pages also list players the overall pages miss.
   const merged = new Map();
   for (const r of overall.rows) merged.set(r.playerID, { base: r, overall: r });
   for (const [id, r] of positional) {
@@ -167,7 +150,6 @@ async function buildFormat({ key, format }) {
     };
   });
 
-  // Players only found on position pages get an overall rank by value after the ranked ones.
   players.sort((a, b) => (a.rank || Infinity) - (b.rank || Infinity) || b.value - a.value);
   let next = Math.max(0, ...players.map((p) => p.rank)) + 1;
   for (const p of players) if (!p.rank) p.rank = next++;

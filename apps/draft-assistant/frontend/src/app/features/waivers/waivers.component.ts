@@ -33,7 +33,6 @@ export class WaiversComponent {
   protected readonly appStore = inject(AppStore);
   protected readonly positions = WAIVER_POSITIONS;
 
-  /** Positions where the user's weakest eligible starter is below the need threshold. */
   protected readonly needs = computed(() => {
     const weakest = this.store.weakest();
     if (!weakest) return [];

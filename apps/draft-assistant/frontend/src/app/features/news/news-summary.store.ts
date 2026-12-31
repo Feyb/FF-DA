@@ -19,12 +19,10 @@ interface NewsSummaryState {
   status: NewsSummaryStatus;
   text: string;
   error: string | null;
-  /** Player ids sent in the context (for chip rendering). */
   contextIds: string[];
   generatedAt: number | null;
 }
 
-/** "Summarize my news" — one streamed Claude answer over the followed-news context. */
 export const NewsSummaryStore = signalStore(
   withState<NewsSummaryState>({
     status: "idle",

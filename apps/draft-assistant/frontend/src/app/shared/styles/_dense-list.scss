@@ -1,10 +1,4 @@
-// ── Dense player list grid ────────────────────────────────────────────────────
-// Shared by PlayerCardComponent [dense] rows and the list header rows on the
-// Players and Draft pages, so columns line up across encapsulation boundaries.
-// Columns: player | WCS | rank | pos rank | tier | ADP Δ | actions (star / compare)
-// Lists that show two actions per row set `--dense-actions-width: 3rem` on the
-// `.player-dense-list` container (custom properties inherit into PlayerCard).
-// ──────────────────────────────────────────────────────────────────────────────
+// Shared by the player cards and the list headers, so that the columns line up.
 
 .player-dense-cols {
   display: grid;
@@ -30,14 +24,10 @@
   }
 }
 
-// Containers that hold dense rows opt in with `.player-dense-list`; on narrow
-// widths Tier + ADP Δ columns drop out.
 .player-dense-list {
   container-type: inline-size;
 }
 
-// Players page variant with fantasy stat columns:
-// Player | PPG | Pts | Finish | WCS | Rank | Pos | Tier | ADP | actions
 .player-dense-list--stats .player-dense-cols {
   grid-template-columns:
     minmax(0, 1fr) 2.5rem 2.5rem 2.75rem 2.25rem 2.75rem 3rem 2rem 2.25rem
@@ -45,7 +35,6 @@
 }
 
 @container (max-width: 760px) {
-  // Drop total points + ADP first.
   .player-dense-list--stats .player-dense-cols {
     grid-template-columns:
       minmax(0, 1fr) 2.5rem 2.75rem 2.25rem 2.75rem 3rem 2rem
@@ -59,7 +48,6 @@
 }
 
 @container (max-width: 460px) {
-  // Phones: Player | PPG | Finish | WCS | actions
   .player-dense-list--stats .player-dense-cols {
     grid-template-columns: minmax(0, 1fr) 2.5rem 2.75rem 2.25rem var(--dense-actions-width, 1.5rem);
   }

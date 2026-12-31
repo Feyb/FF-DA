@@ -31,11 +31,9 @@ strong {
   font-weight: 700;
 }
 
-// ── Design System CSS Variables for Tonal Surfaces ────────────────────────────
 :root {
   --primary-container: color-mix(in oklch, var(--primary) 85%, white);
   --primary-on-active: var(--primary);
-  // App surface aliases → Zard (shadcn) tokens, so light/dark follow the Zard theme.
   --surface: var(--background);
   --surface-container-low: color-mix(in oklch, var(--muted) 60%, var(--background));
   --surface-container-lowest: var(--card);
@@ -44,34 +42,29 @@ strong {
   --on-surface: var(--foreground);
   --outline-variant: var(--border);
 
-  // ── Neutral text scale (slate palette) ───────────────────────────────────
-  --text-strong: rgb(15 23 42); // slate-900
-  --text-heading: rgb(30 41 59); // slate-800
-  --text-secondary: rgb(51 65 85); // slate-700
-  --text-muted: rgb(71 85 105); // slate-600
-  --text-faint: rgb(100 116 139); // slate-500
-  --text-disabled: rgb(148 163 184); // slate-400
+  --text-strong: rgb(15 23 42);
+  --text-heading: rgb(30 41 59);
+  --text-secondary: rgb(51 65 85);
+  --text-muted: rgb(71 85 105);
+  --text-faint: rgb(100 116 139);
+  --text-disabled: rgb(148 163 184);
 
-  // ── Neutral borders & background tints ──────────────────────────────────
-  --border-default: rgb(203 213 225); // slate-300
-  --border-subtle: rgb(226 232 240); // slate-200
-  --surface-muted: rgb(241 245 249); // slate-100
+  --border-default: rgb(203 213 225);
+  --border-subtle: rgb(226 232 240);
+  --surface-muted: rgb(241 245 249);
 
-  // ── Semantic: success (green) ────────────────────────────────────────────
   --success: rgb(22 163 74);
   --success-strong: rgb(22 101 52);
   --success-soft-bg: rgb(220 252 231);
   --success-bold-bg: rgb(187 247 208);
   --success-border: rgb(74 222 128);
 
-  // ── Semantic: danger (red) ───────────────────────────────────────────────
   --danger: rgb(220 38 38);
   --danger-strong: rgb(185 28 28);
   --danger-fg: rgb(153 27 27);
   --danger-bg: rgb(254 226 226);
   --danger-border: rgb(239 68 68);
 
-  // ── Semantic: warning (orange) ───────────────────────────────────────────
   --warning: rgb(217 119 6);
   --warning-fg: rgb(154 52 18);
   --warning-fg-strong: rgb(120 53 15);
@@ -80,14 +73,12 @@ strong {
   --warning-border: rgb(251 146 60);
   --warning-border-strong: rgb(251 191 36);
 
-  // ── Semantic: caution (yellow) ───────────────────────────────────────────
   --caution-fg: rgb(113 63 18);
   --caution-fg-strong: rgb(133 77 14);
   --caution-bg: rgb(254 249 195);
   --caution-border: rgb(234 179 8);
   --caution-border-soft: rgb(252 211 77);
 
-  // ── Semantic: info (blue) ────────────────────────────────────────────────
   --info: rgb(29 78 216);
   --info-strong: rgb(30 64 175);
   --info-fg: rgb(29 78 216);
@@ -96,7 +87,6 @@ strong {
   --info-border: rgb(59 130 246);
   --info-border-strong: rgb(37 99 235);
 
-  // ── Position colors (solid + tinted bg/fg pairs) ────────────────────────
   --pos-qb: rgb(239 68 68);
   --pos-rb: rgb(34 197 94);
   --pos-wr: rgb(59 130 246);
@@ -110,11 +100,9 @@ strong {
   --pos-te-bg: rgb(255 237 213);
   --pos-te-fg: rgb(154 52 18);
 
-  // ── Misc accents ─────────────────────────────────────────────────────────
   --star-active: rgb(202 138 4);
 }
 
-// ── Dark-mode CSS variable overrides ─────────────────────────────────────────
 html.dark {
   --primary-on-active: #c4b5fd;
 
@@ -135,22 +123,22 @@ html.dark {
   --success-bold-bg: rgb(6 78 59);
   --success-border: rgb(34 197 94);
 
-  --danger: rgb(248 113 113); // red-400 — solid/icon use on neutral surface
-  --danger-strong: rgb(254 202 202); // red-200 — emphasized danger text
-  --danger-fg: rgb(252 165 165); // red-300 — text on --danger-bg
+  --danger: rgb(248 113 113);
+  --danger-strong: rgb(254 202 202);
+  --danger-fg: rgb(252 165 165);
   --danger-bg: rgb(127 29 29);
   --danger-border: rgb(220 38 38);
 
   --warning: rgb(251 191 36);
-  --warning-fg: rgb(253 186 116); // orange-300 — text on --warning-bg
-  --warning-fg-strong: rgb(254 215 170); // orange-200 — emphasized text on --warning-bg
+  --warning-fg: rgb(253 186 116);
+  --warning-fg-strong: rgb(254 215 170);
   --warning-bg: rgb(67 20 7);
   --warning-bg-soft: rgb(78 35 9);
   --warning-border: rgb(234 88 12);
   --warning-border-strong: rgb(217 119 6);
 
-  --caution-fg: rgb(252 211 77); // yellow-300 — text on --caution-bg
-  --caution-fg-strong: rgb(254 240 138); // yellow-200 — emphasized text on --caution-bg
+  --caution-fg: rgb(252 211 77);
+  --caution-fg-strong: rgb(254 240 138);
   --caution-bg: rgb(66 32 6);
   --caution-border: rgb(202 138 4);
   --caution-border-soft: rgb(180 130 20);
@@ -175,7 +163,7 @@ html.dark {
   --star-active: rgb(252 211 77);
 }
 
-// Lucide icons are outline-only; `icon-filled` fills them (e.g. active star).
+// Lucide icons are outline-only.
 ng-icon.icon-filled svg {
   fill: currentColor;
 }

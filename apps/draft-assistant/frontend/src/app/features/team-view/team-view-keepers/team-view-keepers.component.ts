@@ -15,7 +15,6 @@ import { KeeperEvaluation } from "./keeper-value.util";
 
 type KeeperScope = "mine" | "league";
 
-/** Parse a number input; empty / invalid → null. */
 const readNumber = (event: Event): number | null => {
   const raw = (event.target as HTMLInputElement | null)?.value?.trim() ?? "";
   if (raw === "") return null;
@@ -23,7 +22,6 @@ const readNumber = (event: Event): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-/** Keeper Value Calculator (REQ-KP-*): lazy-loaded "Keepers" tab of the Team View. */
 @Component({
   selector: "app-team-view-keepers",
   templateUrl: "./team-view-keepers.component.html",
@@ -44,7 +42,6 @@ const readNumber = (event: Event): number | null => {
 export class TeamViewKeepersComponent {
   protected readonly store = inject(KeepersStore);
 
-  /** Roster selected in the Team View picker. */
   readonly selectedRosterId = input<number | null>(null);
 
   protected readonly scope = signal<KeeperScope>("mine");
@@ -58,7 +55,6 @@ export class TeamViewKeepersComponent {
     () => this.store.teamResults().find((t) => t.rosterId === this.selectedRosterId()) ?? null,
   );
 
-  /** League view: teams ordered by total surplus of their recommended keepers. */
   protected readonly leagueTeams = computed(() =>
     [...this.store.teamResults()].sort((a, b) => b.totalSurplus - a.totalSurplus),
   );

@@ -28,7 +28,6 @@ import { TeamViewMatchupComponent } from "./team-view-matchup/team-view-matchup.
 
 const POSITION_ORDER: Record<string, number> = { QB: 0, RB: 1, WR: 2, TE: 3 };
 
-/** Bench/taxi/IR order: grouped by position (QB→TE→others), then by value (store pre-sorts by KTC rank). */
 const toPositionRows = (players: TeamViewPlayer[]): RosterTableRow[] =>
   [...players]
     .sort((a, b) => (POSITION_ORDER[a.position] ?? 9) - (POSITION_ORDER[b.position] ?? 9))
@@ -76,7 +75,6 @@ export class TeamViewComponent {
     return [...s.starters, ...s.bench, ...s.taxi, ...s.ir];
   });
 
-  // ── Keepers tab (REQ-KP-01): keeper leagues only ──────────────────────
   protected readonly isKeeperLeague = computed(() =>
     isKeeperLeague(this.appStore.selectedLeague()?.settings),
   );
@@ -91,7 +89,6 @@ export class TeamViewComponent {
 
   protected readonly showMatchups = computed(() => this.store.matchupsByPlayerId().size > 0);
 
-  // ── Start/Sit (REQ-SS-01..07) ──────────────────────────────────────────
   protected readonly maxWeek = START_SIT_MAX_WEEK;
   protected readonly minProjectionGain = MIN_PROJECTION_GAIN;
   protected readonly scoringLabel = computed(() =>

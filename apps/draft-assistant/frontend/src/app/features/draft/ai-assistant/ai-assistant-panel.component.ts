@@ -20,7 +20,6 @@ import { DraftStore } from "../draft.store";
 import { AiAssistantStore } from "./ai-assistant.store";
 import { AiMessageTextComponent } from "./ai-message-text.component";
 
-/** Draft chat UI — used in the desktop sidebar section and the mobile bottom sheet. */
 @Component({
   selector: "app-ai-assistant-panel",
   templateUrl: "./ai-assistant-panel.component.html",
@@ -33,9 +32,7 @@ export class AiAssistantPanelComponent {
   private readonly draftStore = inject(DraftStore);
   private readonly injector = inject(Injector);
 
-  /** Show the "AI Assistant" title in the panel header (bottom sheet). */
   readonly showTitle = input(false);
-  /** Emitted after a player chip opened the detail drawer. */
   readonly playerSelected = output<string>();
 
   protected readonly suggestions = AI_SUGGESTIONS;

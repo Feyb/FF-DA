@@ -16,7 +16,6 @@ export const AI_SETUP_DISMISSED_STORAGE_KEY = "ffda.ai.setupDismissed";
 interface AiSettingsState {
   apiKey: string | null;
   model: AiModel;
-  /** "Set up AI" card dismissed (persisted separately). */
   setupDismissed: boolean;
 }
 
@@ -29,7 +28,6 @@ function isAiModel(value: unknown): value is AiModel {
   return AI_MODELS.some((m) => m.value === value);
 }
 
-/** BYOK settings — the user's Anthropic key and model, stored only in this browser. */
 export const AiSettingsStore = signalStore(
   { providedIn: "root" },
   withState<AiSettingsState>({
@@ -59,7 +57,6 @@ export const AiSettingsStore = signalStore(
         patchState(store, { model });
         persist();
       },
-      /** Remove the key, keep the model. */
       forgetKey(): void {
         patchState(store, { apiKey: null });
         persist();

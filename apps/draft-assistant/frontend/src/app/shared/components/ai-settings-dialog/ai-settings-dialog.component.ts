@@ -67,7 +67,6 @@ export class AiSettingsDialogComponent {
     this.testState.set({ status: "idle" });
   }
 
-  /** Send a 1-token request ("ping") to verify the key. */
   protected async testKey(): Promise<void> {
     if (!this.settings.apiKey() || this.testState().status === "testing") return;
     this.testState.set({ status: "testing" });

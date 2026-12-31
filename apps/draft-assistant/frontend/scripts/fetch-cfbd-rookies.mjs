@@ -1,20 +1,3 @@
-/**
- * Build CFBD rookie-metrics asset from existing nflverse combine data.
- *
- * Reads:  src/assets/nflverse/combine.json
- * Writes: src/assets/cfbd/rookie-metrics.json
- * Usage:  node scripts/fetch-cfbd-rookies.mjs
- *
- * RAS (Relative Athletic Score) is computed from raw combine measurements using
- * position-specific population means/SDs derived from the 2000-2024 draft class.
- *
- * CollegeFootballData-sourced fields require CFBD_API_KEY in the environment.
- * When the key is absent those fields are written as null and the score falls back
- * to capital-only mode inside rookie-score.util.ts.
- * Currently fetched via API: dominator_rating (approximated from /player/usage total).
- * Not yet fetched: breakout_age, yptpa (remain null until a suitable CFBD endpoint is wired).
- */
-
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,9 +11,8 @@ const FALLBACK_OUTPUT_FILE = resolve(__dirname, "../dist/browser/assets/cfbd/roo
 const CFBD_BASE = "https://api.collegefootballdata.com";
 const API_KEY = process.env.CFBD_API_KEY ?? null;
 
-// ── RAS Population statistics by position ──────────────────────────────────
-// Derived from 2000-2024 combine data (skill positions only).
-// Speed metrics (forty, cone, shuttle): lower is better — z-scores are negated.
+// Means and SDs come from the 2000 to 2024 combine data. For speed metrics lower is better, so
+// their z-scores are negated.
 const RAS_NORMS = {
   WR: {
     forty: { mean: 4.47, sd: 0.093, invert: true },
@@ -68,10 +50,6 @@ const RAS_NORMS = {
 
 const SKILL_POSITIONS = new Set(["WR", "RB", "TE", "QB"]);
 
-/**
- * Compute Relative Athletic Score (0–10) from raw combine metrics.
- * Returns null when < 2 metrics are present.
- */
 function computeRas(entry, position) {
   const norms = RAS_NORMS[position];
   if (!norms) return null;
@@ -87,11 +65,9 @@ function computeRas(entry, position) {
   if (zScores.length < 2) return null;
 
   const avgZ = zScores.reduce((a, b) => a + b, 0) / zScores.length;
-  // Scale: mean=5, 1σ = 2 points.  Clamp to [0, 10].
   return Math.max(0, Math.min(10, 5 + avgZ * 2));
 }
 
-/** Normalize a player name for lookup (lowercase, letters + digits only). */
 function normName(name) {
   return (name ?? "")
     .toLowerCase()
@@ -135,8 +111,6 @@ async function loadExistingMetrics() {
   return byPlayerSeason;
 }
 
-// ── Optional CFBD enrichment ────────────────────────────────────────────────
-
 async function fetchCfbdJson(path) {
   const res = await fetch(`${CFBD_BASE}${path}`, {
     headers: { Authorization: `Bearer ${API_KEY}` },
@@ -145,12 +119,7 @@ async function fetchCfbdJson(path) {
   return res.json();
 }
 
-/**
- * Fetch CFBD metrics for recent draft classes via the CFBD API.
- * Currently populates dominatorRating only (via /player/usage total usage share).
- * breakoutAge and yptpa remain null until dedicated CFBD endpoints are wired.
- * Returns Map<normName, { dominatorRating, breakoutAge, yptpa }> or empty Map on error.
- */
+/** breakoutAge and yptpa stay null until a suitable CFBD endpoint is known. */
 async function fetchCfbdMetrics(seasons) {
   const out = new Map();
   if (!API_KEY) return out;
@@ -170,14 +139,12 @@ async function fetchCfbdMetrics(seasons) {
         }
       }
     } catch {
-      // Non-fatal; CFBD fields remain null for this season.
+      // Non-fatal: the CFBD fields stay null for this season.
     }
   }
 
   return out;
 }
-
-// ── Main ────────────────────────────────────────────────────────────────────
 
 async function main() {
   const raw = JSON.parse(await readFile(COMBINE_FILE, "utf8"));
@@ -192,7 +159,6 @@ async function main() {
     process.exit(1);
   }
 
-  // Optional CFBD enrichment (requires API key).
   const currentYear = new Date().getFullYear();
   const cfbdSeasons = [currentYear - 1, currentYear - 2, currentYear - 3, currentYear - 4];
   const cfbdMap = await fetchCfbdMetrics(cfbdSeasons);

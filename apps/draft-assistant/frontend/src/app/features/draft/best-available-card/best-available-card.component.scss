@@ -16,7 +16,6 @@
   padding: 0.375rem;
 }
 
-// Wide card: one position per cell, 2×2 instead of 4 stacked rows.
 @container (min-width: 640px) {
   .best-available-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -42,7 +41,6 @@
   overflow: hidden;
 }
 
-// ── Position accent bar ───────────────────────────────────────────────────────
 .pos-accent {
   display: block;
   width: 4px;
@@ -65,7 +63,6 @@
   }
 }
 
-// ── Avatar ────────────────────────────────────────────────────────────────────
 .ba-avatar {
   width: 2rem;
   height: 2rem;
@@ -75,7 +72,6 @@
   flex-shrink: 0;
 }
 
-// ── Player info ───────────────────────────────────────────────────────────────
 .ba-info {
   min-width: 0;
   display: flex;
@@ -187,7 +183,6 @@
   color: var(--text-disabled);
 }
 
-// ── Position badge ────────────────────────────────────────────────────────────
 .pos-badge {
   display: inline-flex;
   align-items: center;
@@ -218,7 +213,6 @@
   }
 }
 
-// ── ADP delta (inline in name row) ───────────────────────────────────────────
 .adp-delta {
   font-size: 0.7rem;
   font-weight: 600;
@@ -236,7 +230,6 @@
   color: var(--text-faint);
 }
 
-// ── Right column ──────────────────────────────────────────────────────────────
 .ba-right {
   display: flex;
   flex-direction: column;
@@ -268,7 +261,6 @@
   }
 }
 
-// ── MC tie-break confidence ───────────────────────────────────────────────────
 .mc-badge {
   font-size: 0.6rem;
   font-weight: 700;
@@ -294,10 +286,6 @@
   }
 }
 
-// All color states are sourced from theme variables which automatically
-// swap between light and dark — no html.dark block needed.
-
-// ── AI "Why this pick?" ────────────────────────────────
 .ba-explanation-row {
   display: flex;
   align-items: center;

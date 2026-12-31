@@ -1,29 +1,16 @@
-/**
- * Draft Report & Grades — pure scoring functions (REQ-DG-03 to REQ-DG-09).
- *
- * Everything here is framework-free so it can be unit-tested in isolation.
- * The report component feeds it Sleeper picks + consensus BaseValues from the
- * Draft page's WCS pipeline (DraftStore.baseValueByPlayer).
- */
 import { slotEligibility, solveLineup } from "../../../core/utils/lineup-solver.util";
 
 export type GradePosition = "QB" | "RB" | "WR" | "TE";
 
 export const GRADE_POSITIONS: readonly GradePosition[] = ["QB", "RB", "WR", "TE"];
 
-/** Slot order in the report. K, DEF, IDP, BN, IR and TAXI are not graded. */
 const GRADED_SLOTS = ["QB", "RB", "WR", "TE", "REC_FLEX", "WRRB_FLEX", "FLEX", "SUPER_FLEX"];
 
-/** Weights of the overall score (REQ-DG-06). */
 export const LINEUP_WEIGHT = 0.6;
 export const VALUE_WEIGHT = 0.4;
 
 export type LetterGrade = "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D" | "F";
 
-/**
- * Letter-grade cutoffs on the league-standardised overall score (REQ-DG-07).
- * First entry whose `min` the z-score reaches wins; anything below the last is F.
- */
 export const GRADE_CUTOFFS: readonly { grade: LetterGrade; min: number }[] = [
   { grade: "A+", min: 1.5 },
   { grade: "A", min: 1.0 },
@@ -37,11 +24,9 @@ export const GRADE_CUTOFFS: readonly { grade: LetterGrade; min: number }[] = [
   { grade: "D", min: -1.5 },
 ];
 
-/** |z| at or above which a position group counts as "strong" / "thin" in the summary. */
 export const POSITION_STRENGTH_Z = 0.75;
 
 export interface GradeTeam {
-  /** Stable team key (roster_id, or draft slot when roster ids are unknown). */
   key: string;
   name: string;
   isUser: boolean;
@@ -59,9 +44,7 @@ export interface GradePlayer {
   playerId: string;
   fullName: string;
   position: GradePosition;
-  /** Consensus BaseValue (0-100); null when no source ranks the player. */
   value: number | null;
-  /** 1-based consensus rank inside the draft's player pool; null when unranked. */
   consensusRank: number | null;
 }
 
@@ -73,7 +56,6 @@ export interface GradedPick {
   pickLabel: string;
   value: number;
   consensusRank: number | null;
-  /** pickNo − consensusRank. Positive = drafted later than consensus (value), negative = reach. */
   pickDelta: number | null;
 }
 
@@ -86,7 +68,6 @@ export interface LineupSlot {
 }
 
 export interface PositionBalance {
-  /** Fixed starter slot label (QB/RB/WR/TE) or FLEX-type label. */
   slot: string;
   needed: number;
   filled: number;
@@ -101,15 +82,12 @@ export interface TeamDraftGrade {
   lineupStrength: number;
   lineup: LineupSlot[];
   balance: PositionBalance[];
-  /** Sum of drafted value per position (all picks, not only starters). */
   valueByPosition: Record<GradePosition, number>;
   bestValue: GradedPick | null;
   biggestReach: GradedPick | null;
   lineupZ: number;
   valueZ: number;
-  /** 0.6 × lineupZ + 0.4 × valueZ. */
   score: number;
-  /** score standardised across the league; drives the letter grade. */
   scoreZ: number;
   grade: LetterGrade;
   summary: string;
@@ -123,9 +101,6 @@ export interface DraftGradeInput {
   teamsCount: number;
 }
 
-// ── Generic helpers ──────────────────────────────────────────────────────────
-
-/** Population z-scores; all zeros when the spread is 0 or there are < 2 values. */
 export function zScores(values: readonly number[]): number[] {
   if (values.length < 2) return values.map(() => 0);
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -142,7 +117,6 @@ export function letterGrade(z: number): LetterGrade {
   return "F";
 }
 
-/** "4.07" style pick label (round.pick-in-round, zero-padded to the team count's width). */
 export function pickLabel(round: number, pickNo: number, teamsCount: number): string {
   const teams = Math.max(1, teamsCount);
   const within = ((pickNo - 1) % teams) + 1;
@@ -150,8 +124,8 @@ export function pickLabel(round: number, pickNo: number, teamsCount: number): st
 }
 
 /**
- * Rank a player pool by consensus value (desc), 1-based. Ties keep input order.
- * Players without a value are left out.
+ * The distance counts relative to the pick number, because 10 places at pick 20 mean more than 30
+ * places at pick 180. Keepers were not drafted at a market price and are left out.
  */
 export function buildConsensusRanks(
   pool: readonly { playerId: string; value: number | null }[],
@@ -165,12 +139,6 @@ export function buildConsensusRanks(
   return out;
 }
 
-/**
- * Best value and biggest reach (REQ-DG-08). The distance to the consensus rank counts
- * relative to the pick number, because 10 places at pick 20 mean more than 30 places at
- * pick 180. In the first round it counts relative to one full round. Ties go to the
- * earlier pick. Keepers were not drafted at a market price and are left out.
- */
 export function findValueAndReach(
   picks: readonly GradedPick[],
   keeperIds: ReadonlySet<string>,
@@ -189,21 +157,16 @@ export function findValueAndReach(
   return { bestValue, biggestReach };
 }
 
-/** True once at least one full round (teamsCount picks) has been made (REQ-DG-01). */
 export function isDraftReportAvailable(pickCount: number, teamsCount: number): boolean {
   return teamsCount > 0 && pickCount >= teamsCount;
 }
 
-// ── Lineup ───────────────────────────────────────────────────────────────────
-
-/** Graded starter slots from league.roster_positions (K/DEF/IDP/BN/IR dropped). */
 export function gradedStarterSlots(rosterPositions: readonly string[]): string[] {
   return GRADED_SLOTS.flatMap((slot) =>
     rosterPositions.filter((rp) => rp === slot).map(() => slot),
   );
 }
 
-/** Best starting lineup. Empty slots contribute 0 value. */
 export function buildStartingLineup(
   players: readonly {
     playerId: string;
@@ -230,7 +193,6 @@ export function buildStartingLineup(
   });
 }
 
-/** Starters filled vs needed, grouped by slot label in fill order (REQ-DG-04). */
 export function positionalBalance(lineup: readonly LineupSlot[]): PositionBalance[] {
   const bySlot = new Map<string, PositionBalance>();
   for (const s of lineup) {
@@ -242,8 +204,6 @@ export function positionalBalance(lineup: readonly LineupSlot[]): PositionBalanc
   return [...bySlot.values()];
 }
 
-// ── Summary ──────────────────────────────────────────────────────────────────
-
 const POSITION_ROOM_LABEL: Record<GradePosition, string> = {
   QB: "QB room",
   RB: "RB room",
@@ -251,14 +211,6 @@ const POSITION_ROOM_LABEL: Record<GradePosition, string> = {
   TE: "TE room",
 };
 
-/**
- * Rule-based one-line summary (REQ-DG-08):
- *  - "Strong {pos}" for the best position group with z ≥ 0.75,
- *  - "thin at {pos}" for an unfilled fixed starter slot, else the weakest
- *    needed position group with z ≤ −0.75,
- *  - "best value: {name} at {pick}" when a value pick exists.
- * Falls back to "Balanced draft".
- */
 export function buildTeamSummary(input: {
   positionZ: Partial<Record<GradePosition, number>>;
   balance: readonly PositionBalance[];
@@ -294,12 +246,6 @@ export function buildTeamSummary(input: {
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
-// ── Main entry point ─────────────────────────────────────────────────────────
-
-/**
- * Grade every team in the draft and return them sorted by overall score (desc).
- * Picks of players outside the graded pool (K, DEF, IDP, unknown ids) are ignored.
- */
 export function gradeDraft(input: DraftGradeInput): TeamDraftGrade[] {
   const { teams, players, rosterPositions, teamsCount } = input;
   if (teams.length === 0) return [];

@@ -18,14 +18,12 @@
           (keydown.enter)="entry.player && store.selectDetailPlayer(entry.player.playerId)"
           (keydown.space)="entry.player && store.selectDetailPlayer(entry.player.playerId)"
         >
-          <!-- Position accent bar -->
           <span
             class="pos-accent pos-accent--{{ entry.position.toLowerCase() }}"
             aria-hidden="true"
           ></span>
 
           @if (entry.player) {
-            <!-- Avatar -->
             <img
               class="ba-avatar"
               [src]="playerHeadshotUrl(entry.player.playerId)"
@@ -34,7 +32,6 @@
               (error)="onImageError($event)"
             />
 
-            <!-- Player info -->
             <div class="ba-info">
               <div class="ba-name-row">
                 <span class="pos-badge pos-badge--{{ entry.position.toLowerCase() }}">{{
@@ -98,7 +95,6 @@
               </div>
             </div>
 
-            <!-- Right column: WCS + MC confidence + availability -->
             <div class="ba-right">
               @if (wcsDisplay(entry)) {
                 <span

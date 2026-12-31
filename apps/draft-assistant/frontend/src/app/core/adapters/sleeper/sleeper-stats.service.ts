@@ -8,12 +8,6 @@ export class SleeperStatsService {
   private readonly http = inject(HttpClient);
   private readonly cache = new Map<number, Observable<Map<string, SleeperPlayerStats>>>();
 
-  /**
-   * Load season stats for the given year from the bundled static asset.
-   * Returns an empty map when the asset is unavailable (script not yet run).
-   *
-   * Results are cached per year for the lifetime of the service.
-   */
   fetchStats(year: number): Observable<Map<string, SleeperPlayerStats>> {
     const cached = this.cache.get(year);
     if (cached) return cached;

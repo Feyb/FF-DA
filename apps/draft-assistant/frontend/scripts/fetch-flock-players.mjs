@@ -1,15 +1,6 @@
 /**
- * fetch-flock-players.mjs
- *
- * Fetches Flock Fantasy rankings. The rankings API is public (no login needed,
- * verified from GitHub-hosted runners on 2026-12-03).
- *
- * Env:
- *   FLOCK_YEAR            – rankings season (default: current NFL season, see lib/season.mjs)
- *   FLOCK_PROSPECT_YEAR   – rookie class for prospect rankings (default: next draft class,
- *                           falling back to the previous class until Flock publishes it)
- *
- * A format that fails keeps its previous file (written by an earlier run / CI cache).
+ * The rankings API is public and needs no login (checked from GitHub-hosted runners on
+ * 2026-12-03).
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -104,7 +95,6 @@ async function run() {
   const errors = [];
 
   for (const cfg of FORMATS) {
-    // Prospect formats try each candidate class in order (newest first).
     const candidates = cfg.years ? cfg.years.map((year) => ({ ...cfg.query, year })) : [cfg.query];
     let lastError = null;
     let onlyEmpty = true;

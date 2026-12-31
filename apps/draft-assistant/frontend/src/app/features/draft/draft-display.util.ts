@@ -23,7 +23,6 @@ export function sortSourceRankLabel(source: DraftSortSource): string {
   }
 }
 
-/** Short label (≤5 chars) shown as a prefix inside the rank badge on PlayerCardComponent. */
 export function sortSourceShortLabel(source: DraftSortSource): string {
   switch (source) {
     case "combinedTier":
@@ -60,11 +59,6 @@ export function adpDeltaClass(delta: number | null): string {
   return "adp-neutral";
 }
 
-/**
- * Maps an EffScore z-score to a letter grade.
- * Returns null when the score is null (< 6 games of data).
- * Thresholds: A+ ≥ 1.5 · A ≥ 0.75 · B ≥ 0 · C ≥ −0.75 · D < −0.75
- */
 export function effGradeFromScore(score: number | null | undefined): string | null {
   if (score === null || score === undefined) return null;
   if (score >= 1.5) return "A+";
@@ -74,7 +68,6 @@ export function effGradeFromScore(score: number | null | undefined): string | nu
   return "D";
 }
 
-/** CSS modifier class for a letter-grade Eff pill. */
 export function effGradePillClass(grade: string | null): string {
   if (!grade) return "";
   if (grade === "A+" || grade === "A") return "eff-high";

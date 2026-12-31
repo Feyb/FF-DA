@@ -67,7 +67,6 @@ describe("FantasyCalcService", () => {
       expect(players.length).toBe(1);
       expect(players[0]).toEqual(FIXTURE[0]);
 
-      // Second call should not trigger a new HTTP request.
       service.getValues("1qb-dynasty").subscribe((players2) => {
         expect(players2).toBe(players);
         done();

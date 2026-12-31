@@ -18,7 +18,6 @@ interface RosterRow extends CatalogPlayerInfo {
   followed: boolean;
 }
 
-/** Manage what the News feed follows: rostered players (switches), starred players, teams. */
 @Component({
   selector: "app-following-sheet",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +40,6 @@ interface RosterRow extends CatalogPlayerInfo {
     </header>
 
     <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
-      <!-- Leagues -->
       @if (follow.leagues().length > 0) {
         <section class="flex flex-col gap-2" aria-label="Leagues">
           <h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -69,7 +67,6 @@ interface RosterRow extends CatalogPlayerInfo {
         </section>
       }
 
-      <!-- Rostered players -->
       <section class="flex flex-col gap-2" aria-label="My players">
         <div class="flex items-center justify-between">
           <h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -120,7 +117,6 @@ interface RosterRow extends CatalogPlayerInfo {
         }
       </section>
 
-      <!-- Starred players -->
       <section class="flex flex-col gap-2" aria-label="Starred players">
         <h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Other players
@@ -186,7 +182,6 @@ interface RosterRow extends CatalogPlayerInfo {
         }
       </section>
 
-      <!-- Teams -->
       <section class="flex flex-col gap-2" aria-label="Teams">
         <h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           NFL teams

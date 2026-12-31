@@ -1,7 +1,4 @@
-/**
- * Sleeper team abbreviation → ESPN team id (stable ESPN internal ids, same set
- * as scripts/fetch-espn-rosters.mjs). Sleeper uses `WAS`, ESPN `WSH`.
- */
+/** Keep in sync with scripts/fetch-espn-rosters.mjs. Sleeper uses `WAS`, ESPN `WSH`. */
 export const SLEEPER_TO_ESPN_TEAM_ID: Readonly<Record<string, number>> = {
   ATL: 1,
   BUF: 2,
@@ -37,10 +34,8 @@ export const SLEEPER_TO_ESPN_TEAM_ID: Readonly<Record<string, number>> = {
   HOU: 34,
 };
 
-/** ESPN team id → Sleeper abbreviation. */
 export const ESPN_TEAM_ID_TO_SLEEPER: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(SLEEPER_TO_ESPN_TEAM_ID).map(([abbr, id]) => [String(id), abbr]),
 );
 
-/** All 32 Sleeper team abbreviations, alphabetical. */
 export const NFL_TEAMS: readonly string[] = Object.keys(SLEEPER_TO_ESPN_TEAM_ID).sort();

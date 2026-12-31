@@ -8,7 +8,6 @@ interface PositionTile {
   pos: Pos;
   score: number;
   rank: number;
-  /** 0–100, relative to the best team at that position. */
   pct: number;
 }
 

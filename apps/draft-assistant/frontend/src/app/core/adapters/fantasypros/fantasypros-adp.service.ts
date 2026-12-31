@@ -3,9 +3,6 @@ import { inject, Injectable } from "@angular/core";
 import { Observable, catchError, map, of, shareReplay } from "rxjs";
 import { FantasyProsPlayer } from "../../models";
 
-// FantasyPros ADP data is pre-fetched during the CI build and served as bundled static
-// JSON assets. To refresh with live data, set FANTASYPROS_API_KEY in the environment and
-// run: pnpm run fp:sync
 const FP_ASSET_1QB_URL = "assets/fantasypros/players-1qb.json";
 const FP_ASSET_SUPERFLEX_URL = "assets/fantasypros/players-superflex.json";
 
@@ -14,12 +11,10 @@ export class FantasyProsAdpService {
   private readonly http = inject(HttpClient);
   private readonly cache = new Map<string, Observable<FantasyProsPlayer[]>>();
 
-  /** Fetch FantasyPros dynasty ADP rankings for the 1QB format. */
   get1QBADPRankings(): Observable<FantasyProsPlayer[]> {
     return this.fetchPlayers(false);
   }
 
-  /** Fetch FantasyPros dynasty ADP rankings for the Superflex/2QB format. */
   getSuperflexADPRankings(): Observable<FantasyProsPlayer[]> {
     return this.fetchPlayers(true);
   }

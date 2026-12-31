@@ -30,7 +30,6 @@ const mini = (id: string, position: DraftPlayerRow["position"] = "WR"): MiniRow 
   team: "KC",
 });
 
-/** Board with ids in order and tier breaks. */
 function board(ids: string[], tierBreaks: number[] = []): MyRankingBoard {
   return {
     ...createBoard(
@@ -43,7 +42,6 @@ function board(ids: string[], tierBreaks: number[] = []): MyRankingBoard {
 }
 
 const ids = (b: MyRankingBoard): string[] => b.entries.map((e) => e.playerId);
-/** Render as "A B | C D" for readable assertions. */
 const show = (b: MyRankingBoard): string =>
   b.entries.map((e, i) => (b.tierBreaks.includes(i) ? `| ${e.playerId}` : e.playerId)).join(" ");
 

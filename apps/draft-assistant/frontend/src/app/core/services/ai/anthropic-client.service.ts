@@ -9,10 +9,9 @@ import {
   AiUsage,
 } from "./ai.types";
 
-/** Delay before the single automatic retry on `overloaded`. */
 export const OVERLOADED_RETRY_DELAY_MS = 2000;
 
-/** Minimal surface of the SDK client used here (lets tests inject a fake). */
+/** Lets tests inject a fake client. */
 export interface AnthropicLike {
   messages: {
     stream(
@@ -24,10 +23,7 @@ export interface AnthropicLike {
 
 export type AnthropicFactory = (apiKey: string) => Promise<AnthropicLike>;
 
-/**
- * Creates the SDK client. Browser-direct with the user's own key (BYOK).
- * The SDK is imported lazily so it stays out of the initial bundle.
- */
+/** The SDK is imported lazily so it stays out of the initial bundle. */
 export const ANTHROPIC_CLIENT_FACTORY = new InjectionToken<AnthropicFactory>(
   "ANTHROPIC_CLIENT_FACTORY",
   {
@@ -54,10 +50,7 @@ interface SdkErrorShape {
   type?: unknown;
 }
 
-/**
- * Map an SDK / fetch error to an AiError kind. Duck-typed on the SDK's stable
- * `name` / `status` / `type` fields so the SDK itself can stay lazily loaded.
- */
+/** Duck-typed, so that the SDK itself can stay lazily loaded. */
 export function mapAnthropicError(error: unknown, signal?: AbortSignal): AiError {
   if (signal?.aborted) return aiError("aborted");
   const e = (error !== null && typeof error === "object" ? error : {}) as SdkErrorShape;
@@ -126,7 +119,6 @@ function delay(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Thin streaming wrapper around the Anthropic SDK, called directly from the browser. */
 @Injectable({ providedIn: "root" })
 export class AnthropicClientService {
   private readonly settings = inject(AiSettingsStore);
@@ -138,7 +130,6 @@ export class AnthropicClientService {
   private client: Promise<AnthropicLike> | null = null;
   private clientKey: string | null = null;
 
-  /** Lazily create the client; recreate when the key changes. */
   private getClient(): Promise<AnthropicLike> | null {
     const apiKey = this.settings.apiKey();
     if (!apiKey) {

@@ -12,7 +12,6 @@ export type DraftSortSource =
   | "fpAdpRank"
   | "weightedComposite";
 
-/** Sort comparator keyed on DraftSortSource. Lower return = higher priority. */
 export function sortBySortSource(
   a: DraftPlayerRow,
   b: DraftPlayerRow,
@@ -47,14 +46,12 @@ export function sortBySortSource(
       break;
     }
     case "adpDelta": {
-      // Descending: biggest positive delta (best value) first. Nulls last.
       const aDelta = a.adpDelta ?? -Number.MAX_SAFE_INTEGER;
       const bDelta = b.adpDelta ?? -Number.MAX_SAFE_INTEGER;
       if (aDelta !== bDelta) return bDelta - aDelta;
       break;
     }
     case "valueGap": {
-      // Descending: highest disagreement first. Nulls last.
       const aGap = a.valueGap ?? -1;
       const bGap = b.valueGap ?? -1;
       if (aGap !== bGap) return bGap - aGap;
@@ -70,11 +67,9 @@ export function sortBySortSource(
       return compareRanking(a, b);
   }
 
-  // Tiebreak: sleeperRank
   return a.sleeperRank - b.sleeperRank;
 }
 
-/** Return the numeric rank value for a row based on the active sort source. */
 export function rankForSortSource(row: DraftPlayerRow, src: DraftSortSource): number | null {
   switch (src) {
     case "combinedTier":
@@ -98,7 +93,6 @@ export function rankForSortSource(row: DraftPlayerRow, src: DraftSortSource): nu
   }
 }
 
-/** Return the positional-rank/tier value for a row based on the active sort source. */
 export function positionalRankForSortSource(
   row: DraftPlayerRow,
   src: DraftSortSource,

@@ -58,7 +58,6 @@ interface KeepersState {
   error: string | null;
   leagueId: string | null;
   valueMode: WaiverValueMode;
-  /** Season of the draft that sets keeper costs (null = none found → all undrafted). */
   costDraftSeason: string | null;
   totalRounds: number;
   teams: number;
@@ -139,10 +138,7 @@ export const KeepersStore = signalStore(
         return selectCompletedDraft(drafts ?? []);
       };
 
-      /**
-       * REQ-KP-03: this league's completed draft (in-season / after the draft), else last
-       * season's via `previous_league_id` (renewed league before its draft).
-       */
+      /** A renewed league has no completed draft yet, so last season's draft counts. */
       const findCostDraft = async (league: League): Promise<SleeperDraft | null> => {
         const own = await completedDraftOf(league.league_id);
         if (own) return own;
@@ -224,7 +220,7 @@ export const KeepersStore = signalStore(
                 `Roster ${r.roster_id}`,
             }));
 
-          // REQ-KP-08: QB/RB/WR/TE on the roster (players ∪ IR ∪ taxi); K/DEF have no consensus value.
+          // K and DEF have no consensus value.
           const candidatesByRoster: Record<number, KeeperCandidate[]> = {};
           for (const roster of rosters) {
             candidatesByRoster[roster.roster_id] = rosterPlayerIds(roster)
@@ -278,7 +274,6 @@ export const KeepersStore = signalStore(
         setUndraftedRound(value: number | null): void {
           updateRules({ undraftedRound: value });
         },
-        /** Manual cost round for one player; null clears the override (REQ-KP-05). */
         setOverride(playerId: string, round: number | null): void {
           const overrides = { ...store.rules().overrides };
           if (round === null) delete overrides[playerId];

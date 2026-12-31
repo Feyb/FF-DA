@@ -3,7 +3,6 @@ import { NgIcon } from "@ng-icons/core";
 import { ZardTooltipImports } from "@/shared/components/tooltip";
 import { AiSegment, parsePlayerRefs } from "../../../core/services/ai/ai-player-refs.util";
 
-/** Renders assistant text with Player references as chips (known) or ⚠ names (unknown). */
 @Component({
   selector: "app-ai-message-text",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,7 +36,6 @@ import { AiSegment, parsePlayerRefs } from "../../../core/services/ai/ai-player-
 })
 export class AiMessageTextComponent {
   readonly text = input.required<string>();
-  /** Ids from the Draft context sent with the request. */
   readonly knownIds = input.required<readonly string[]>();
   readonly streaming = input(false);
   readonly positionById = input<ReadonlyMap<string, string>>(new Map());

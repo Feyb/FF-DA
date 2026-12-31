@@ -64,7 +64,6 @@ function makeRow(overrides: Partial<DraftPlayerRow> & { playerId: string }): Dra
 const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
 const TEAMS = ["KC", "BUF", "CIN", "DET", "SF", "PHI"];
 
-/** Deterministic fixture covering several explanation templates. */
 function buildFixtureRows(): DraftPlayerRow[] {
   const rows: DraftPlayerRow[] = [];
   for (let i = 1; i <= 40; i++) {
@@ -146,7 +145,6 @@ describe("DraftStore My Rankings integration (REQ-MR-11 to REQ-MR-15)", () => {
   const settingsKey = MY_RANKINGS_DRAFT_SETTINGS_KEY;
   const boardKey = `${MY_RANKINGS_BOARD_KEY_PREFIX}startup-1qb`;
 
-  /** Snapshot of everything the toggle may touch. */
   function snapshot(store: InstanceType<typeof DraftStore>) {
     return {
       base: [...store.baseValueByPlayer().entries()],

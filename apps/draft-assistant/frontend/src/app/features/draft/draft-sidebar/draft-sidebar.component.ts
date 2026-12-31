@@ -47,7 +47,6 @@ export class DraftSidebarComponent {
     return mode === "direct" ? "Direct URL" : "League Draft";
   });
 
-  /** League rank of a position before this draft's picks; null when unknown. */
   protected rankBefore(position: string): number | null {
     return (
       this.store.smartNeeds().beforeDraft.find((n) => n.position === position)?.leagueRank ?? null

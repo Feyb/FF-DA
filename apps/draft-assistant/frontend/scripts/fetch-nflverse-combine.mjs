@@ -1,11 +1,3 @@
-/**
- * Fetch the NFL combine results (athletic testing).
- *
- * Source: combine/combine.csv
- * Output: src/assets/nflverse/combine.json, read by fetch-cfbd-rookies.mjs
- *         `player_id` is the Sleeper ID, or null for players without one (retired, new rookies).
- * Usage: node scripts/fetch-nflverse-combine.mjs
- */
 import { fetchRows, loadSleeperIds, num, runWhenStarted, writeAsset } from "./lib/nflverse.mjs";
 
 export function buildCombine(rows, ids) {

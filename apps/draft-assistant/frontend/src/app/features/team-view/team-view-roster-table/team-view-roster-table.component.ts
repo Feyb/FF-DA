@@ -4,7 +4,6 @@ import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants"
 import { PlayerMatchup, TeamViewPlayer } from "../../../core/models";
 import { PlayerStatsDrawerService } from "../../../shared/components/player-stats-drawer/player-stats-drawer.service";
 
-/** A single table row: a lineup slot (starters only) and the player in it (null = empty slot). */
 export interface RosterTableRow {
   slot: string | null;
   player: TeamViewPlayer | null;
@@ -45,12 +44,10 @@ const INJURY_ABBR: Record<string, string> = {
 export class TeamViewRosterTableComponent {
   readonly title = input.required<string>();
   readonly rows = input.required<RosterTableRow[]>();
-  /** Show the slot column (starters). Non-starter tables show the player position instead. */
   readonly showSlot = input<boolean>(false);
   readonly matchups = input<Map<string, PlayerMatchup>>(new Map());
   readonly showMatchups = input<boolean>(false);
   readonly emptyMessage = input<string>("No players.");
-  /** Hide the whole table when empty (used for IR / Taxi). */
   readonly hideWhenEmpty = input<boolean>(false);
 
   protected readonly playerFallbackImage = PLAYER_FALLBACK_IMAGE;
@@ -60,7 +57,6 @@ export class TeamViewRosterTableComponent {
     this.rows().reduce((sum, row) => sum + (row.player?.ktcValue ?? 0), 0),
   );
 
-  /** Open the shared stats drawer; ranking sources show as chips at its top. */
   protected openStats(player: TeamViewPlayer): void {
     this.drawer.open(player.playerId, this.details(player));
   }
@@ -99,7 +95,6 @@ export class TeamViewRosterTableComponent {
     return `avatar-ring tier-${Math.max(1, Math.min(tier, 10))}`;
   }
 
-  /** Flock positional tier (default tier source), falling back to KTC. */
   protected posTier(player: TeamViewPlayer): number | null {
     return player.flockAveragePositionalTier ?? player.ktcPositionalTier;
   }

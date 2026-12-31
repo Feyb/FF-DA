@@ -1,4 +1,3 @@
-/** What the opened draft is about: scoring mode, superflex and points per reception (REQ-DM-*). */
 import type { League, SleeperDraft } from "../../../core/models";
 import { isSleeperRookieDraft } from "../../../core/adapters/sleeper/sleeper-draft.util";
 import type { DraftMode } from "../config/mode-weights";
@@ -31,7 +30,6 @@ export function isSuperflexDraft(draft: SleeperDraft | null, league: LeagueShape
   );
 }
 
-/** Points per reception; Half PPR when neither the league nor the draft says. */
 export function receptionPoints(draft: SleeperDraft | null, league: LeagueShape | null): number {
   if (league?.scoring_settings) return Number(league.scoring_settings["rec"] ?? 0);
   const scoring = scoringType(draft);

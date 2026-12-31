@@ -3,12 +3,6 @@ import { Observable } from "rxjs";
 import type { TradeEngineMessage, TradeEngineRequest } from "../../core/models/trade.models";
 import { runTradeEngine } from "./trade-engine.util";
 
-/**
- * Runs trade generation in a Web Worker (pattern: DraftMcService). Emits
- * progress messages, then one result, then completes. Starting a new run
- * terminates the previous one. Falls back to the main thread when Workers are
- * unavailable.
- */
 @Injectable({ providedIn: "root" })
 export class TradeEngineService {
   private worker: Worker | null = null;

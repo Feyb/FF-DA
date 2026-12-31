@@ -35,14 +35,11 @@ export interface TradePartnerOption {
   name: string;
 }
 
-/** League data the Manual Trade Calculator needs (REQ-TC-*); null until loaded. */
 export interface TradeCalcContext {
   rosterPositions: string[];
   fairnessKey: TradeValueKey;
   userRosterId: number;
-  /** Every roster; partner directions inferred from standings (user's is overridden). */
   teams: TradeTeamInput[];
-  /** Every valued player (for the "Any player" mode). */
   players: TradeAsset[];
   leagueRanks: Map<string, number>;
 }
@@ -59,19 +56,16 @@ interface TradesState {
   direction: TradeDirection;
   partnerFilter: number | null;
   partners: TradePartnerOption[];
-  /** Top 5 per partner, sorted by score. */
   trades: TradeSuggestion[];
   hasUserRoster: boolean;
   calcContext: TradeCalcContext | null;
 }
 
-/** Top half of the standings → Contend, bottom half → Rebuild. */
 export function directionFromStanding(rank: number | undefined, teamCount: number): TradeDirection {
   if (rank === undefined || teamCount <= 0) return "contend";
   return rank <= teamCount / 2 ? "contend" : "rebuild";
 }
 
-/** True when the league's trade-deadline week has passed this season. */
 export function isTradeDeadlinePassed(league: League, nflState: NflState | null): boolean {
   const deadline = Number(league.settings?.["trade_deadline"] ?? 0);
   if (!nflState || !(deadline > 0) || deadline >= 99) return false;

@@ -1,6 +1,5 @@
 import { DraftPlayerRow } from "../../core/models";
 
-/** Test-only DraftPlayerRow factory for mock-draft specs. */
 export function buildMockRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRow {
   return {
     playerId: "p1",
@@ -52,7 +51,6 @@ export function buildMockRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlay
 
 const POS: DraftPlayerRow["position"][] = ["RB", "WR", "WR", "QB", "RB", "TE", "WR", "RB"];
 
-/** A deterministic pool of `n` players with descending ranks across positions. */
 export function buildMockPool(n: number): DraftPlayerRow[] {
   return Array.from({ length: n }, (_, i) =>
     buildMockRow({

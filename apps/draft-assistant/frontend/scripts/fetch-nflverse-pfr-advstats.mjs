@@ -1,12 +1,4 @@
-/**
- * Fetch Pro Football Reference advanced stats of the latest finished season.
- *
- * Sources: pfr_advstats/advstats_season_rec.csv and advstats_season_rush.csv (all seasons in one
- *          file, keyed by PFR ID). The files have no routes, so yards or targets per route run
- *          are not available.
- * Output: src/assets/nflverse/pfr-advstats.json
- * Usage: node scripts/fetch-nflverse-pfr-advstats.mjs
- */
+/** The files have no routes, so yards or targets per route run are not available. */
 import { fetchRows, loadSleeperIds, num, runWhenStarted, writeAsset } from "./lib/nflverse.mjs";
 import { latestFinishedSeason } from "./lib/season.mjs";
 

@@ -28,16 +28,10 @@ import {
   resolveSideAssets,
 } from "./trade-calculator.util";
 
-/** Query param holding the shareable calculator state (REQ-TC-08). */
 export const CALC_QUERY_PARAM = "calc";
 const CALC_STORAGE_PREFIX = "draftAssistant.tradeCalc.";
 const SEARCH_LIMIT = 8;
 
-/**
- * Manual Trade Calculator (REQ-TC-*): build any trade with one partner and see
- * value, fairness, team-score change, reasons and a "Balance it" hint live.
- * Reads league data from the page-level `TradesStore`.
- */
 @Component({
   selector: "app-trade-calculator",
   templateUrl: "./trade-calculator.component.html",
@@ -95,7 +89,6 @@ export class TradeCalculatorComponent {
 
   protected readonly partnerOptions = computed(() => this.store.partners());
 
-  /** Players on neither roster (hypothetical "Any player" assets). */
   private readonly outsiders = computed<TradeAsset[]>(() => {
     const ctx = this.ctx();
     if (!ctx) return [];
@@ -141,7 +134,6 @@ export class TradeCalculatorComponent {
   });
 
   constructor() {
-    // Hydrate once per league: URL (?calc=) first, then the per-league saved state.
     effect(() => {
       const ctx = this.ctx();
       const leagueId = this.store.leagueId();
@@ -150,7 +142,6 @@ export class TradeCalculatorComponent {
       untracked(() => this.hydrate(leagueId));
     });
 
-    // Persist + mirror into the URL whenever the trade changes.
     effect(() => {
       const encoded = this.encoded();
       const leagueId = this.store.leagueId();
@@ -191,7 +182,6 @@ export class TradeCalculatorComponent {
     return side === "you" ? this.give() : this.get();
   }
 
-  /** Autocomplete matches: the side's roster + owned picks, or any outside player. */
   protected matches(side: CalcSide): TradeAsset[] {
     const key = this.valueKey();
     const q = this.query()[side].trim().toLowerCase();

@@ -24,11 +24,6 @@ import { DarkModeToggleComponent } from "../dark-mode-toggle";
 import { NavIconComponent } from "../nav-icon";
 import { sortLeaguesForSwitcher } from "./league-switcher.util";
 
-/**
- * App sidebar (Zard dashboard-01 layout): brand header, main nav, "Tools" group,
- * settings (AI, dark mode) pinned to the bottom, and the league switcher in the footer.
- * On mobile (< 768 px) the same sidebar opens as an off-canvas sheet from the site header.
- */
 @Component({
   selector: "app-nav",
   templateUrl: "./app-nav.component.html",
@@ -67,7 +62,6 @@ export class AppNavComponent {
       this.document.documentElement.classList.toggle("dark", this.appStore.darkMode());
     });
 
-    // Close the mobile off-canvas sidebar after navigating.
     inject(Router)
       .events.pipe(
         filter((e) => e instanceof NavigationEnd),
@@ -80,10 +74,6 @@ export class AppNavComponent {
     void openAiSettingsDialog(this.injector);
   }
 
-  /**
-   * Load the user's leagues for the selected league's season when the switcher opens.
-   * Cached per user + season; without a known user only the current league is listed.
-   */
   protected async loadLeagues(): Promise<void> {
     const user = this.appStore.user();
     const current = this.appStore.selectedLeague();

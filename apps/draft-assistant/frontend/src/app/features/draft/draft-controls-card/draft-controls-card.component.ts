@@ -127,7 +127,6 @@ export class DraftControlsCardComponent implements OnInit {
     this.savedDirectUrls().map((item) => this.buildSavedDirectUrlOption(item)),
   );
 
-  /** Short label for the compact draft-select trigger. */
   protected readonly selectedDraftTitle = computed(() => {
     const id = this.store.selectedDraftId();
     const option = [...this.leagueDraftOptions(), ...this.savedDirectUrlOptions()].find(

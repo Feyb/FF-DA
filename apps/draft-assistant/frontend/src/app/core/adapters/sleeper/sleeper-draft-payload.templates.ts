@@ -23,7 +23,6 @@ export type SleeperDraftTemplate = Omit<SleeperDraft, "settings" | "metadata"> &
   metadata?: SleeperDraftMetadataTemplate;
 };
 
-// Example payload mirrors Sleeper docs and observed mock-draft responses.
 export const SLEEPER_DRAFT_TEMPLATE_EXAMPLE: SleeperDraftTemplate = {
   draft_id: "1338981448228569088",
   league_id: "",

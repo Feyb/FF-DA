@@ -15,9 +15,6 @@ import {
 } from "../../../core/models";
 
 describe("draft-board-grid.util", () => {
-  // ------------------------------------------------------------------ //
-  // pickInRoundFromPickNo
-  // ------------------------------------------------------------------ //
   describe("pickInRoundFromPickNo", () => {
     it("pick 1 in a 10-team draft → position 1", () => {
       expect(pickInRoundFromPickNo(1, 10)).toBe(1);
@@ -36,9 +33,6 @@ describe("draft-board-grid.util", () => {
     });
   });
 
-  // ------------------------------------------------------------------ //
-  // formatPickLabel
-  // ------------------------------------------------------------------ //
   describe("formatPickLabel", () => {
     it('formats "1.01" for round 1, pick 1 in a 10-team draft', () => {
       expect(formatPickLabel(1, 1, 10)).toBe("1.01");
@@ -55,9 +49,6 @@ describe("draft-board-grid.util", () => {
     });
   });
 
-  // ------------------------------------------------------------------ //
-  // buildGridHeaders
-  // ------------------------------------------------------------------ //
   describe("buildGridHeaders", () => {
     const baseDraft = {
       draft_id: "d1",
@@ -101,9 +92,6 @@ describe("draft-board-grid.util", () => {
     });
   });
 
-  // ------------------------------------------------------------------ //
-  // buildGridRows
-  // ------------------------------------------------------------------ //
   describe("buildGridRows", () => {
     it("shows the same owner as the shared pick order, with third-round reversal and trades", () => {
       const draft: SleeperDraft = {
@@ -226,8 +214,6 @@ describe("draft-board-grid.util", () => {
       expect(buildGridRows(emptyDraft, [], {}, new Map(), null)).toEqual([]);
     });
 
-    // ---- isTraded ---- //
-
     it("flags a cell as isTraded when the traded_picks endpoint includes its round + original roster", () => {
       const tradedPick: SleeperTradedPick = {
         season: "2024",
@@ -237,9 +223,7 @@ describe("draft-board-grid.util", () => {
         owner_id: 20, // now owned by team 2
       };
       const rows = buildGridRows(baseDraft, [], {}, new Map(), null, [tradedPick]);
-      // Slot 1 (rosterId 10) round 1 should be traded
       expect(rows[0].cells[0].isTraded).toBeTrue();
-      // Slot 2 (rosterId 20) round 1 should not be traded
       expect(rows[0].cells[1].isTraded).toBeFalse();
     });
 
@@ -333,9 +317,6 @@ describe("draft-board-grid.util", () => {
     });
   });
 
-  // ------------------------------------------------------------------ //
-  // mapRosterAvatarIds
-  // ------------------------------------------------------------------ //
   describe("mapRosterAvatarIds", () => {
     const rosters: LeagueRoster[] = [
       {

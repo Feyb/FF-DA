@@ -100,7 +100,6 @@ $cols-matchups: 2.25rem minmax(0, 1fr) 3.5rem 1.75rem 2.75rem 2.75rem;
   color: color-mix(in srgb, var(--on-surface) 45%, transparent);
 }
 
-// ── Slot badge (Sleeper-style colored position pill) ──────────────────────
 .slot {
   @apply inline-flex items-center justify-center rounded-md text-[10px] font-bold;
   height: 1.375rem;
@@ -138,14 +137,13 @@ $cols-matchups: 2.25rem minmax(0, 1fr) 3.5rem 1.75rem 2.75rem 2.75rem;
   color: color-mix(in srgb, var(--on-surface) 85%, transparent);
 }
 
-// ── Player cell ────────────────────────────────────────────────────────────
 .player {
   @apply flex items-center gap-2 min-w-0 py-0.5;
 }
 
 .avatar-ring {
   @apply shrink-0 rounded-full inline-flex;
-  // Global tier-N classes expose --tier-card-border (light + dark variants).
+  // Set by the global tier classes.
   border: 2px solid var(--tier-card-border, var(--outline-variant));
   background: transparent;
 }
@@ -186,7 +184,6 @@ $cols-matchups: 2.25rem minmax(0, 1fr) 3.5rem 1.75rem 2.75rem 2.75rem;
   color: var(--info-fg);
 }
 
-// ── Numeric columns ──────────────────────────────────────────────────────
 .num {
   @apply text-right tabular-nums text-xs whitespace-nowrap;
   color: color-mix(in srgb, var(--on-surface) 78%, transparent);
@@ -234,7 +231,6 @@ $cols-matchups: 2.25rem minmax(0, 1fr) 3.5rem 1.75rem 2.75rem 2.75rem;
   width: 0;
 }
 
-// ── Narrow tables (phones): drop Age, tighten columns so names stay readable ──
 @container (max-width: 400px) {
   .cols,
   .row {

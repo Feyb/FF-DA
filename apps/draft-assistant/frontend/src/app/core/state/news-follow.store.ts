@@ -38,11 +38,6 @@ interface NewsFollowState {
 const stringArray = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
-/**
- * What the News feed follows: the user's rostered players across all leagues
- * of the current season (auto), minus switched-off players, plus starred
- * players and NFL teams. Root-provided (News page, nav badge, player cards).
- */
 export const NewsFollowStore = signalStore(
   { providedIn: "root" },
   withState<NewsFollowState>({
@@ -64,7 +59,6 @@ export const NewsFollowStore = signalStore(
       followedTeams: computed(() => new Set(store.starredTeams())),
       autoIds: computed(() => new Set(store.auto().map((a) => a.playerId))),
       excludedSet: computed(() => new Set(store.excluded())),
-      /** Changes whenever the followed set changes (used to trigger fetches). */
       followKey: computed(
         () => `${[...followedPlayerIds()].sort().join(",")}|${store.starredTeams().join(",")}`,
       ),
@@ -89,10 +83,6 @@ export const NewsFollowStore = signalStore(
       const toggle = (list: string[], id: string): string[] =>
         list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
-      /**
-       * Follow / unfollow one player. Rostered players are switched via the
-       * exclusion list; everyone else via the starred list.
-       */
       const setPlayerFollowed = (playerId: string, followed: boolean): void => {
         if (store.autoIds().has(playerId)) {
           const excluded = followed
@@ -127,7 +117,6 @@ export const NewsFollowStore = signalStore(
           });
         },
 
-        /** Load the user's rosters across all leagues of the current season. */
         async refreshRosters(): Promise<void> {
           const id = ++runId;
           const user = appStore.user();
@@ -190,7 +179,6 @@ export const NewsFollowStore = signalStore(
           persistFollows();
         },
 
-        /** Switch off every rostered player of one league. */
         excludeLeague(leagueId: string): void {
           const ids = store
             .auto()
@@ -200,7 +188,6 @@ export const NewsFollowStore = signalStore(
           persistExcluded();
         },
 
-        /** Switch every rostered player of one league back on. */
         includeLeague(leagueId: string): void {
           const ids = new Set(
             store

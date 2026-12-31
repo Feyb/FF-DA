@@ -10,7 +10,6 @@ import type { DraftPlayerRow } from "../../../core/models";
 import { DraftStore } from "../draft.store";
 import { AiAssistantStore } from "./ai-assistant.store";
 
-/** A stream the test drives by hand. */
 class ControlledStream {
   private queue: (AiStreamEvent | null)[] = [];
   private wake: (() => void) | null = null;

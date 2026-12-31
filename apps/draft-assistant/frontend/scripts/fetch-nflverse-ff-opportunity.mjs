@@ -1,12 +1,3 @@
-/**
- * Weighted opportunity of the latest finished regular season.
- *
- *   weighted_opportunity = 0.5 × carries + targets
- *
- * Source: stats_player/stats_player_reg_{season}.csv
- * Output: src/assets/nflverse/ff-opportunity.json
- * Usage: node scripts/fetch-nflverse-ff-opportunity.mjs
- */
 import { fetchRows, loadSleeperIds, num, runWhenStarted, writeAsset } from "./lib/nflverse.mjs";
 import { latestFinishedSeason } from "./lib/season.mjs";
 

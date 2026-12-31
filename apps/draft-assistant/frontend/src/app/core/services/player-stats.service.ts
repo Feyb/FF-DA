@@ -18,16 +18,8 @@ import {
   toScoringSettings,
 } from "../utils/fantasy-stats.util";
 
-/** Seasons shown in the stats panel: current + this many previous. */
 export const STATS_HISTORY_SEASONS = 3;
 
-/**
- * Live Sleeper stats (CORS-open endpoints, no build-time ETL):
- * - season totals for every player: api.sleeper.app/v1/stats/nfl/regular/{year} (~1.2 MB, cached)
- * - per-player weekly game log with team/opponent: api.sleeper.com/stats/nfl/player/{id}
- *
- * Points are scored with the selected league's scoring settings.
- */
 @Injectable({ providedIn: "root" })
 export class PlayerStatsService {
   private readonly http = inject(HttpClient);
@@ -41,7 +33,6 @@ export class PlayerStatsService {
   >();
   private readonly summaryCache = new Map<string, Observable<Map<string, SeasonSummary>>>();
 
-  /** League scoring, or null (→ Sleeper Half-PPR) when no league is selected. */
   readonly scoring = computed<ScoringSettings | null>(() =>
     toScoringSettings(this.appStore.selectedLeague()?.scoring_settings),
   );
@@ -72,7 +63,6 @@ export class PlayerStatsService {
     shareReplay(1),
   );
 
-  /** Raw season totals for every player (cached per season). Empty map on failure. */
   seasonTotals(season: number): Observable<Map<string, StatLine>> {
     let obs = this.totalsCache.get(season);
     if (!obs) {
@@ -98,7 +88,6 @@ export class PlayerStatsService {
     return obs;
   }
 
-  /** Scored + ranked season summaries for every QB/RB/WR/TE (re-scored when the league changes). */
   seasonSummaries(season: number): Observable<Map<string, SeasonSummary>> {
     let obs = this.summaryCache.get(String(season));
     if (!obs) {
@@ -113,7 +102,6 @@ export class PlayerStatsService {
     return obs;
   }
 
-  /** Weekly game log for one player and season, scored with league settings. */
   gameLog(playerId: string, season: number): Observable<GameLogEntry[]> {
     const key = `${playerId}:${season}`;
     let raw = this.logCache.get(key);

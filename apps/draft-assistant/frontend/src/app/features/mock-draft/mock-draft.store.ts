@@ -83,11 +83,8 @@ export interface MockTeamRoster {
 export interface MockTeamGrade {
   name: string;
   isUser: boolean;
-  /** Sum of the drafted values. */
   value: number;
-  /** Null in a rookie draft. */
   lineupStrength: number | null;
-  /** Value above what the pick numbers usually bring; rookie drafts only. */
   slotSurplus: number | null;
   grade: string;
   summary: string;
@@ -97,12 +94,9 @@ interface MockDraftState {
   phase: MockPhase;
   error: string | null;
   settings: MockDraftSettings;
-  /** Resolved user slot for the running draft. */
   userSlot: number;
   seed: number;
-  /** Every loaded player; the values are calculated over all of them. */
   allRows: DraftPlayerRow[];
-  /** Market-ordered player pool for the running draft. */
   rows: DraftPlayerRow[];
   picks: MockPick[];
   searchQuery: string;
@@ -153,7 +147,6 @@ export const MockDraftStore = signalStore(
       isUserTurn,
       rosterTemplate,
       rosterSlots: computed(() => countSlots(rosterTemplate())),
-      /** User's next pick after the current board state; when on the clock, the following one. */
       userNextPickNumber: computed((): number | null => {
         const { teams } = store.settings();
         const from = isUserTurn() ? currentPickNo() + 1 : currentPickNo();
@@ -162,7 +155,6 @@ export const MockDraftStore = signalStore(
     };
   }),
 
-  // Same ranking as the Draft page (REQ-MD-08, utils/draft-score.util.ts).
   withComputed(
     (
       store,
@@ -191,7 +183,6 @@ export const MockDraftStore = signalStore(
       );
       const baseValueByPlayer = computed(() => preparedBoard().base);
 
-      /** Ranking + explanation for available players; only evaluated on the user's turn. */
       const wcsBoard = computed((): Map<string, { wcs: number; explanation: string }> => {
         const out = new Map<string, { wcs: number; explanation: string }>();
         if (!store.isUserTurn()) return out;
@@ -304,7 +295,6 @@ export const MockDraftStore = signalStore(
   ),
 
   withComputed((store, appStore = inject(AppStore)) => ({
-    /** Top picks in ranking order with explanations (REQ-MD-14). */
     recommendations: computed((): MockRecommendation[] => {
       const board = store.wcsBoard();
       const rowById = store.rowById();
@@ -314,7 +304,6 @@ export const MockDraftStore = signalStore(
         .filter((r) => !!r.row);
     }),
 
-    /** Searchable list of available players (REQ-MD-14). */
     playerList: computed((): MockListRow[] => {
       const q = store.searchQuery().toLowerCase().trim();
       const pos = store.positionFilter();
@@ -348,7 +337,6 @@ export const MockDraftStore = signalStore(
       return out;
     }),
 
-    /** Board grid: rounds × slots; null where the pick has not been made (REQ-MD-17). */
     boardGrid: computed((): (MockPick | null)[][] => {
       const { teams, rounds } = store.settings();
       const grid: (MockPick | null)[][] = Array.from({ length: rounds }, () =>
@@ -373,8 +361,6 @@ export const MockDraftStore = signalStore(
       }));
     }),
 
-    /** Per-team grade: drafted BaseValue sum vs league average (REQ-MD-19). */
-    /** Same grading as the Draft report (REQ-MD-19); best team first. */
     grades: computed((): MockTeamGrade[] => {
       const teams = store.teamRosters();
       const draft: SleeperDraft = {
@@ -433,7 +419,6 @@ export const MockDraftStore = signalStore(
       const isComplete = (): boolean =>
         store.picks().length >= store.totalPicks() || store.availableRows().length === 0;
 
-      /** Make one CPU pick for the slot on the clock. Returns false if none possible. */
       const makeCpuPick = (): boolean => {
         const pickNo = store.currentPickNo();
         const slot = store.onClockSlot();
@@ -473,7 +458,6 @@ export const MockDraftStore = signalStore(
         return true;
       };
 
-      /** Advance CPU picks until the user's turn or the end (REQ-MD-15). */
       const runCpu = (): void => {
         cancelTimer();
         const delay = SPEED_DELAY_MS[store.settings().speed];
@@ -536,7 +520,6 @@ export const MockDraftStore = signalStore(
           patchState(store, { settings });
           storage.setItem(MOCK_SETTINGS_STORAGE_KEY, settings);
         },
-        /** Start a new mock draft (REQ-MD-02). `seed` makes CPU picks reproducible. */
         async start(seed?: number): Promise<void> {
           cancelTimer();
           const settings = store.settings();
@@ -565,7 +548,6 @@ export const MockDraftStore = signalStore(
             });
           }
         },
-        /** User drafts a player on their turn (REQ-MD-14). */
         draftPlayer(playerId: string): void {
           if (!store.isUserTurn() || store.pickedIds().has(playerId)) return;
           if (!store.rowById().has(playerId)) return;
@@ -585,14 +567,12 @@ export const MockDraftStore = signalStore(
           });
           runCpu();
         },
-        /** Undo the user's last pick and all CPU picks after it (REQ-MD-16). */
         undo(): void {
           if (!store.picks().some((p) => p.isUser)) return;
           cancelTimer();
           patchState(store, { picks: undoLastUserPick(store.picks()), phase: "drafting" });
           runCpu();
         },
-        /** Back to setup (REQ-MD-18). */
         restart(): void {
           cancelTimer();
           patchState(store, { phase: "setup", picks: [], error: null, searchQuery: "" });

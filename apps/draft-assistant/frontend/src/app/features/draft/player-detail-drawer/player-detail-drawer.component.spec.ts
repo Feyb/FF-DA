@@ -42,7 +42,6 @@ describe("PlayerDetailDrawerComponent", () => {
     return fixture;
   }
 
-  /** The value next to a label of the stat tables. */
   function stat(fixture: ComponentFixture<unknown>, label: string): string | undefined {
     const cells = [...(fixture.nativeElement as HTMLElement).querySelectorAll("td.stat-label")];
     const cell = cells.find((c) => c.textContent?.trim() === label);

@@ -10,14 +10,11 @@ import {
   validateBoard,
 } from "./my-rankings.util";
 
-/** One localStorage key per board; the schema version lives inside the value. */
 export const MY_RANKINGS_BOARD_KEY_PREFIX = "ffda.myRankings.board.";
 export const MY_RANKINGS_DRAFT_SETTINGS_KEY = "ffda.myRankings.draftSettings";
 
-/** Draft page integration settings (REQ-MR-11). */
 export interface MyRankingsDraftSettings {
   useInDraft: boolean;
-  /** Share of My Rank in BaseValue, 0–100. */
   weightPct: number;
 }
 
@@ -26,11 +23,7 @@ const DEFAULT_DRAFT_SETTINGS: MyRankingsDraftSettings = {
   weightPct: DEFAULT_MY_RANK_WEIGHT_PCT,
 };
 
-/**
- * Persistence for My Rankings boards (REQ-MR-09) and the Draft page toggle.
- * `revision` bumps on every board write so computeds that read boards
- * (DraftStore) re-evaluate.
- */
+/** `revision` changes with every board write, so that computeds that read boards run again. */
 @Injectable({ providedIn: "root" })
 export class MyRankingsRepository {
   private readonly storage = inject(StorageService);
@@ -48,7 +41,6 @@ export class MyRankingsRepository {
     return { ...result.board, mode: key.mode, superflex: key.superflex };
   }
 
-  /** The board as the draft ranking uses it; null when "Use my rankings" is off or no board exists. */
   contextFor(key: MyRankingBoardKey): MyRankingContext | null {
     const settings = this._draftSettings();
     if (!settings.useInDraft) return null;

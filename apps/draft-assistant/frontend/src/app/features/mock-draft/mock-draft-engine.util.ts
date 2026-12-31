@@ -1,7 +1,3 @@
-/**
- * Pure, deterministic logic for the Mock Draft Simulator (REQ-MD-*).
- * No Angular, no I/O — everything here is unit-tested.
- */
 import { estimateSigma } from "../../core/utils/survival.util";
 import type { DraftPlayerRow } from "../../core/models";
 import type { DraftMode } from "../draft/config/mode-weights";
@@ -12,7 +8,6 @@ export type MockPosition = "QB" | "RB" | "WR" | "TE";
 
 export interface MockDraftSettings {
   teams: number;
-  /** 1-based draft slot of the user; null = random at start. */
   userSlot: number | null;
   rounds: number;
   format: MockFormat;
@@ -23,7 +18,6 @@ export interface MockDraftSettings {
 export interface MockPick {
   pickNo: number;
   round: number;
-  /** 1-based draft slot (team) that made the pick. */
   slot: number;
   playerId: string;
   isUser: boolean;
@@ -35,18 +29,14 @@ export const MOCK_MIN_ROUNDS = 1;
 export const MOCK_MAX_ROUNDS = 40;
 export const MOCK_DEFAULT_TEAMS = 12;
 export const MOCK_DEFAULT_ROUNDS = 15;
-/** Number of top-ADP available players a CPU samples from (REQ-MD-11). */
 export const CPU_CANDIDATE_POOL = 10;
-/** Delay in ms between animated CPU picks per speed (REQ-MD-15). */
 export const SPEED_DELAY_MS: Record<MockSpeed, number> = { instant: 0, fast: 120, normal: 600 };
 
 const POSITIONS: MockPosition[] = ["QB", "RB", "WR", "TE"];
 const VALID_MODES: DraftMode[] = ["startup", "rookie", "redraft"];
 const VALID_SPEEDS: MockSpeed[] = ["instant", "fast", "normal"];
 
-// ── RNG ──────────────────────────────────────────────────────────────────────
-
-/** mulberry32 — small, fast, seedable PRNG returning floats in [0, 1). */
+/** mulberry32 */
 export function createRng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -58,7 +48,7 @@ export function createRng(seed: number): () => number {
   };
 }
 
-/** Derive a per-pick seed so re-simulating the same pick (after undo) is reproducible. */
+/** Simulating the same pick again after an undo must give the same result. */
 export function mixSeed(seed: number, n: number): number {
   let h = (seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0;
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
@@ -66,14 +56,11 @@ export function mixSeed(seed: number, n: number): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
-// ── Settings ─────────────────────────────────────────────────────────────────
-
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
   const n = typeof value === "number" && Number.isFinite(value) ? Math.round(value) : fallback;
   return Math.max(min, Math.min(max, n));
 }
 
-/** Merge persisted/partial settings over defaults and clamp every field to its valid range. */
 export function normalizeSettings(
   partial: Partial<MockDraftSettings> | null | undefined,
   defaults: MockDraftSettings,
@@ -98,7 +85,6 @@ export function normalizeSettings(
   };
 }
 
-/** Defaults derived from the selected Sleeper league, if any (REQ-MD-03). */
 export function defaultSettingsFromLeague(
   league: { total_rosters?: number; roster_positions?: string[] } | null,
 ): MockDraftSettings {
@@ -116,9 +102,6 @@ export function defaultSettingsFromLeague(
   };
 }
 
-// ── Draft order ──────────────────────────────────────────────────────────────
-
-/** Rookie drafts are linear; startup and redraft are snake (REQ-MD-04). */
 export function isSnakeMode(mode: DraftMode): boolean {
   return mode !== "rookie";
 }
@@ -127,14 +110,12 @@ export function roundForPick(pickNo: number, teams: number): number {
   return Math.floor((pickNo - 1) / teams) + 1;
 }
 
-/** 1-based slot on the clock at `pickNo`. */
 export function slotForPick(pickNo: number, teams: number, snake: boolean): number {
   const round = roundForPick(pickNo, teams);
   const pickInRound = ((pickNo - 1) % teams) + 1;
   return snake && round % 2 === 0 ? teams - pickInRound + 1 : pickInRound;
 }
 
-/** First pick number ≥ `fromPickNo` owned by `slot`, or null when the draft ends first. */
 export function nextPickForSlot(
   fromPickNo: number,
   slot: number,
@@ -148,9 +129,6 @@ export function nextPickForSlot(
   return null;
 }
 
-// ── Player pool / market ranks ───────────────────────────────────────────────
-
-/** Market ordering key per mode (lower = drafted earlier). Null = not draftable. */
 export function marketKey(
   row: DraftPlayerRow,
   mode: DraftMode,
@@ -169,10 +147,6 @@ export function marketKey(
   return null;
 }
 
-/**
- * The players a mock draft offers, in market order: rookies only in rookie mode,
- * ordered by market key (REQ-MD-06). CPU drafters use the place in this list as ADP.
- */
 export function buildMarketPool(
   rows: readonly DraftPlayerRow[],
   mode: DraftMode,
@@ -191,9 +165,6 @@ export function buildMarketPool(
     .map((x) => x.row);
 }
 
-// ── Roster template / needs ──────────────────────────────────────────────────
-
-/** Starter slots (no BN/IR) used for roster needs. League slots win when the format matches. */
 export function starterTemplate(format: MockFormat, leagueRosterPositions?: string[]): string[] {
   const league = (leagueRosterPositions ?? []).filter((s) => s !== "BN" && s !== "IR");
   const leagueIsSf = league.includes("SUPER_FLEX");
@@ -214,7 +185,6 @@ export function countPositions(positions: readonly string[]): Record<MockPositio
   return out;
 }
 
-/** Number of dedicated (non-flex) starter slots still empty. */
 export function unfilledStarterSlots(
   counts: Record<MockPosition, number>,
   slots: Record<string, number>,
@@ -222,11 +192,6 @@ export function unfilledStarterSlots(
   return POSITIONS.reduce((sum, p) => sum + Math.max(0, (slots[p] ?? 0) - counts[p]), 0);
 }
 
-/**
- * Roster-need factor for a CPU considering a player at `pos` (REQ-MD-12):
- * boost empty starter slots, mildly boost open FLEX/SUPER_FLEX, penalise early
- * surplus QBs in 1QB and surplus TEs, and force starters when picks run out.
- */
 export function cpuNeedFactor(
   pos: MockPosition,
   counts: Record<MockPosition, number>,
@@ -264,7 +229,6 @@ export function cpuNeedFactor(
   return f;
 }
 
-/** Weight from ADP proximity: players at/past their market rank ≈ 1, later ones decay as a Normal. */
 export function adpProximityWeight(marketRank: number, pickNo: number, sigma: number): number {
   const delta = marketRank - pickNo;
   if (delta <= 0) return 1;
@@ -280,10 +244,6 @@ export interface CpuPickContext {
   picksLeftIncludingThis: number;
 }
 
-/**
- * CPU pick (REQ-MD-11/12/13): sample from the top-N available by market rank,
- * weighted by ADP proximity × roster need. `available` must be market-ordered.
- */
 export function chooseCpuPick(
   available: readonly { playerId: string; position: string; marketRank: number }[],
   ctx: CpuPickContext,
@@ -311,9 +271,6 @@ export function chooseCpuPick(
   return candidates[candidates.length - 1].playerId;
 }
 
-// ── Undo ─────────────────────────────────────────────────────────────────────
-
-/** Remove the user's last pick and every pick after it (REQ-MD-16). */
 export function undoLastUserPick(picks: readonly MockPick[]): MockPick[] {
   for (let i = picks.length - 1; i >= 0; i--) {
     if (picks[i].isUser) return picks.slice(0, i);

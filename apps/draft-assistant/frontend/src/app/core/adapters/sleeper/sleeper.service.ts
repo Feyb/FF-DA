@@ -43,10 +43,7 @@ export class SleeperService {
 
   private allPlayers$: Observable<Record<string, SleeperCatalogPlayer>> | null = null;
 
-  /**
-   * Full Sleeper player catalog (~5 MB). Cached for the session so Players, Draft,
-   * Team and the stats panel share one download; a failed load is not cached.
-   */
+  /** About 5 MB, so all pages share one download per session. A failed load is not cached. */
   getAllPlayers(): Observable<Record<string, SleeperCatalogPlayer>> {
     if (!this.allPlayers$) {
       this.allPlayers$ = this.http
@@ -62,7 +59,6 @@ export class SleeperService {
     return this.allPlayers$;
   }
 
-  /** Future draft picks that changed hands in a league (all seasons). */
   getLeagueTradedPicks(leagueId: string): Observable<SleeperTradedPick[]> {
     return this.http.get<SleeperTradedPick[]>(`${BASE}/league/${leagueId}/traded_picks`);
   }
@@ -92,10 +88,7 @@ export class SleeperService {
     );
   }
 
-  /**
-   * Sleeper weekly projections (regular season), keyed by player_id.
-   * Already account for matchup, role and injury designations.
-   */
+  /** Sleeper's projections already account for matchup, role and injury designations. */
   getWeeklyProjections(
     season: string | number,
     week: number,
@@ -105,7 +98,6 @@ export class SleeperService {
     );
   }
 
-  /** Every roster's matchup entry for a week (opponents share `matchup_id`). */
   getLeagueMatchups(leagueId: string, week: number): Observable<SleeperMatchupEntry[]> {
     return this.http.get<SleeperMatchupEntry[]>(`${BASE}/league/${leagueId}/matchups/${week}`);
   }

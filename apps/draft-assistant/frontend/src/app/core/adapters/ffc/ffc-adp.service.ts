@@ -3,8 +3,6 @@ import { inject, Injectable } from "@angular/core";
 import { Observable, catchError, map, of, shareReplay } from "rxjs";
 import { FfcAdpPlayer } from "../../models";
 
-// FantasyFootballCalculator ADP (with stddev) is pre-fetched at build time.
-// To refresh, run: pnpm run ffc:sync
 const FFC_ASSETS: Record<FfcAdpFormat, string> = {
   "half-ppr": "assets/ffc/adp-half-ppr-12team.json",
   ppr: "assets/ffc/adp-ppr-12team.json",

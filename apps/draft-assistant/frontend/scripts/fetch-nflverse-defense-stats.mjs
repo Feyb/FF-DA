@@ -1,22 +1,6 @@
 /**
- * Compute defense vs. position (DvP) stats and the full NFL schedule.
- *
- * Sources (nflverse-data, refreshed by nflverse during the season):
- *   - stats_player/stats_player_week_{season}.csv  → weekly player stats (current + prior season)
- *   - schedules/games.csv                           → full schedule incl. UPCOMING games
- *
- * NOTE: the old `player_stats/player_stats.csv` is frozen by nflverse (last update May 2025)
- * and must not be used — it caused stale 2024 ranks and a 2024 schedule.
- *
- * Output: src/assets/nflverse/defense-stats.json
- *
- * Per NFL team (as defense):
- *   - Average PPR fantasy points allowed per game to QB, RB, WR, TE (current + prior season)
- *   - Rank 1–32 within each position (1 = easiest matchup, 32 = hardest)
- *
- * Team codes are normalised to Sleeper's (nflverse "LA" → "LAR").
- *
- * Usage: node scripts/fetch-nflverse-defense-stats.mjs
+ * The old `player_stats/player_stats.csv` is frozen by nflverse (last update May 2025) and must
+ * not be used: it caused stale 2024 ranks and a 2024 schedule.
  */
 
 import { mkdir, writeFile } from "node:fs/promises";
@@ -36,11 +20,10 @@ const GAMES_URL = `${BASE}/schedules/games.csv`;
 
 const POSITIONS = ["QB", "RB", "WR", "TE"];
 
-/** nflverse → Sleeper team codes. */
 const TEAM_ALIASES = { LA: "LAR", STL: "LAR", SD: "LAC", OAK: "LV" };
 const normTeam = (t) => TEAM_ALIASES[t] ?? t;
 
-/** Fetch + parse a CSV. Returns null on 404 (e.g. season file not published yet). */
+/** A 404 is normal: the season file may not be published yet. */
 async function fetchCsv(url) {
   console.log(`Fetching ${url}…`);
   const res = await fetch(url);
@@ -49,10 +32,6 @@ async function fetchCsv(url) {
   return parseCsv(await res.text());
 }
 
-/**
- * Sum PPR pts allowed per (opponentTeam, position, week), then average over weeks.
- * Returns Map<`${team}|${position}`, { totalPts, gameCount }>.
- */
 function buildDefenseStats(rows) {
   const weekTotals = new Map();
   for (const row of rows ?? []) {
@@ -79,7 +58,6 @@ function buildDefenseStats(rows) {
   return defStats;
 }
 
-/** Rank all teams within each position (1 = most pts allowed = easiest matchup). */
 function computeRanks(defStats) {
   const rankMap = new Map();
   for (const position of POSITIONS) {
@@ -95,15 +73,6 @@ function computeRanks(defStats) {
   return rankMap;
 }
 
-/**
- * Full REG-season schedule from games.csv, including games not yet played.
- *
- * Returns:
- *   byTeam:        Record<team, Record<week, opponent>>
- *   kickoffs:      Record<team, Record<week, ISO UTC kickoff>> (games with a known time)
- *   byeWeeks:      Record<team, string[]> – every week (1..lastWeek) the team has no game
- *   maxPlayedWeek: highest week with a final score
- */
 function buildSchedule(games, season) {
   const byTeam = {};
   const kickoffs = {};

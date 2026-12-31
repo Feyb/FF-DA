@@ -5,7 +5,6 @@
   min-width: 0;
 }
 
-// Card bodies (cards/headers come from the shared .dense-card styles).
 .needs-list,
 .roster-list,
 .chip-list,
@@ -36,7 +35,6 @@ app-draft-strategy-curve {
   word-break: break-all;
 }
 
-// Roster needs: two columns of compact rows.
 .needs-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -97,7 +95,6 @@ app-draft-strategy-curve {
   color: var(--success);
 }
 
-// Smart roster needs: one row per position, weakest first.
 .smart-needs-list {
   display: flex;
   flex-direction: column;
@@ -180,7 +177,6 @@ app-draft-strategy-curve {
   }
 }
 
-// Same position palette as the rest of the app (Team View, Players, board).
 .roster-pos-badge {
   font-size: 0.625rem;
   font-weight: 700;
@@ -237,5 +233,3 @@ app-draft-strategy-curve {
 .adp-neutral {
   color: var(--text-faint);
 }
-
-// ── AI Assistant section ───────────────────────────────

@@ -1,16 +1,6 @@
 /**
- * probe-sources.mjs
- *
- * One-shot reachability probe for the "hard" data sources (scraped / login-gated)
- * when called from a GitHub-hosted runner (datacenter IP).
- *
- * Writes nothing to disk except the GitHub step summary. Never prints secrets,
- * cookies or tokens.
- *
- * Env (all optional):
- *   FLOCK_EMAIL, FLOCK_PASSWORD   – Flock login (GitHub Secrets)
- *   FLOCK_LOGIN_URL               – override login endpoint
- *   GITHUB_STEP_SUMMARY           – set automatically by GitHub Actions
+ * Checks whether the scraped and login-gated sources answer a GitHub-hosted runner (datacenter
+ * IP). Must never print secrets, cookies or tokens.
  */
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 
@@ -26,7 +16,6 @@ const FLOCK_LOGIN_URL = process.env.FLOCK_LOGIN_URL ?? "https://flockfantasy.com
 
 const results = [];
 
-/** Headers that reveal bot protection / CDN without leaking anything sensitive. */
 function protectionHints(res) {
   const hints = [];
   const server = res.headers.get("server");
@@ -65,8 +54,6 @@ function record(source, test, outcome, detail) {
   console.log(`[probe] ${outcome.padEnd(4)} ${source} | ${test} | ${detail}`);
 }
 
-// ---------------------------------------------------------------- KTC (scrape)
-
 function ktcDiag(body) {
   const vars = [...body.matchAll(/var\s+(\w+)\s*=\s*[[{]/g)].map((m) => m[1]).slice(0, 15);
   const jsonScripts = (body.match(/<script[^>]+type="application\/(?:ld\+)?json"/g) ?? []).length;
@@ -84,7 +71,6 @@ function ktcDiag(body) {
 }
 
 function countKtcPlayers(html) {
-  // KTC renders 50 server-side rows per ?page=N (see fetch-ktc-players.mjs).
   const rows = (html.match(/class="onePlayer"/g) ?? []).length;
   return rows || null;
 }
@@ -126,8 +112,6 @@ async function probeKtc() {
     }
   }
 }
-
-// ---------------------------------------------------------------- Flock (login + API)
 
 function flockRankingsUrl(format, year) {
   return `https://api.flockfantasy.com/rankings?format=${format}&pickType=hybrid&year=${year}`;
@@ -215,11 +199,9 @@ async function flockLogin(email, password) {
 }
 
 async function probeFlock() {
-  // 1) Is the API reachable at all and does it need auth?
   await flockGet(`ONEQB ${YEAR_NOW} (no auth)`, flockRankingsUrl("ONEQB", YEAR_NOW));
   await flockGet(`ONEQB ${YEAR_NOW - 1} (no auth)`, flockRankingsUrl("ONEQB", YEAR_NOW - 1));
 
-  // 2) Login path from a datacenter IP
   const email = process.env.FLOCK_EMAIL;
   const password = process.env.FLOCK_PASSWORD;
   if (!email || !password) {
@@ -229,7 +211,6 @@ async function probeFlock() {
   const cookie = await flockLogin(email, password);
   if (!cookie) return;
 
-  // 3) Authenticated fetches for every format the sync uses
   for (const f of ["ONEQB", "SUPERFLEX"]) {
     await flockGet(`${f} ${YEAR_NOW} (auth)`, flockRankingsUrl(f, YEAR_NOW), cookie);
   }
@@ -237,8 +218,6 @@ async function probeFlock() {
     await flockGet(`${f} ${YEAR_NOW + 1} (auth)`, flockRankingsUrl(f, YEAR_NOW + 1), cookie);
   }
 }
-
-// ---------------------------------------------------------------- CORS (can the browser call it directly?)
 
 const APP_ORIGIN = "https://feyb.github.io";
 const CORS_TARGETS = [
@@ -272,8 +251,6 @@ async function probeCors() {
     }
   }
 }
-
-// ---------------------------------------------------------------- Sleeper stats shape (for the player stats panel)
 
 const SAMPLE_IDS = ["4984", "6794", "4866", "4217"]; // Allen, Jefferson, Barkley, Kittle
 
@@ -344,8 +321,6 @@ async function probeSleeperStats() {
     }
   }
 }
-
-// ---------------------------------------------------------------- report
 
 async function writeSummary() {
   const icon = { OK: "✅", WARN: "⚠️", FAIL: "❌", BLOCK: "🛑", SKIP: "⏭️" };

@@ -4,7 +4,6 @@ import { NgIcon } from "@ng-icons/core";
 import { AiSettingsStore } from "../../../core/services/ai/ai-settings.store";
 import { openAiSettingsDialog } from "../../../shared/components/ai-settings-dialog";
 
-/** "Set up AI" card shown while no BYOK key is configured (dismissible). */
 @Component({
   selector: "app-ai-setup-card",
   changeDetection: ChangeDetectionStrategy.OnPush,

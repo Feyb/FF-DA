@@ -96,6 +96,53 @@ The pure functions behind the ranking, shared by `DraftStore` and `MockDraftStor
 `draft-score.util.ts` (`prepareBoard`, `scoreBoard`, `sortByRanking`) and
 `wcs-pipeline.util.ts` (consensus inputs, roster needs).
 
+**Divergence**
+How much the rankers disagree about a player, measured within the position. Shown as information,
+never part of the score.
+
+**ADP delta**
+How much later (+) or earlier (−) a player is drafted than the experts rank him. Positive = value,
+negative = reach.
+
+**Value gap**
+Difference between a player's KTC tier and Flock tier. 0 = the two agree.
+
+**Combined tier**
+KTC tier plus Flock tier, lower = better. An older sort option, not the **Ranking tier**.
+
+**Board tier**
+The tier heading a player stands under in the player list. The first undrafted player is always in
+tier 1 and headings never go back up.
+
+**Position run**
+More of the latest picks than usual went to one position.
+
+**Roster need**
+How weak a position is on the user's team compared with the league, or how many starting spots are
+open. See `docs/adr/0008-rosters-are-judged-against-the-league.md`.
+
+## Player information terms
+
+Shown on cards and in explanations; none of them changes the **Draft score**.
+
+**Efficiency score**
+How well a player used his chances last season compared with his position. Shown as a letter grade.
+
+**Scheme fit**
+How well a player's style suits the tendencies of his team's offense, from −1 to +1.
+
+**Rookie score**
+Outlook of a young player from draft capital, college production and athletic testing.
+
+**Dominator rating**
+Share of the college team's offense that a player accounted for.
+
+**Breakout age**
+Age in the first college season with a Dominator rating of 20 %. Earlier is better.
+
+**Relative Athletic Score (RAS)**
+Athletic testing at the NFL combine on a scale from 0 to 10.
+
 **Team grade**
 End-of-mock grade. The same **Draft grade** as in the Draft report (`gradeDraftReport()`).
 
@@ -118,6 +165,13 @@ What "improving" a team means for a trade. Contend: lineup score on
 `redraftValue` (best starters in the league's slots + 0.15 × top-N bench, N = flex
 slots). Rebuild: Σ `dynastyValue` × age factor over all players and picks.
 Gain = relative change of the team score.
+
+**Contend / Rebuild**
+The goal of a team in a trade. Contend = win this season, Rebuild = build long-term value.
+
+**Fairness**
+Difference between the two sides of a trade after the **Consolidation premium**. Positive = the user
+receives more.
 
 **Consolidation premium**
 Fairness adjustment that makes one great asset worth more than several good

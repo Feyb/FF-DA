@@ -19,7 +19,6 @@
 }
 
 .players-list {
-  // Two row actions (compare + star) — widens the shared dense actions column.
   --dense-actions-width: 3rem;
   max-height: 42rem;
   overflow-y: auto;
@@ -33,7 +32,6 @@
   background: var(--surface-container-low);
 }
 
-// One-line dividers inside the dense list.
 .next-pick-divider-row,
 .tier-divider-row {
   padding: 0.125rem 0.75rem;

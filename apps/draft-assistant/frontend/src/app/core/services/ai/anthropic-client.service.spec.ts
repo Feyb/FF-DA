@@ -21,7 +21,6 @@ function apiError(status: number, type = "api_error"): APIError {
 
 type Script = { error: unknown } | { deltas: string[] };
 
-/** Fake SDK client: each call to messages.stream consumes the next script entry. */
 function fakeClient(scripts: Script[]): AnthropicLike & { calls: Record<string, unknown>[] } {
   const calls: Record<string, unknown>[] = [];
   return {

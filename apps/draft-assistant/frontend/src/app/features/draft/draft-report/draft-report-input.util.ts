@@ -9,7 +9,6 @@ import {
   GradeTeam,
 } from "./draft-grade.util";
 
-/** Minimal player shape the report needs from DraftPlayerRow. */
 export interface ReportPlayerSource {
   playerId: string;
   fullName: string;
@@ -21,16 +20,13 @@ export interface DraftReportSourceData {
   draft: SleeperDraft;
   picks: readonly SleeperDraftPick[];
   rows: readonly ReportPlayerSource[];
-  /** Consensus BaseValue per playerId (DraftStore.baseValueByPlayer). */
   valueByPlayer: ReadonlyMap<string, number | null>;
   rosterDisplayNames: Readonly<Record<string, string>>;
   rosterPositions: readonly string[];
   userRosterId: number | null;
-  /** Rookie drafts rank against the rookie pool only. */
   rookiePool: boolean;
 }
 
-/** Team count from draft settings, falling back to slot_to_roster_id size. */
 export function draftTeamsCount(draft: SleeperDraft | null): number {
   if (!draft) return 0;
   const raw = Number(draft.settings?.["teams"]);
@@ -44,11 +40,7 @@ const pickTeamKey = (pick: SleeperDraftPick): string | null => {
   return null;
 };
 
-/**
- * Build the pure grading input from Sleeper draft state (REQ-DG-02).
- * Team keys: `r{roster_id}` when Sleeper reports roster ids, else `s{draft_slot}`
- * (direct-URL drafts without a league).
- */
+/** Drafts opened by URL have no roster ids, so the draft slot is the team key there. */
 export function buildDraftGradeInput(data: DraftReportSourceData): DraftGradeInput {
   const teamsCount = draftTeamsCount(data.draft);
   const teams = new Map<string, GradeTeam>();

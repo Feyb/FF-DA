@@ -1,20 +1,6 @@
 /**
- * Fetch FantasyPros dynasty ADP rankings and write them as bundled static assets.
- *
- * Usage:
- *   FANTASYPROS_API_KEY=<key> node ./scripts/fetch-fantasypros-adp.mjs
- *
- * Environment variables:
- *   FANTASYPROS_API_KEY   – FantasyPros partner API key (required for live data).
- *   FP_YEAR               – Season year to fetch (default: current year).
- *   FP_SYNC_STRICT        – Set to "true" to fail on missing credentials (default: false).
- *
- * When FANTASYPROS_API_KEY is absent the script writes empty arrays and exits
- * with code 0 so the build still succeeds for contributors without an API key.
- *
- * API endpoint: https://api.fantasypros.com/v2/json/nfl/{YEAR}/dynasty/adp
- *   Required header: x-api-key: <FANTASYPROS_API_KEY>
- *   Optional query params: scoring (STANDARD | HALF | PPR), numberOfTeams, position
+ * Without FANTASYPROS_API_KEY the script writes empty lists and exits with 0, so contributors
+ * without a key can still build.
  */
 
 import { mkdir, writeFile } from "node:fs/promises";
@@ -67,29 +53,8 @@ async function fetchWithRetry(url, options = {}, retries = 2) {
   throw lastError;
 }
 
-/**
- * Map a raw FantasyPros player entry to the normalised shape expected by the
- * FantasyProsAdpService / PlayerNormalizationService.
- *
- * The API response shape:
- * {
- *   "players": [
- *     {
- *       "player_id": 19988,
- *       "player_name": "Justin Jefferson",
- *       "player_team_id": "MIN",
- *       "player_position_id": "WR",
- *       "adp": 1.05,
- *       "adp_formatted": "1.05"
- *     }
- *   ]
- * }
- */
 function mapPlayers(rawPlayers) {
-  // Sort by raw ADP ascending, then assign sequential integer ranks (1-based).
-  // Sequential re-ranking is intentional: it normalises fractional ADP values
-  // (e.g. 1.05, 2.67) to clean ordinal integers and is consistent with how
-  // KTC/Flock ranks are stored. Players without a numeric adp are excluded.
+  // ADP values are fractional; re-ranking gives whole numbers like the KTC and Flock ranks.
   return rawPlayers
     .filter((p) => p.player_name && typeof p.adp === "number")
     .sort((a, b) => a.adp - b.adp)

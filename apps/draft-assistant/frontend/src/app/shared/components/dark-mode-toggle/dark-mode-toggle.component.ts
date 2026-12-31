@@ -12,7 +12,7 @@ export class DarkModeToggleComponent {
 
   protected readonly appStore = inject(AppStore);
   protected readonly isExpanding = signal(false);
-  /** Stable unique ID so the SVG mask reference is scoped per instance. */
+  /** The SVG mask reference must be unique per instance. */
   protected readonly maskId = `dm-crescent-mask-${DarkModeToggleComponent.nextId++}`;
 
   protected onToggle(): void {

@@ -60,7 +60,6 @@ export class DraftPlayerListComponent {
   });
   protected readonly userNextPickNumber = computed(() => this.store.userNextPickNumber());
 
-  /** Board tier (one scale, monotonic) when available, else the legacy source tier. */
   protected rowBoardTier(row: DraftPlayerRow): number | null {
     const board = this.store.boardTierByPlayer();
     if (board.size > 0) return board.get(row.playerId)?.tier ?? null;
@@ -168,7 +167,6 @@ export class DraftPlayerListComponent {
     this.compareStore.toggle(toCompareSnapshot(row, { effScore }));
   }
 
-  /** On the user's avoid list while "Use my rankings" is on (REQ-MR-14). */
   protected isAvoided(playerId: string): boolean {
     return this.store.myRanking()?.avoidIds.has(playerId) ?? false;
   }

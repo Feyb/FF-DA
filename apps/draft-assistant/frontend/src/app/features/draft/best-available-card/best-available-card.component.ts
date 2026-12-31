@@ -39,7 +39,6 @@ export class BestAvailableCardComponent {
   protected readonly aiStore = inject(AiAssistantStore);
   protected readonly isAiDesktop = injectIsAiDesktop();
 
-  /** "Why this pick?" — open the AI panel and ask for a natural-language explanation. */
   protected whyThisPick(event: Event, entry: BestAvailableEntry): void {
     event.stopPropagation();
     if (!entry.player || this.aiStore.isStreaming()) return;
@@ -108,7 +107,6 @@ export class BestAvailableCardComponent {
     img.src = this.fallbackImage;
   }
 
-  /** MC survival rate for this entry — only present when tie-break simulation ran. */
   protected mcSurvivalRate(entry: BestAvailableEntry): number | null {
     if (!entry.player) return null;
     return this.store.mcConfidenceByPlayer().get(entry.player.playerId) ?? null;

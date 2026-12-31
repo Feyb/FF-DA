@@ -3,7 +3,6 @@ import { DecimalPipe } from "@angular/common";
 import { NgIcon } from "@ng-icons/core";
 import type { TradeSuggestion, TradeValueKey } from "../../../core/models/trade.models";
 
-/** One trade suggestion: partner, give/get columns, fairness chip, gains, reasons. */
 @Component({
   selector: "app-trade-card",
   templateUrl: "./trade-card.component.html",

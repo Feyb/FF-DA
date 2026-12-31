@@ -5,7 +5,6 @@ import { ZardButtonComponent } from "@/shared/components/button";
 import { PlayerAlert, PlayerAlertType } from "../../../core/models/player-alert.model";
 import { PlayerAlertsStatus } from "../../../core/state/player-alerts.store";
 
-/** Number of alerts shown before "Show all" is used. */
 export const ALERTS_PREVIEW_COUNT = 10;
 
 const TYPE_ICONS: Record<PlayerAlertType, string> = {

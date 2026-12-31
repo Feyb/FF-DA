@@ -46,17 +46,12 @@ export class DraftBoardGridComponent {
   readonly currentUserId = input<string | null>(null);
   readonly isLoading = input<boolean>(false);
   readonly tierSource = input<TierSource>("flock");
-  /**
-   * When true the board keeps the on-clock pick in view by scrolling its own
-   * container (parent caps the height via --board-max-height).
-   */
   readonly followCurrentPick = input<boolean>(true);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private lastScrolledPick: string | null = null;
 
   constructor() {
-    // Keep the on-clock row near the top (one finished round visible above it).
     afterRenderEffect(() => {
       const rows = this.gridRows();
       if (!this.followCurrentPick()) return;

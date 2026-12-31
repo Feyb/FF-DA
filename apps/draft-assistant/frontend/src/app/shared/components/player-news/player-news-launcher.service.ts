@@ -5,7 +5,6 @@ import type { PlayerNewsSheetData } from "./player-news-sheet.component";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 
-/** Opens one player's news: a bottom sheet on mobile, a right sheet on desktop. */
 @Injectable({ providedIn: "root" })
 export class PlayerNewsLauncherService {
   private readonly breakpoints = inject(BreakpointObserver);

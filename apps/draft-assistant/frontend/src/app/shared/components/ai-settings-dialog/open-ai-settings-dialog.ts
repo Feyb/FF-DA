@@ -1,9 +1,6 @@
 import { Injector } from "@angular/core";
 
-/**
- * Open the AI settings dialog (BYOK key, model, usage).
- * The dialog content is loaded lazily to keep it out of the initial bundle.
- */
+/** Loaded lazily to keep it out of the initial bundle. */
 export async function openAiSettingsDialog(injector: Injector): Promise<void> {
   const [{ ZardDialogService }, { AiSettingsDialogComponent }] = await Promise.all([
     import("@/shared/components/dialog"),

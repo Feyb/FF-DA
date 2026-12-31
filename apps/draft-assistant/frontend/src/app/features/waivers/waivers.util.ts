@@ -1,23 +1,11 @@
-/**
- * Pure scoring / drop / FAAB-bid logic for the Waiver Wire feature (REQ-WW-*).
- * No Angular dependencies so every function is unit-testable in isolation.
- */
 import { slotEligibility, solveLineup } from "../../core/utils/lineup-solver.util";
 
 export type WaiverPosition = "QB" | "RB" | "WR" | "TE";
 export const WAIVER_POSITIONS: readonly WaiverPosition[] = ["QB", "RB", "WR", "TE"];
 
-/** Which consensus value set a league is scored with (REQ-WW-03). */
 export type WaiverValueMode = "dynasty" | "redraft";
 
-/**
- * Score weights (REQ-WW-04). Score = value + trendingBoost + needBoost.
- * - `value`: consensus BaseValue (0-100) multiplier.
- * - `trendingMax`: boost for the most-added player in the last 24 h; others scale by
- *   log(1 + adds) / log(1 + maxAdds) so a handful of adds still counts a little.
- * - `needMax`: boost when the weakest starter able to fill the position is worth 0;
- *   scales linearly to 0 at `needThreshold` (≈ a mid-pack starter on the 0-100 scale).
- */
+/** The trending boost is logarithmic, so that a handful of adds still counts a little. */
 export const WAIVER_WEIGHTS = {
   value: 1,
   trendingMax: 15,
@@ -25,16 +13,11 @@ export const WAIVER_WEIGHTS = {
   needThreshold: 50,
 } as const;
 
-/** Consensus source weights per value mode (REQ-WW-03). */
 export const WAIVER_SOURCE_WEIGHTS: Record<WaiverValueMode, Record<string, number>> = {
   dynasty: { ktc: 1, flock: 1, fc: 1 },
   redraft: { fc: 1, ffc: 1 },
 };
 
-/**
- * FAAB bid table (REQ-WW-07): first tier whose `minScore` the add's score reaches
- * wins; bid = floor(remaining × pct), at least $1 while any budget remains.
- */
 export interface FaabBidTier {
   tier: number;
   label: string;
@@ -49,13 +32,11 @@ export const FAAB_BID_TIERS: readonly FaabBidTier[] = [
   { tier: 4, label: "Speculative", minScore: Number.NEGATIVE_INFINITY, pct: 0.01 },
 ];
 
-/** roster_positions entries that are not active-roster spots. */
 const NON_ACTIVE_SLOTS = new Set(["IR", "TAXI"]);
 
 export interface ValuedPlayer {
   playerId: string;
   position: string;
-  /** Consensus BaseValue (0-100); 0 when no source ranks the player. */
   value: number;
 }
 
@@ -76,7 +57,6 @@ export function valueModeForLeague(
   return type === 1 || type === 2 ? "dynasty" : "redraft";
 }
 
-/** Best lineup from QB/RB/WR/TE and flex slots; other slots are left out. */
 export function fillLineup(
   rosterPositions: readonly string[],
   players: readonly ValuedPlayer[],
@@ -89,10 +69,6 @@ export function fillLineup(
   return slots.map((slot, i) => ({ slot, player: picks[i] }));
 }
 
-/**
- * Value of the weakest starter that a player of each position could replace
- * (empty slot = 0). `null` = the league has no slot for that position.
- */
 export function weakestStarterByPosition(
   lineup: readonly LineupSlot[],
 ): Record<WaiverPosition, number | null> {
@@ -140,11 +116,6 @@ export type DropSuggestion =
   | { kind: "drop"; player: ValuedPlayer }
   | { kind: "none" };
 
-/**
- * Lowest-value bench player whose removal leaves every filled starter slot
- * filled (REQ-WW-05). `activePlayers` excludes IR and taxi. Non-skill players
- * (K, DEF, IDP) count toward roster capacity but are never suggested.
- */
 export function suggestDrop(
   rosterPositions: readonly string[],
   activePlayers: readonly ValuedPlayer[],
@@ -167,7 +138,6 @@ export function suggestDrop(
   return { kind: "none" };
 }
 
-/** Net value gain of add vs. drop (open spot = full add value). */
 export function netValueGain(addValue: number, drop: DropSuggestion): number | null {
   if (drop.kind === "open-spot") return addValue;
   if (drop.kind === "drop") return addValue - drop.player.value;
@@ -178,7 +148,6 @@ export type WaiverBudget =
   | { mode: "faab"; budget: number; used: number; remaining: number }
   | { mode: "priority"; priority: number | null };
 
-/** REQ-WW-07: FAAB when `league.settings.waiver_type === 2`, else rolling priority. */
 export function resolveWaiverBudget(
   leagueSettings: Record<string, unknown> | null | undefined,
   rosterSettings: Record<string, unknown> | null | undefined,
@@ -205,7 +174,6 @@ export function suggestFaabBid(score: number, remaining: number): FaabBid {
   return { tier, amount };
 }
 
-/** Any Sleeper injury designation (Questionable, Doubtful, Out, IR, PUP, Sus, …). */
 export function isInjured(injuryStatus: string | null | undefined): boolean {
   const s = injuryStatus?.trim().toLowerCase();
   return !!s && s !== "healthy" && s !== "active";
@@ -250,7 +218,6 @@ export function filterFreeAgents<T extends FilterablePlayer>(
   );
 }
 
-/** Minimal row shape needed to build consensus inputs. */
 export interface ConsensusSourceRow {
   playerId: string;
   position: string;
@@ -266,10 +233,6 @@ export interface ConsensusInputLike {
   sources: { source: string; rank?: number; value?: number }[];
 }
 
-/**
- * Dynasty: KTC rank + Flock average rank + FantasyCalc dynasty value.
- * Redraft: FantasyCalc redraft value + FFC ADP (as a rank).
- */
 export function buildConsensusInputs(
   rows: readonly ConsensusSourceRow[],
   mode: WaiverValueMode,
@@ -311,13 +274,11 @@ export interface WaiverSuggestion extends FreeAgentInput, ScoreBreakdown {
 export interface BuildSuggestionsInput {
   freeAgents: readonly FreeAgentInput[];
   trendingAdds: ReadonlyMap<string, number>;
-  /** Weakest-starter value per position for the user's lineup; null map = no user roster. */
   weakest: Record<WaiverPosition, number | null> | null;
   drop: DropSuggestion | null;
   budget: WaiverBudget | null;
 }
 
-/** Score, rank (desc) and annotate every free agent with drop net gain and FAAB bid. */
 export function buildWaiverSuggestions(input: BuildSuggestionsInput): WaiverSuggestion[] {
   const maxAdds = Math.max(0, ...input.trendingAdds.values());
   return input.freeAgents

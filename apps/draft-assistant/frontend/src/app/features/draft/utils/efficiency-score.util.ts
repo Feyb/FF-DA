@@ -1,20 +1,7 @@
 /**
- * Efficiency Score (EffScore) — position-specific composite from nflverse data.
- *
- * Composites from spec §3:
- *   WR: 0.35·z(WOPR) + 0.25·z(RouteRate) + 0.20·z(YPRR) + 0.15·z(TPRR) + 0.05·z(aDOT)
- *   TE: 0.30·z(RouteRate) + 0.30·z(TPRR) + 0.20·z(YPRR) + 0.20·z(TargetShare)
- *   RB: 0.45·z(WeightedOpportunity) + 0.25·z(RouteRate) + 0.15·z(SnapShare) + 0.10·z(YACO/A) + 0.05·z(BrokenTackles/Att)
- *   QB: 0.50·z(EPA/dropback) + 0.30·z(CPOE) + 0.20·z(RushEPA)
- *
- * All z-scores are computed within position group. Returns null for players
- * with < 6 games (insufficient sample; no penalty applied to WCS).
- * Final composite contribution is capped: 1 + 0.15·clamp(EffScore, -2, +2).
- *
- * Research anchors:
- *   - YPRR r≈0.51 next-season FP (SumerSports); WOPR (Hermsmeyer)
- *   - Weighted Opportunity (Scott Barrett / Fantasy Points)
- *   - EPA/dropback + CPOE composite (Ben Baldwin / nflfastR)
+ * The weights follow published research: yards per route run correlates at about 0.51 with
+ * next-season points (SumerSports), WOPR (Hermsmeyer), weighted opportunity (Scott Barrett), EPA
+ * per dropback with CPOE (Ben Baldwin). Fewer than 6 games is too small a sample.
  */
 
 import type {
@@ -28,20 +15,17 @@ export interface EffScoreInputs {
   playerId: string;
   position: string;
   games: number;
-  // WR / TE
   wopr?: number;
-  routeRate?: number; // routes / snap_pct proxy
+  routeRate?: number;
   yprr?: number;
   tprr?: number;
   aDot?: number;
   targetShare?: number;
-  // RB
   weightedOpportunity?: number;
   snapPct?: number;
   yacoPerAtt?: number;
   brokenTacklesPerAtt?: number;
   rushingAttempts?: number;
-  // QB
   epaPerDropback?: number;
   cpoe?: number;
   rushEpa?: number;
@@ -89,19 +73,9 @@ function weighted(parts: Array<[number | undefined, number]>): number | null {
 
 const MIN_GAMES = 6;
 
-/**
- * Build EffScore composites for a pool of players.
- *
- * Returns a Map<playerId, effScore> where effScore is the raw composite
- * (z-score weighted sum, position-normalized). Returns null for players with
- * < MIN_GAMES games or no relevant data.
- *
- * Call getEffMultiplier(effScore) to convert to the WCS multiplier.
- */
 export function computeEffScores(inputs: EffScoreInputs[]): Map<string, number | null> {
   const qualified = inputs.filter((p) => p.games >= MIN_GAMES);
 
-  // Per-metric z-score maps by position.
   const buildZMap = (field: keyof EffScoreInputs): Map<string, number> =>
     zScoreMap(
       qualified
@@ -175,16 +149,11 @@ export function computeEffScores(inputs: EffScoreInputs[]): Map<string, number |
   return result;
 }
 
-/** Convert raw EffScore to a WCS multiplier clamped to [0.70, 1.30]. */
 export function getEffMultiplier(effScore: number | null, maxEffect = 0.3): number {
   if (effScore === null) return 1.0;
   return 1 + (maxEffect / 2) * Math.max(-2, Math.min(2, effScore));
 }
 
-/**
- * Build EffScoreInputs from nflverse data maps.
- * Call this in the NflverseService resolver to prepare inputs for computeEffScores.
- */
 export function buildEffScoreInputs(
   playerIds: string[],
   positions: Map<string, string>,

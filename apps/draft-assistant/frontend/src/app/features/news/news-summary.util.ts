@@ -2,7 +2,6 @@ import type { NewsItem } from "../../core/adapters/espn/espn-news.models";
 import type { CatalogPlayerInfo } from "../../core/services/player-catalog.service";
 import type { AutoFollowEntry } from "../../core/utils/news.util";
 
-/** Max articles sent to the model (newest first). */
 export const NEWS_SUMMARY_MAX_ARTICLES = 60;
 
 export interface NewsSummaryContext {
@@ -25,10 +24,6 @@ export interface NewsSummaryContext {
   }[];
 }
 
-/**
- * Context for "Summarize my news": followed articles from the cache (≤ 7 days,
- * newest first, capped) and only the followed players those articles mention.
- */
 export function buildNewsSummaryContext(input: {
   items: readonly NewsItem[];
   followedPlayerIds: ReadonlySet<string>;

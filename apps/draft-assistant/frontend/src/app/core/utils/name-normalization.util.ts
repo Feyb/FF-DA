@@ -1,9 +1,6 @@
 const NAME_SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
 
-/**
- * Comparable form of a player name: lower case, no punctuation, no generational
- * suffix ("Kenneth Walker III" and "Kenneth Walker" are the same player).
- */
+/** "Kenneth Walker III" and "Kenneth Walker" are the same player, so suffixes are dropped. */
 export function normalizeName(name: string): string {
   const words = name
     .toLowerCase()

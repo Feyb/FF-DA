@@ -23,7 +23,6 @@ export class TeamViewStandingsPanelComponent {
     this.standings().some((e) => e.wins + e.losses + e.ties > 0),
   );
 
-  /** Width % of each positional segment relative to the league's best total. */
   protected segment(entry: LeagueStandingEntry, pos: Pos): number {
     return (entry.positionScores[pos] / this.maxScore()) * 100;
   }

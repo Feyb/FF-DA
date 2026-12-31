@@ -1,7 +1,3 @@
-/**
- * CSV parser for the nflverse files: quoted fields may contain commas, quotes ("") and line breaks.
- * Returns one object per row, keyed by the header names. Values are trimmed strings.
- */
 export function parseCsv(text) {
   const records = [];
   let record = [];

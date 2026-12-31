@@ -15,7 +15,6 @@
   color: color-mix(in srgb, var(--on-surface) 70%, transparent);
 }
 
-// ── Roster picker (compact, inline) ──────────────────────────────────────
 .roster-picker {
   @apply flex items-center gap-2 flex-wrap;
 }
@@ -31,7 +30,6 @@
   color: var(--warning-fg);
 }
 
-// ── Lineup suggestions (one line each) ───────────────────────────────────
 .suggestions {
   @apply m-0 p-0 list-none flex flex-col gap-1;
 }
@@ -49,8 +47,6 @@
   }
 }
 
-// Headline and reason sit side by side on wide screens and wrap onto the
-// next line when space runs out — never truncated.
 .suggestion-body {
   @apply flex flex-wrap items-baseline gap-x-2 min-w-0;
 }
@@ -66,7 +62,6 @@
   color: color-mix(in srgb, var(--on-surface) 65%, transparent);
 }
 
-// ── Main grid: Starters | Bench/Taxi/IR | Power rankings ─────────────────
 .team-grid {
   display: grid;
   gap: 0.625rem;
@@ -97,7 +92,7 @@
   }
 }
 
-// Reserves space for the deferred Matchup card (REQ-MU-01).
+// Reserves space for the deferred Matchup card.
 .matchup-placeholder {
   min-height: 3rem;
 }

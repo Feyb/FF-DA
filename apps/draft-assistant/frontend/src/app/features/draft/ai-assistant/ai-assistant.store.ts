@@ -34,17 +34,14 @@ export interface AiMessage {
   text: string;
   status: "streaming" | "done" | "error";
   error?: AiError;
-  /** Ids of players in the Draft context sent with this request (Player reference guard). */
   contextIds: string[];
-  /** User turns only: focus player for "Why this pick?" (used by Retry). */
   focusPlayerId?: string;
 }
 
 interface AiAssistantState {
   messages: AiMessage[];
-  /** Desktop sidebar section expanded. */
   panelExpanded: boolean;
-  /** Incremented on every openPanel() call so the page can open the mobile sheet. */
+  /** Counts every openPanel() call, so that the page can open the mobile sheet. */
   openRequestSeq: number;
 }
 
@@ -54,10 +51,6 @@ function nextMessageId(): string {
   return `ai-msg-${Date.now().toString(36)}-${messageSeq}`;
 }
 
-/**
- * Previous completed exchanges (user + assistant text only). Failed or
- * still-streaming exchanges are skipped.
- */
 export function completedHistory(
   messages: readonly AiMessage[],
 ): { role: "user" | "assistant"; text: string }[] {
@@ -73,7 +66,6 @@ export function completedHistory(
   return out;
 }
 
-/** Draft chat + "Why this pick?" state. Provided in DraftComponent, in-memory only. */
 export const AiAssistantStore = signalStore(
   withState<AiAssistantState>({ messages: [], panelExpanded: false, openRequestSeq: 0 }),
   withComputed((store) => ({
@@ -203,14 +195,12 @@ export const AiAssistantStore = signalStore(
       return {
         send,
         abort,
-        /** "Why this pick?" for a recommended player. */
         explainPick(playerId: string, name: string): Promise<void> {
           return send(
             buildWhyThisPickQuestion(name, playerId, draftStore.nextPickNumber()),
             playerId,
           );
         },
-        /** Re-send the question of a failed assistant message. */
         retry(assistantMessageId: string): Promise<void> {
           const messages = store.messages();
           const index = messages.findIndex((m) => m.id === assistantMessageId);
@@ -225,7 +215,6 @@ export const AiAssistantStore = signalStore(
           abort();
           patchState(store, { messages: [] });
         },
-        /** Expand the desktop section / open the mobile sheet. */
         openPanel(): void {
           patchState(store, { panelExpanded: true, openRequestSeq: store.openRequestSeq() + 1 });
         },
@@ -239,7 +228,6 @@ export const AiAssistantStore = signalStore(
     let previousDraftId: string | null | undefined;
     return {
       onInit(): void {
-        // Reset the conversation when the selected draft changes.
         effect(() => {
           const draftId = draftStore.selectedDraftId();
           if (previousDraftId !== undefined && draftId !== previousDraftId) {

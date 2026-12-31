@@ -1,10 +1,3 @@
-// ── Position color tokens ──────────────────────────────────────────────────────
-// Extracted from draft-board-grid.component.scss.
-// Global utility classes for position-based background + border coloring.
-// Position color values come from --pos-{qb,rb,wr,te} in styles.scss; dark-mode
-// label uses --pos-{qb,rb,wr,te}-fg.
-// ──────────────────────────────────────────────────────────────────────────────
-
 @mixin pos-tint($solid, $label, $bg-pct, $border-pct, $label-pct) {
   background: color-mix(in srgb, #{$solid} $bg-pct, transparent) !important;
   border-color: color-mix(in srgb, #{$solid} $border-pct, transparent) !important;
@@ -30,9 +23,7 @@
   @include pos-tint(var(--pos-te), var(--pos-te-fg), 16%, 28%, 55%);
 }
 
-// ── Dark-mode overrides ────────────────────────────────────────────────────────
-// Higher alphas keep the tint visible against the dark surface; --pos-*-fg
-// already swaps to a lighter shade for label legibility.
+// Higher alphas keep the tint visible against the dark surface.
 html.dark {
   .pos-qb {
     @include pos-tint(var(--pos-qb), var(--pos-qb-fg), 22%, 45%, 70%);

@@ -107,7 +107,6 @@ export class MyRankingsComponent {
   protected readonly importError = signal<string | null>(null);
 
   constructor() {
-    // Default board follows the selected league (REQ-MR-02).
     effect(() => {
       this.appStore.selectedLeague();
       untracked(() => this.store.initFromLeague());

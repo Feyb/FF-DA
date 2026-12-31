@@ -1,11 +1,6 @@
-/**
- * Human-readable reasons for a trade suggestion (REQ-TR-09). Pure — imported by
- * the trade-engine worker. Lineups are passed in pre-computed so this file has
- * no dependency on the engine.
- */
+/** Lineups are passed in, so that this file does not depend on the engine. */
 import type { TradeAsset, TradeDirection, TradeSuggestion } from "../../core/models/trade.models";
 
-/** Structural subset of the engine's LineupResult that reasons need. */
 export interface ReasonLineup {
   slots: { label: string; slot: string; asset: TradeAsset | null; value: number }[];
 }
@@ -17,7 +12,6 @@ export interface TradeReasonInput {
   userLineupAfter: ReasonLineup;
   partnerLineupBefore: ReasonLineup;
   partnerLineupAfter: ReasonLineup;
-  /** Overall rank (1 = best) of league players by the fairness value. */
   leagueRanks: ReadonlyMap<string, number>;
 }
 
@@ -39,7 +33,6 @@ interface SlotDelta {
   delta: number;
 }
 
-/** The starting slot whose occupant changed with the biggest positive value gain. */
 export function bestSlotUpgrade(before: ReasonLineup, after: ReasonLineup): SlotDelta | null {
   let best: SlotDelta | null = null;
   after.slots.forEach((slot, i) => {
@@ -54,7 +47,6 @@ export function bestSlotUpgrade(before: ReasonLineup, after: ReasonLineup): Slot
   return best;
 }
 
-/** Position word for a slot ("RB" for RB2, "FLEX" for flex slots, else the player's position). */
 function needLabel(delta: SlotDelta): string {
   if (["QB", "RB", "WR", "TE"].includes(delta.slot)) return delta.slot;
   return delta.after?.position ?? delta.slot;
@@ -73,10 +65,6 @@ function averageAge(assets: readonly TradeAsset[]): number | null {
   return ages.reduce((s, a) => s + a, 0) / ages.length;
 }
 
-/**
- * 1–3 reasons, in priority order:
- * 1. user's slot upgrade, 2. partner need, 3. consolidation/depth, 4. direction fit.
- */
 export function buildTradeReasons(input: TradeReasonInput): string[] {
   const { trade } = input;
   const reasons: string[] = [];

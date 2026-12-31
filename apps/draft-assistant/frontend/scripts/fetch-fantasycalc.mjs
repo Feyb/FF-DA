@@ -1,23 +1,3 @@
-/**
- * Fetch FantasyCalc crowdsourced player values and write them as bundled
- * static assets.
- *
- * Usage:
- *   node ./scripts/fetch-fantasycalc.mjs
- *
- * Environment variables:
- *   FC_SYNC_STRICT   – Set to "true" to fail on any fetch error (default: false).
- *
- * API endpoint: https://api.fantasycalc.com/values/current
- *   Query params:
- *     isDynasty        – true | false
- *     numQbs           – 1 | 2  (1 = 1QB, 2 = Superflex)
- *     numTeams         – integer (12 default)
- *     ppr              – 0 | 0.5 | 1
- *
- * The API is keyless and rate-limit-friendly for low-frequency build syncs.
- */
-
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -74,25 +54,6 @@ async function fetchWithRetry(url, options = {}, retries = 2) {
   throw lastError;
 }
 
-/**
- * Map a raw FantasyCalc entry to the slim shape the app consumes.
- * API response shape (per entry):
- * {
- *   "player": { "id", "name", "mflId", "sleeperId", "position", "maybeBirthday", "maybeAge", "maybeYoe", "espnId", "fleaflickerId" },
- *   "value": 9821,
- *   "overallRank": 1,
- *   "positionRank": 1,
- *   "trend30Day": 124,
- *   "redraftValue": 4023,
- *   "combinedValue": 13844,
- *   "maybeMovingStandardDeviation": 312,
- *   "maybeMovingStandardDeviationPerc": 0.032,
- *   "displayTrend": true,
- *   "starter": true,
- *   "maybeOwner": null,
- *   "redraftDynastyValueDifference": 5798
- * }
- */
 function mapPlayers(rawEntries) {
   if (!Array.isArray(rawEntries)) return [];
   return rawEntries

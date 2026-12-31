@@ -24,7 +24,6 @@ import {
 } from "./mock-draft-engine.util";
 import { buildMockPool, buildMockRow } from "./mock-draft.testing";
 
-/** Adds the place in the market order that CPU drafters go by. */
 const ranked = (rows: DraftPlayerRow[]) => rows.map((r, i) => ({ ...r, marketRank: i + 1 }));
 
 describe("mock-draft-engine.util", () => {

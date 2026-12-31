@@ -1,35 +1,21 @@
 import { Injectable } from "@angular/core";
 
-/**
- * One ranking source's value for a single player. Either a `rank` (lower =
- * better) or a `value` (higher = better) — never both. The aggregator handles
- * the polarity flip for ranks internally.
- */
 export interface SourceObservation {
   source: string;
   rank?: number;
   value?: number;
 }
 
-/**
- * Per-player input. BaseValue is computed on ONE cross-positional scale (ranks
- * are overall ranks, so an RB1 at overall #2 must outrank a TE at overall #110).
- * `position` is only used for the divergence signal.
- */
 export interface ConsensusInput {
   playerId: string;
   position: string;
   sources: SourceObservation[];
 }
 
-/** Per-player output. */
 export interface ConsensusOutput {
   playerId: string;
-  /** 0-100 score relative to the best player in the pool (= 100); null if no source observed this player. */
   baseValue: number | null;
-  /** sd of the per-source, within-position z-scores (σ units); surfaces ranker disagreement. */
   divergence: number | null;
-  /** number of sources that contributed (post-trim). */
   contributingSources: number;
 }
 
@@ -46,38 +32,20 @@ export const RANK_DECAY_BY_SOURCE: Readonly<Record<string, number>> = {
 };
 
 export interface AggregateOptions {
-  /**
-   * Per-source weights. Sources missing for a player are dropped and the
-   * remaining weights are renormalized; missing sources do NOT contribute zero.
-   */
+  /** A missing source does not count as zero: the remaining weights are renormalized. */
   weights: Record<string, number>;
-  /** Trim the min and max source value per player when at least this many sources observed them (default: 4). */
   trimMinSources?: number;
-  /** Per-source override of the rank decay constant (falls back to RANK_DECAY_BY_SOURCE, then DEFAULT_RANK_DECAY). */
   rankDecay?: Record<string, number>;
 }
 
-/** Map one rank to the shared 0-1 value scale. */
 export function rankToValue(rank: number, decay = DEFAULT_RANK_DECAY): number {
   return Math.exp(-(Math.max(1, rank) - 1) / decay);
 }
 
 /**
- * Aggregate multiple ranking/value sources into a single 0-100 BaseValue per
- * player on one cross-positional scale.
- *
- * Algorithm (WCS Stage 1):
- *   1. Convert every observation to a 0-1 value:
- *      - rank sources: exp(-(rank - 1) / k)   (steep at the top, like real trade value)
- *      - value sources: value / max value of that source
- *   2. For each player with >= trimMinSources observations, drop the min and
- *      max value to defuse a single rogue source.
- *   3. Weight-renormalized mean of the surviving values -> v*.
- *   4. BaseValue = 100 · v* / max(v*). Ratio-preserving (no min-max shift), so
- *      the downstream multipliers act on true relative value.
- *
- * Divergence is still measured as the sd of within-(source, position)
- * z-scores, since "how much do rankers disagree" is a positional question.
+ * Dropping the lowest and highest value defuses a single rogue source. The final rescale keeps
+ * the ratios between players, because the draft score multiplies them. Divergence is measured
+ * within a position, because how much rankers disagree is a positional question.
  */
 @Injectable({ providedIn: "root" })
 export class ConsensusAggregatorService {
@@ -91,7 +59,6 @@ export class ConsensusAggregatorService {
       return raw !== undefined && Number.isFinite(raw) ? raw : undefined;
     };
 
-    // Stage 1a: per-source max (value sources) and per-(source, position) stats (divergence).
     const maxValueBySource = new Map<string, number>();
     const buckets = new Map<string, { kind: "rank" | "value"; values: number[] }>();
     const bucketKey = (source: string, position: string): string => `${source}|${position}`;
@@ -124,7 +91,6 @@ export class ConsensusAggregatorService {
       stats.set(key, { kind: bucket.kind, mean, sd: Math.sqrt(variance) });
     }
 
-    // Stage 1b-3: per-player normalized values -> trimmed weighted mean.
     interface RawAggregate {
       playerId: string;
       vStar: number | null;
@@ -191,7 +157,6 @@ export class ConsensusAggregatorService {
       });
     }
 
-    // Stage 4: ratio-preserving rescale, best player = 100.
     const vMax = Math.max(0, ...raws.map((r) => r.vStar ?? 0));
     for (const raw of raws) {
       const baseValue = raw.vStar === null ? null : vMax > 0 ? (raw.vStar / vMax) * 100 : 50;

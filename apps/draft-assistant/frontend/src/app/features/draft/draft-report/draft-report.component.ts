@@ -10,13 +10,11 @@ import { TeamDraftGrade } from "./draft-grade.util";
 import { DraftReportGrades, gradeDraftReport } from "./grade-draft-report.util";
 import { RookiePositionRank, RookieTeamGrade } from "./rookie-grade.util";
 
-/** Lineup used when no matching league is selected (e.g. Direct URL drafts). REQ-DG-04. */
+/** For drafts without a matching league, e.g. opened by URL. */
 export const DEFAULT_REPORT_ROSTER_POSITIONS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX"];
 
 /**
- * Full-screen Draft Report & Grades dialog (REQ-DG-01 to REQ-DG-10).
- * Opened lazily from DraftComponent with the Draft page's injector, so it reads
- * the same component-provided DraftStore and updates live while the draft runs.
+ * Opened with the Draft page's injector, so that it reads the same DraftStore and updates live.
  */
 @Component({
   selector: "app-draft-report",
@@ -32,20 +30,17 @@ export class DraftReportComponent {
 
   protected readonly draft = this.store.selectedDraft;
 
-  /** True when roster_positions came from the selected league rather than the default. */
   protected readonly usesLeagueLineup = computed(() => {
     const league = this.appStore.selectedLeague();
     const draft = this.draft();
     return !!league && !!draft && league.league_id === draft.league_id;
   });
 
-  /** Rookie drafts get their own grading (value for slot + need fit). REQ-DG-11. */
   protected readonly isRookieDraft = computed(() => {
     const draft = this.draft();
     return !!draft && isSleeperRookieDraft(draft);
   });
 
-  /** League rosters are known → need fit and position ranks are shown. */
   protected readonly hasLeagueRosters = computed(
     () => this.usesLeagueLineup() && this.store.leagueRosters().length >= 2,
   );

@@ -1,11 +1,4 @@
-/**
- * Fetch Next Gen Stats season totals of the latest finished regular season.
- *
- * Sources: nextgen_stats/ngs_passing.csv, ngs_rushing.csv, ngs_receiving.csv
- *          (week 0 of a regular season is the season total; the other rows are single weeks)
- * Output: src/assets/nflverse/ngs-stats.json
- * Usage: node scripts/fetch-nflverse-ngs.mjs
- */
+/** Week 0 of a regular season is the season total; the other rows are single weeks. */
 import { fetchRows, loadSleeperIds, num, runWhenStarted, writeAsset } from "./lib/nflverse.mjs";
 import { latestFinishedSeason } from "./lib/season.mjs";
 

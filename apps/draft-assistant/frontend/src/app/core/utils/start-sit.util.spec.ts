@@ -77,7 +77,7 @@ describe("start-sit.util", () => {
       // Current: rb2 in an RB slot, rb3 in FLEX — same players as optimal.
       const starters = ["qb1", "rb1", "rb2", "wr1", "wr2", "te1", "rb3", "qb2", "k1"];
       const plan = buildStartSitPlan(positions, starters, candidates);
-      // Same players → the order stays as it is (REQ-SS-08); K excluded from totals
+      // Same players → the order stays as it is; K excluded from totals
       expect(plan.optimal.map((a) => a.player?.playerId)).toEqual(starters);
       expect(plan.orderChanges).toEqual([]);
       expect(plan.swaps).toEqual([]);

@@ -1,22 +1,10 @@
-/**
- * Natural tiers: groups players within a position by value with Jenks natural
- * breaks. 1 = best tier.
- */
-
 export interface TierInput {
   playerId: string;
   position: string;
   value: number | null;
 }
 
-/**
- * Compute Jenks natural breaks on a sorted ascending array of values.
- * Standard 1-D dynamic programming — O(N^2 K) but K and N stay small per
- * position (max ~50 ranked players, K = 5–8 tiers), so well under 5 ms.
- *
- * Returns the index of each break point in the sorted array, length numClasses-1.
- * Implementation adapted from Jenks (1967) and Slocum's textbook treatment.
- */
+/** Jenks natural breaks (1967) by dynamic programming. */
 function jenksBreaks(sortedAsc: number[], numClasses: number): number[] {
   const n = sortedAsc.length;
   if (numClasses <= 1 || n <= numClasses) return [];
@@ -69,10 +57,7 @@ function jenksBreaks(sortedAsc: number[], numClasses: number): number[] {
   return breaks.reverse();
 }
 
-/**
- * Pick a tier count for a position based on roster size.
- * 6 tiers covers most fantasy-relevant pools; small pools get fewer tiers.
- */
+/** Six tiers cover most fantasy-relevant pools. */
 function chooseTierCount(n: number): number {
   if (n <= 4) return Math.max(1, n);
   if (n <= 12) return 4;
@@ -80,14 +65,12 @@ function chooseTierCount(n: number): number {
   return 8;
 }
 
-/** playerId → tier within the player's position. Players without a value have none. */
 export function naturalTiers(
   players: readonly TierInput[],
   options: { tierCount?: (positionSize: number) => number } = {},
 ): Map<string, number> {
   const tierByPlayer = new Map<string, number>();
 
-  // Group by position.
   const byPos = new Map<string, TierInput[]>();
   for (const p of players) {
     if (p.value === null || !Number.isFinite(p.value)) continue;
@@ -107,31 +90,21 @@ export function naturalTiers(
     const tierCount = Math.min(requested, sortedDesc.length);
     const breakIdxs = jenksBreaks(valuesAsc, tierCount);
 
-    // breakIdxs are indices in the ascending-sorted array; convert to
-    // value thresholds and assign tiers in descending order.
     const ascThresholds = breakIdxs.map((i) => valuesAsc[i]);
-    // tier 1 = highest value. Walk sortedDesc and assign by which
-    // ascending-threshold band the value falls into (from the top).
     const fallbackOneTierPerPlayer = ascThresholds.length === 0 && tierCount > 1;
     for (let i = 0; i < sortedDesc.length; i++) {
       const p = sortedDesc[i];
       const v = p.value as number;
       let descTier: number;
       if (fallbackOneTierPerPlayer) {
-        // Degenerate case: Jenks had no breaks (n <= tierCount). Give each
-        // player its own tier in descending value order.
         descTier = Math.min(i + 1, tierCount);
       } else {
-        // ascThresholds has tierCount-1 entries (lower bound of each band
-        // above the lowest). Count how many thresholds v meets or exceeds —
-        // that is the ascending-band index (0 = lowest band, tierCount-1 = top).
         let matched = 0;
         for (let k = 0; k < ascThresholds.length; k++) {
           if (v >= ascThresholds[k]) matched = k + 1;
           else break;
         }
-        // Convert ascending-band index to descending tier label
-        // (matched = tierCount-1 = highest band → descTier 1 = best).
+        // `matched` counts the bands from the bottom, tiers count from the top.
         descTier = tierCount - matched;
       }
       tierByPlayer.set(p.playerId, descTier);

@@ -6,11 +6,6 @@ import { ZardSheetService } from "@/shared/components/sheet";
 /** Same breakpoint the app shell uses to switch to the mobile bottom nav. */
 export const COMPARE_MOBILE_QUERY = "(max-width: 767px)";
 
-/**
- * Opens the lazily-loaded Compare view (REQ-PC-05): a bottom sheet on mobile,
- * a dialog on desktop. The view reads the selection from CompareStore directly
- * and renders its own header/close controls.
- */
 @Injectable({ providedIn: "root" })
 export class CompareLauncherService {
   private readonly breakpoints = inject(BreakpointObserver);

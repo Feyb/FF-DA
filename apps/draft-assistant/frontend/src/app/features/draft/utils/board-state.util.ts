@@ -1,11 +1,7 @@
-/**
- * Position runs: how many of the latest picks went to one position. A run raises the
- * odds that players at the position are taken soon (REQ-WB-04); it is no bonus itself.
- */
+/** A run raises the odds that players at the position are taken soon; it is no bonus itself. */
 
 export const POSITION_RUN_WINDOW = 6;
 
-/** Usual share of picks per position. */
 export const EXPECTED_RUN_RATE: Readonly<Record<string, number>> = {
   WR: 0.42,
   RB: 0.32,
@@ -13,7 +9,6 @@ export const EXPECTED_RUN_RATE: Readonly<Record<string, number>> = {
   TE: 0.12,
 };
 
-/** Extra hazard per pick above the usual number in the window, and its cap. */
 const HAZARD_PER_EXTRA_PICK = 0.15;
 const MAX_EXTRA_HAZARD = 0.5;
 
@@ -22,7 +17,6 @@ export interface RecentPick {
   pick_no: number;
 }
 
-/** Position → hazard factor, 1 without a run and at most 1.5. */
 export function runHazardFactors(
   recentPicks: readonly RecentPick[],
   positionById: ReadonlyMap<string, string>,
@@ -37,10 +31,6 @@ export function runHazardFactors(
   return out;
 }
 
-/**
- * Count how many of the last `window` picks were at each position.
- * Used by the hazard factors and the explanation engine.
- */
 export function countRecentPositionPicks(
   recentPicks: readonly RecentPick[],
   playerIdToPos: ReadonlyMap<string, string>,

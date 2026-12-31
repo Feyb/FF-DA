@@ -12,7 +12,6 @@ import type { AiModel, AiUsage } from "./ai.types";
 
 export const AI_USAGE_STORAGE_KEY = "ffda.ai.usage";
 
-/** USD per 1M tokens. */
 export interface AiModelPricing {
   input: number;
   output: number;
@@ -48,7 +47,6 @@ export const EMPTY_AI_USAGE: AiUsageTotals = {
   costUsd: 0,
 };
 
-/** Estimated cost in USD of one request. */
 export function estimateAiCost(model: AiModel, usage: AiUsage): number {
   const price = AI_PRICING[model];
   return (
@@ -60,7 +58,6 @@ export function estimateAiCost(model: AiModel, usage: AiUsage): number {
   );
 }
 
-/** `$0.0000` format (4 decimals). */
 export function formatAiCost(usd: number): string {
   return `$${usd.toFixed(4)}`;
 }
@@ -85,13 +82,10 @@ function isTotals(value: unknown): value is AiUsageTotals {
 }
 
 interface AiUsageState {
-  /** Since page load (in memory). */
   session: AiUsageTotals;
-  /** Persisted under `ffda.ai.usage`. */
   allTime: AiUsageTotals;
 }
 
-/** Cost visibility for BYOK usage: session + all-time token and cost totals. */
 export const AiUsageStore = signalStore(
   { providedIn: "root" },
   withState<AiUsageState>({ session: EMPTY_AI_USAGE, allTime: EMPTY_AI_USAGE }),
@@ -100,14 +94,12 @@ export const AiUsageStore = signalStore(
     allTimeCostLabel: computed(() => formatAiCost(store.allTime().costUsd)),
   })),
   withMethods((store, storage = inject(StorageService)) => ({
-    /** Record the final usage of one request. */
     record(model: AiModel, usage: AiUsage): void {
       const cost = estimateAiCost(model, usage);
       const allTime = addUsage(store.allTime(), usage, cost);
       patchState(store, { session: addUsage(store.session(), usage, cost), allTime });
       storage.setItem(AI_USAGE_STORAGE_KEY, allTime);
     },
-    /** Reset the persisted all-time totals (session totals are kept). */
     resetAllTime(): void {
       patchState(store, { allTime: EMPTY_AI_USAGE });
       storage.removeItem(AI_USAGE_STORAGE_KEY);

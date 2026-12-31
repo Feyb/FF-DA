@@ -10,14 +10,9 @@ import { CompareStore } from "../compare.store";
 import { buildCompareRows, COMPARE_MIN_PLAYERS, CompareRow } from "../compare.util";
 
 interface CompareRowView extends CompareRow {
-  /** Group heading shown above the first row of each group. */
   groupHeading: string | null;
 }
 
-/**
- * Side-by-side Compare view (REQ-PC-05..08). Lazy-loaded by
- * CompareLauncherService into a dialog (desktop) or bottom sheet (mobile).
- */
 @Component({
   selector: "app-compare-view",
   templateUrl: "./compare-view.component.html",
@@ -33,7 +28,6 @@ export class CompareViewComponent {
   protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
   protected readonly minPlayers = COMPARE_MIN_PLAYERS;
 
-  /** Sleeper 24h trending adds (top 100); empty on error. */
   private readonly trendingAdds = toSignal(
     this.sleeper.getTrendingPlayers("add", 100).pipe(
       map((list) => new Map(list.map((t) => [t.player_id, t.count] as const))),

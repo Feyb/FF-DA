@@ -1,9 +1,5 @@
-/**
- * The exact lineup solver shared by Start/Sit, trades, waivers and draft grades
- * (REQ-LU-01 to REQ-LU-03). Framework-free: also used by the trade engine worker.
- */
+/** Framework-free, because the trade engine worker uses it too. */
 
-/** Slot → eligible positions. Other slots (K, DEF, IDP_*, BN, …) are not filled. */
 const SLOT_ELIGIBILITY: Readonly<Record<string, readonly string[]>> = {
   QB: ["QB"],
   RB: ["RB"],
@@ -15,14 +11,12 @@ const SLOT_ELIGIBILITY: Readonly<Record<string, readonly string[]>> = {
   SUPER_FLEX: ["QB", "RB", "WR", "TE"],
 };
 
-/** Eligible positions for a slot, or null if the slot is not filled (K, DEF, IDP…). */
 export function slotEligibility(slot: string): readonly string[] | null {
   return SLOT_ELIGIBILITY[slot] ?? null;
 }
 
 type Eligible = readonly string[];
 
-/** Finds a slot for `position`, moving placed positions if needed. `owner[slot]` = index placed there. */
 function place(
   index: number,
   positions: readonly string[],
@@ -48,12 +42,8 @@ function allFit(positions: readonly string[], slots: readonly Eligible[]): boole
 }
 
 /**
- * Best lineup, aligned with `slots`. `players` must be sorted best first, with values of
- * 0 or more; the order also decides between equal values.
- *
- * A player joins the lineup when all chosen players still fit into the slots. Taking them
- * best first gives the highest possible total. The chosen players then fill the narrowest
- * slots first, best player first.
+ * Taking the best players first, as long as all chosen players still fit into the slots, gives
+ * the highest possible total. `players` must therefore be sorted best first.
  */
 export function solveLineup<T extends { position: string }>(
   slots: readonly string[],

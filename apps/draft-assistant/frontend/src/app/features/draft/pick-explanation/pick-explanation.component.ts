@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 
-/** Threshold above which the divergence bar is shown. */
 const DIVERGENCE_BAR_THRESHOLD = 1.5;
 
 @Component({
@@ -11,9 +10,7 @@ const DIVERGENCE_BAR_THRESHOLD = 1.5;
   imports: [],
 })
 export class PickExplanationComponent {
-  /** Joined explanation string from generateExplanation() — clauses separated by " • ". */
   readonly explanation = input<string>("");
-  /** BaseValue divergence (σ units). Shows divergence bar when ≥ 1.5. */
   readonly baseValueDivergence = input<number | null>(null);
 
   protected readonly clauses = computed((): string[] => {

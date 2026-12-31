@@ -1,11 +1,6 @@
 /**
- * Pure fantasy-stat math for the player stats panel and the Players list.
- *
- * Points are computed from raw Sleeper stat lines with the selected league's own
- * `scoring_settings` (Sleeper's scoring keys are the same as its stat keys, e.g.
- * `pass_td`, `rec`, `bonus_rec_te`), so totals match what Sleeper shows for that
- * league. Scoring is linear, so a season total stat line scores exactly the same
- * as the sum of its weeks.
+ * Sleeper's scoring keys are the same as its stat keys. Scoring is linear, so a season total
+ * scores exactly the same as the sum of its weeks.
  */
 
 export type StatLine = Record<string, number>;
@@ -14,7 +9,6 @@ export type FantasyPosition = "QB" | "RB" | "WR" | "TE";
 
 export const FANTASY_POSITIONS: readonly FantasyPosition[] = ["QB", "RB", "WR", "TE"];
 
-/** Sleeper's own pre-computed points key matching the league's reception scoring. */
 export type SleeperPointsKey = "pts_ppr" | "pts_half_ppr" | "pts_std";
 
 export interface SeasonSummary {
@@ -24,9 +18,7 @@ export interface SeasonSummary {
   gp: number;
   points: number;
   ppg: number;
-  /** Rank by total points within position (1 = best), e.g. WR8. */
   posFinish: number | null;
-  /** Rank by points per game within position, among players with enough games. */
   ppgRank: number | null;
   stats: StatLine;
 }
@@ -38,7 +30,6 @@ export interface GameLogEntry {
   isAway: boolean;
   played: boolean;
   points: number;
-  /** Sleeper's weekly positional rank (by the league's reception scoring); null if not ranked. */
   weeklyRank: number | null;
   stats: StatLine;
 }
@@ -47,16 +38,13 @@ export interface ConsistencySummary {
   games: number;
   top12: number;
   top24: number;
-  /** Share of games that were a top-12 week. */
   boomPct: number | null;
-  /** Share of games outside the startable range (top-36 RB/WR, top-24 QB/TE). */
   bustPct: number | null;
   high: number | null;
   low: number | null;
   median: number | null;
 }
 
-/** Normalise a league's `scoring_settings` to numbers; null when none are available. */
 export function toScoringSettings(
   raw: Record<string, unknown> | null | undefined,
 ): ScoringSettings | null {
@@ -77,10 +65,6 @@ export function sleeperPointsKey(scoring: ScoringSettings | null): SleeperPoints
   return "pts_half_ppr";
 }
 
-/**
- * Fantasy points for a stat line. With league scoring: Σ stat × weight.
- * Without (no league selected): Sleeper's own Half-PPR total.
- */
 export function scoreStatLine(
   stats: StatLine | null | undefined,
   scoring: ScoringSettings | null,
@@ -98,11 +82,6 @@ export function scoreStatLine(
 /** Stats that show a projection has raw numbers for an offensive player. */
 const OFFENSIVE_STATS = ["pass_yd", "rush_yd", "rec_yd", "rec"];
 
-/**
- * Projected points of one week in the league's own scoring (REQ-WP-01, REQ-WP-02).
- * Kickers, defenses and projections without raw stats use Sleeper's points for the
- * league's reception scoring. Null = no projection.
- */
 export function projectedPoints(
   projection: Partial<StatLine> | null | undefined,
   scoring: ScoringSettings | null,
@@ -119,7 +98,6 @@ export function projectedPoints(
   return scoreStatLine(stats, scoring);
 }
 
-/** Label of the scoring behind a points value, e.g. "League · PPR · 6pt pass TD". */
 export function scoringLabel(scoring: ScoringSettings | null): string {
   if (!scoring) return "Half-PPR";
   const rec = scoring["rec"] ?? 0;
@@ -130,15 +108,10 @@ export function scoringLabel(scoring: ScoringSettings | null): string {
     : `League · ${recLabel}`;
 }
 
-/** Minimum games for a PPG rank: 4, or half the season so far early in the year. */
 export function minGamesForPpgRank(maxGames: number): number {
   return Math.max(1, Math.min(4, Math.ceil(maxGames / 2)));
 }
 
-/**
- * Score every fantasy-position player in a season and rank them within position
- * by total points (finish) and by PPG.
- */
 export function buildSeasonSummaries(
   season: number,
   totals: Map<string, StatLine>,
@@ -184,7 +157,6 @@ export function buildSeasonSummaries(
   return out;
 }
 
-/** Raw row shape of `api.sleeper.com/stats/nfl/player/{id}?grouping=week`. */
 export interface SleeperGameLogRow {
   week?: number | null;
   team?: string | null;
@@ -243,7 +215,6 @@ export function summarizeConsistency(
   };
 }
 
-/** Most frequent team in a game log (the player's main team that season). */
 export function primaryTeam(log: GameLogEntry[]): string | null {
   const counts = new Map<string, number>();
   for (const g of log) if (g.played && g.team) counts.set(g.team, (counts.get(g.team) ?? 0) + 1);
@@ -258,7 +229,6 @@ export function primaryTeam(log: GameLogEntry[]): string | null {
   return best;
 }
 
-/** Safe division → null when the denominator is 0/missing. */
 export function ratio(num: number | undefined, den: number | undefined): number | null {
   if (!num && num !== 0) return null;
   if (!den) return null;

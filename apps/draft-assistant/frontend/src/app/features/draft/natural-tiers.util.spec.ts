@@ -47,19 +47,16 @@ describe("tier-cliff.util", () => {
       const tierByPlayer = naturalTiers(players);
       const wrTiers = new Set(["WR0", "WR1", "WR2", "WR3"].map((id) => tierByPlayer.get(id)));
       const qbTiers = new Set(["QB0", "QB1"].map((id) => tierByPlayer.get(id)));
-      // Both positions should produce at least 2 distinct tiers despite being independent pools.
       expect(wrTiers.size).toBeGreaterThanOrEqual(2);
       expect(qbTiers.size).toBeGreaterThanOrEqual(2);
     });
 
     it("assigns tier 1 to the top band and tierCount to the bottom band", () => {
-      // Three clearly separated clusters of 3 players each.
       const players = buildPool([90, 89, 88, 50, 49, 48, 10, 9, 8]);
       const tierByPlayer = naturalTiers(players, { tierCount: () => 3 });
       expect(tierByPlayer.get("WR0")).toBe(1);
       expect(tierByPlayer.get("WR3")).toBe(2);
       expect(tierByPlayer.get("WR6")).toBe(3);
-      // All assigned tiers must be in [1, tierCount].
       for (const a of tierByPlayer.values()) {
         expect(a).toBeGreaterThanOrEqual(1);
         expect(a).toBeLessThanOrEqual(3);

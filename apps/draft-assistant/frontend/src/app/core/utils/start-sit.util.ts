@@ -1,20 +1,6 @@
-/**
- * Start/Sit lineup optimizer — pure scoring + lineup assignment functions.
- *
- * REQ-SS-02: weekly score = Sleeper projected points in the league's reception scoring
- *            (computed by the caller, shared with LineupSuggestionService.buildSuggestions).
- * REQ-SS-03: unavailable (Out/IR/PUP/Sus/NA/Doubtful/COV) or bye players score 0.
- * REQ-SS-04: fill starter slots most-restrictive first; K/DEF/IDP are kept as-is.
- * REQ-SS-05: compare with the user's actual starters → swaps + totals.
- * REQ-SS-08: starters keep their slot; a new order is only proposed when a later kickoff in a
- *            wider slot opens up a better late replacement.
- */
 import { slotEligibility, solveLineup } from "./lineup-solver.util";
 
-/**
- * Sleeper injury designations that mean the player should not be started.
- * Single source of truth for the optimizer and LineupSuggestionService.
- */
+/** Shared with LineupSuggestionService, so that both treat the same players as unavailable. */
 const UNAVAILABLE_INJURY_STATUSES = new Set([
   "OUT",
   "O",
@@ -27,7 +13,6 @@ const UNAVAILABLE_INJURY_STATUSES = new Set([
   "COV",
 ]);
 
-/** roster_positions entries that are not starter slots. */
 const NON_STARTER_SLOTS = new Set(["BN", "IR", "TAXI"]);
 
 /** Placeholder Sleeper uses in `roster.starters` for an empty slot. */
@@ -38,7 +23,6 @@ const EPSILON = 1e-9;
 /** Teams publish inactives 90 minutes before kickoff: the last moment a surprise scratch shows up. */
 const INACTIVES_LEAD_MS = 90 * 60 * 1000;
 
-/** Default edge (points) a late replacement needs before a new slot order is proposed. */
 const DEFAULT_MIN_ORDER_BENEFIT = 2;
 
 /** Not a known slot, so the lineup solver leaves it empty. */
@@ -53,50 +37,38 @@ export interface StartSitCandidate {
   team: string | null;
   injuryStatus: string | null;
   onBye: boolean;
-  /** Projected points (or fallback value); null = no data for this week. */
   rawScore: number | null;
-  /** Kickoff of the player's game (epoch ms); null / missing = unknown. */
   kickoff?: number | null;
 }
 
 export interface ScoredStartSitPlayer extends StartSitCandidate {
-  /** Score used by the optimizer (0 when on bye / inactive / no data). */
   score: number;
   zeroReason: ZeroReason | null;
 }
 
 export interface LineupSlotAssignment {
   slot: string;
-  /** False for K / DEF / IDP slots — shown, never re-assigned. */
   optimizable: boolean;
   player: ScoredStartSitPlayer | null;
 }
 
 export interface StartSitSwap {
   start: ScoredStartSitPlayer;
-  /** Null when the start fills an empty slot. */
   sit: ScoredStartSitPlayer | null;
   gain: number;
 }
 
-/** Two starters trading slots because the later kickoff belongs in the wider slot. */
 export interface LineupOrderChange {
-  /** Later kickoff → moves to the wider slot. */
   later: ScoredStartSitPlayer;
   laterSlot: string;
-  /** Earlier kickoff → moves to the narrower slot. */
   earlier: ScoredStartSitPlayer;
   earlierSlot: string;
-  /** Bench player who can only step in for `later` with the new order. */
   replacement: ScoredStartSitPlayer;
-  /** Points the new order saves if `later` is a late scratch. */
   benefit: number;
 }
 
 export interface StartSitOptions {
-  /** Current time (epoch ms); players whose game has started are not re-ordered. */
   now?: number;
-  /** False when scores are not projected points (no order proposals then). */
   proposeOrder?: boolean;
   minOrderBenefit?: number;
 }
@@ -108,9 +80,7 @@ export interface StartSitPlan {
   optimalTotal: number;
   gain: number;
   swaps: StartSitSwap[];
-  /** Why starters change slots in `optimal`; slot order otherwise follows the current lineup. */
   orderChanges: LineupOrderChange[];
-  /** Players in the current lineup who are on bye or inactive. */
   flaggedStarters: ScoredStartSitPlayer[];
 }
 
@@ -118,7 +88,6 @@ export function isUnavailableInjuryStatus(status: string | null | undefined): bo
   return !!status && UNAVAILABLE_INJURY_STATUSES.has(status.trim().toUpperCase());
 }
 
-/** Starter slots from league.roster_positions (bench/IR/taxi removed, order kept). */
 export function starterSlots(rosterPositions: readonly string[]): string[] {
   return rosterPositions.filter((slot) => !NON_STARTER_SLOTS.has(slot));
 }
@@ -133,14 +102,6 @@ export function scoreCandidate(candidate: StartSitCandidate): ScoredStartSitPlay
   return { ...candidate, score, zeroReason: null };
 }
 
-/**
- * Build the optimal lineup and compare it with the actual Sleeper starters.
- *
- * @param rosterPositions league.roster_positions (incl. BN entries)
- * @param starterIds roster.starters — slot-aligned with the non-bench roster positions
- * @param candidates every rostered, non-IR, non-taxi player (incl. current starters)
- * @param options clock and rules for proposing a new slot order
- */
 export function buildStartSitPlan(
   rosterPositions: readonly string[],
   starterIds: readonly (string | null)[],
@@ -206,9 +167,7 @@ export function buildStartSitPlan(
   };
 }
 
-// ── internals ────────────────────────────────────────────────
-
-/** Score desc, then current starters first (avoid pointless swaps), then id for stability. */
+/** Current starters win ties, which avoids pointless swaps; the id keeps the order stable. */
 function comparePlayers(
   a: ScoredStartSitPlayer,
   b: ScoredStartSitPlayer,
@@ -221,11 +180,7 @@ function comparePlayers(
   return a.playerId.localeCompare(b.playerId);
 }
 
-/**
- * Spread the chosen players over the slots so that as many as possible stay where they are.
- * The total does not depend on the order, so moving a starter without need is only noise.
- * Exact search over (slot, set of placed players).
- */
+/** The total does not depend on the order, so moving a starter without need is only noise. */
 function keepCurrentSlots(
   current: readonly LineupSlotAssignment[],
   picks: readonly ScoredStartSitPlayer[],
@@ -275,10 +230,8 @@ function keepCurrentSlots(
 }
 
 /**
- * REQ-SS-08: put a later kickoff in a wider slot when that pays off. If the later player is
- * scratched at the last minute, the earlier game has already locked its slot; the wider slot
- * then lets more bench positions step in. Proposed only when the best replacement line-up is
- * at least `minBenefit` points better than with the unchanged order.
+ * If the later player is scratched at the last minute, the earlier game has already locked its
+ * slot. A wider slot then lets more bench positions step in.
  */
 function proposeKickoffOrder(
   slots: readonly string[],
@@ -342,7 +295,6 @@ function proposeKickoffOrder(
   }
 }
 
-/** Best line-up for the slots still open at `time` once `scratched` is ruled out. */
 function bestWithout(
   scratched: ScoredStartSitPlayer,
   time: number,
@@ -362,7 +314,6 @@ function bestWithout(
   return { players: filled, total: filled.reduce((sum, p) => sum + p.score, 0) };
 }
 
-/** True when `wide` accepts every position of `narrow` and at least one more. */
 function isWiderSlot(wide: string, narrow: string): boolean {
   const w = slotEligibility(wide);
   const n = slotEligibility(narrow);
@@ -373,10 +324,6 @@ function sumOptimizable(lineup: readonly LineupSlotAssignment[]): number {
   return lineup.reduce((sum, a) => sum + (a.optimizable && a.player ? a.player.score : 0), 0);
 }
 
-/**
- * Pair players entering the optimal lineup with players leaving it.
- * Same-position pairs first (best in ↔ worst out), then cross-position, then empty slots.
- */
 function buildSwaps(
   current: readonly LineupSlotAssignment[],
   optimal: readonly LineupSlotAssignment[],

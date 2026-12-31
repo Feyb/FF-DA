@@ -1,14 +1,8 @@
-/**
- * Draft context builder — pure functions that turn live DraftStore state into
- * the compact JSON "Draft context" sent with every AI request.
- */
-
 import type { DraftPlayerRow } from "../../models";
 import type { DraftMode } from "../../../features/draft/config/mode-weights";
 import type { ExplanationSignals } from "../../../features/draft/score-explanation.util";
 import type { AiDraftContext, AiPlayer, AiRosterPlayer } from "./ai.types";
 
-/** Maximum number of recommended players included in `available`. */
 export const AI_CONTEXT_MAX_AVAILABLE = 30;
 
 export interface AiDraftContextInput {
@@ -20,44 +14,28 @@ export interface AiDraftContextInput {
     draftType: AiDraftContext["league"]["draftType"];
     draftMode: DraftMode;
   };
-  /** Pick number currently on the clock (DraftStore.nextPickNumber()). */
   currentPick: number;
-  /** User's next pick number (DraftStore.userNextPickNumber()). */
   userNextPick: number | null;
-  /** True while the user is on the clock; userNextPick is then the following pick. */
   userOnClock: boolean;
-  /** DraftStore.myRosterRows(). */
   myRoster: readonly DraftPlayerRow[];
-  /** DraftStore.positionalNeeds(). */
   needs: readonly { position: string; remaining: number }[];
-  /** DraftStore.smartNeeds().needs when smart needs are active. */
   positionRanks?: readonly {
     position: string;
     leagueRank: number;
     teams: number;
     isNeed: boolean;
   }[];
-  /** Player ids in the order of the main list (DraftStore.recommendations()). */
   recommendedIds: readonly string[];
-  /** Enriched rows by player id (for WCS, pAvail, ADP, …). */
   rowsById: ReadonlyMap<string, DraftPlayerRow>;
-  /** DraftStore.wcsSignalsByPlayer(). */
   signalsByPlayer: ReadonlyMap<string, ExplanationSignals>;
-  /** DraftStore.wcsExplanationByPlayer(). */
   explanationsByPlayer: ReadonlyMap<string, string>;
-  /** Set for "Why this pick?". */
   focusPlayerId?: string;
 }
 
-/** Round to 2 decimals. */
 export function roundAi(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-/**
- * Recursively drop null/undefined fields and round numbers to 2 decimals.
- * Arrays keep their length (null array items are dropped too).
- */
 export function compactAi<T>(value: T): T {
   if (typeof value === "number") {
     return (Number.isFinite(value) ? roundAi(value) : value) as T;
@@ -99,11 +77,6 @@ function toAiPlayer(row: DraftPlayerRow, rank: number, input: AiDraftContextInpu
   };
 }
 
-/**
- * Build the compact Draft context: top-30 recommendations (+ focus player if
- * outside the cut), roster, needs and pick state. Null/undefined fields are
- * dropped and numbers rounded to 2 decimals.
- */
 export function buildDraftContext(input: AiDraftContextInput): AiDraftContext {
   const teams = input.league.teams > 0 ? input.league.teams : 1;
   const available: AiPlayer[] = [];
@@ -162,12 +135,10 @@ export function buildDraftContext(input: AiDraftContextInput): AiDraftContext {
   return compactAi(context);
 }
 
-/** Serialize the context without pretty-printing. */
 export function serializeDraftContext(context: AiDraftContext): string {
   return JSON.stringify(context);
 }
 
-/** Ids a Player reference may point to: roster + available players in the context. */
 export function contextPlayerIds(context: AiDraftContext): string[] {
   return [...context.myRoster.map((p) => p.id), ...context.available.map((p) => p.id)];
 }

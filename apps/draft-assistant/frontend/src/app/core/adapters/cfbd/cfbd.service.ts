@@ -2,15 +2,11 @@ import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { catchError, map, Observable, of, shareReplay } from "rxjs";
 
-/** Collegiate metrics used by rookie-score.util.ts. Defined here to avoid a core→feature dependency. */
+/** Defined here to avoid a dependency from core to a feature. */
 export interface CfbdMetrics {
-  /** Dominator Rating (college target/carry share × scoring share). 0–1 typical range. */
   dominatorRating: number | null;
-  /** Age at first 20% Dominator Rating season (lower = earlier breakout). */
   breakoutAge: number | null;
-  /** Yards per team pass attempt in final college season. */
   yptpa: number | null;
-  /** Relative Athletic Score — composite of combine metrics, 0–10. */
   ras: number | null;
 }
 
@@ -34,7 +30,6 @@ interface CfbdCandidate {
   metrics: CfbdMetrics;
 }
 
-/** Normalize a player name for fuzzy lookup across feeds with inconsistent suffixes. */
 export function normalizeCfbdName(name: string): string {
   return name
     .toLowerCase()
@@ -92,10 +87,6 @@ export function buildCfbdMetricsByName(players: CfbdAssetPlayer[]): Map<string, 
 export class CfbdService {
   private readonly http = inject(HttpClient);
 
-  /**
-   * CFBD rookie metrics keyed by normalized player name.
-   * Returns CfbdMetrics (camelCase) for use with rookie-score.util.ts.
-   */
   readonly rookieMetricsByName$: Observable<Map<string, CfbdMetrics>> = this.http
     .get<CfbdAssetEnvelope>("assets/cfbd/rookie-metrics.json")
     .pipe(

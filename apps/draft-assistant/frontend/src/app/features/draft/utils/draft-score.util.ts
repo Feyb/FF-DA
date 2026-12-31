@@ -1,12 +1,4 @@
-/**
- * The draft ranking, shared by the Draft page and the mock draft (REQ-TF-*, ADR 0005).
- *
- *   order       = overall tier, then draft score
- *   draft score = consensus value × roster need × (1 + waiting bonus)
- *
- * `prepareBoard` holds what does not change during a draft: values, expected
- * picks and tiers. `scoreBoard` adds what depends on the current pick.
- */
+/** Why the ranking works this way: docs/adr/0005-tier-first-market-only-draft-score.md */
 import type { DraftPlayerRow } from "../../../core/models";
 import type { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";
 import { estimateSigma, ExpectedPick, pStillAvailable } from "../../../core/utils/survival.util";
@@ -30,19 +22,14 @@ type ValueMap = ReadonlyMap<string, ConsensusValue>;
 export interface PreparedBoard {
   base: Map<string, ConsensusValue>;
   expected: Map<string, ExpectedPick>;
-  /** True when there is no usable ADP list and the ranking order stands in for it. */
   adpFromRanking: boolean;
-  /** Overall tier per player, 1 = best. Players without any value have none. */
   tiers: Map<string, number>;
 }
 
 export interface PlayerScore {
   score: number;
-  /** 0 to MAX_WAITING_BONUS. */
   waitingBonus: number;
-  /** Expected value of the best player at the position at the user's next pick. */
   valueIfWaiting: number | null;
-  /** Null for drafted players and when the user has no later pick. */
   pAvailAtNext: number | null;
 }
 
@@ -52,14 +39,12 @@ const MIN_ADP_PLAYERS = 24;
 
 const valueOf = (base: ValueMap, id: string): number | null => base.get(id)?.baseValue ?? null;
 
-/** Half the relative value lost by waiting, between 0 and 15 % (REQ-WB-01). */
 export function waitingBonus(valueNow: number, valueIfWaiting: number): number {
   if (valueNow <= 0) return 0;
   const loss = (0.5 * (valueNow - valueIfWaiting)) / valueNow;
   return Math.min(MAX_WAITING_BONUS, Math.max(0, loss));
 }
 
-/** When each player is expected to be drafted: ADP, or the ranking order without one (REQ-SRC-04). */
 export function expectedPicks(
   rows: readonly DraftPlayerRow[],
   base: ValueMap,
@@ -86,12 +71,7 @@ export function expectedPicks(
   return { byPlayer, fromRanking };
 }
 
-/**
- * Overall tier per player (REQ-TF-02 to REQ-TF-04): My Rankings when switched on, else
- * Flock (rookie tiers in a rookie draft), else tiers calculated from the values. Redraft
- * always calculates them, because Flock tiers are dynasty tiers. A player without a
- * source tier joins the tier whose average value is closest.
- */
+/** Flock tiers are dynasty tiers, so a redraft always calculates its own. */
 export function rankingTiers(
   rows: readonly DraftPlayerRow[],
   base: ValueMap,
@@ -158,12 +138,9 @@ export interface ScoreBoardInput {
   rows: readonly DraftPlayerRow[];
   board: PreparedBoard;
   pickedIds: ReadonlySet<string>;
-  /** Opponents' picks before the user's next pick; null when the user has no later pick. */
   opponentPicks: readonly number[] | null;
   needMultipliers: ReadonlyMap<string, number>;
-  /** Position → hazard factor while the position is on a run. */
   hazardFactors: Readonly<Record<string, number>>;
-  /** Players on the user's avoid list (REQ-MR-14). */
   avoidIds: ReadonlySet<string> | null;
 }
 
@@ -212,7 +189,6 @@ export function scoreBoard(input: ScoreBoardInput): Map<string, PlayerScore> {
   return out;
 }
 
-/** Tier first, then draft score; players without a value last (REQ-TF-01). */
 export function compareRanking(
   a: { rankingTier: number | null; weightedCompositeScore: number | null; sleeperRank: number },
   b: { rankingTier: number | null; weightedCompositeScore: number | null; sleeperRank: number },

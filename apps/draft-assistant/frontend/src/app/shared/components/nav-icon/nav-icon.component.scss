@@ -15,14 +15,9 @@
   color: inherit;
 }
 
-// ─────────────────────────────────────────────────────
-// Animations are activated by the *parent* nav item
-// being hovered or marked active. We rely on
-// the `.nav-item` / `.nav-item--active` ancestor classes —
-// see the activator selectors at the bottom of the file.
-// ─────────────────────────────────────────────────────
+// The animations run when the parent nav item (`.nav-item`) is hovered or active; the activators
+// are at the end of the file.
 
-// ── Football: laces scroll across the body ───────────
 .nav-icon-football {
   .football-detail {
     opacity: 0.65;
@@ -61,7 +56,6 @@
   }
 }
 
-// ── Home: smoke from chimney ─────────────────────────
 .nav-icon-home {
   .nav-icon-smoke .puff {
     opacity: 0;
@@ -84,7 +78,6 @@
   }
 }
 
-// ── Team: celebratory staggered bounce ───────────────
 .nav-icon-team {
   .figure {
     transform-origin: center bottom;
@@ -105,7 +98,6 @@
   }
 }
 
-// ── Players: swap top and bottom rows ────────────────
 .nav-icon-players {
   .row {
     transform-origin: center;
@@ -135,7 +127,6 @@
   }
 }
 
-// ── Trade: arrows slide past each other ─────────────
 @keyframes nav-icon-trade-right {
   0%,
   100% {
@@ -156,13 +147,11 @@
   }
 }
 
-// ── Waivers: plus sign pulses ────────────────────────
 .nav-icon-waivers .waivers-plus {
   transform-origin: center;
   transform-box: fill-box;
 }
 
-// ── News: text lines "type" in ──────────────────────
 @keyframes nav-icon-news-type {
   0% {
     stroke-dasharray: 0 8;
@@ -183,12 +172,6 @@
   }
 }
 
-// ─────────────────────────────────────────────────────
-// Activators — play animations when the parent nav item
-// is hovered or active.
-// Used by the <app-nav> sidebar (.nav-item).
-// ─────────────────────────────────────────────────────
-// ── Mock: draft-clock hand sweeps ───────────────────
 .nav-icon-mock .mock-hand {
   transform-box: view-box;
   transform-origin: 12px 13.5px;
@@ -280,7 +263,6 @@
   @include animate-icons;
 }
 
-// ── Reduced motion: kill all animations ──────────────
 @media (prefers-reduced-motion: reduce) {
   .nav-icon-football .football-laces,
   .nav-icon-mock .mock-hand,

@@ -14,10 +14,7 @@ export interface CatalogPlayerInfo {
 
 const FANTASY_POSITIONS = new Set(["QB", "RB", "WR", "TE", "K"]);
 
-/**
- * Signal view of the (session-cached) Sleeper player catalog for name/position
- * lookups. Injecting it starts the catalog download if nothing else has.
- */
+/** Injecting it starts the catalog download if nothing else has. */
 @Injectable({ providedIn: "root" })
 export class PlayerCatalogService {
   private readonly sleeper = inject(SleeperService);
@@ -31,7 +28,6 @@ export class PlayerCatalogService {
 
   readonly loaded = computed(() => Object.keys(this.players()).length > 0);
 
-  /** Active fantasy-relevant players, for the follow search. */
   readonly searchable = computed((): CatalogPlayerInfo[] =>
     Object.entries(this.players())
       .filter(([, p]) => p.active && FANTASY_POSITIONS.has(p.position ?? "") && p.team)

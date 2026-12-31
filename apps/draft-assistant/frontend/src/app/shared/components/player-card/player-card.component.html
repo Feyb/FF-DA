@@ -165,11 +165,9 @@
     (click)="onCardClick()"
     (keydown)="onCardKeydown($event)"
   >
-    <!-- Vertical position accent bar -->
     <span class="pos-accent" [ngClass]="positionClass()" aria-hidden="true"></span>
 
     <div class="card-inner">
-      <!-- Header row -->
       <div class="card-header">
         <img
           class="player-avatar"
@@ -278,7 +276,6 @@
         </div>
       </div>
 
-      <!-- Labelled mini-pills row -->
       @if (
         shownRank() !== null ||
         shownPositionRank() !== null ||
@@ -326,12 +323,10 @@
         </div>
       }
 
-      <!-- WCS explanation text -->
       @if (!isDrafted() && explanation()) {
         <p class="player-explanation">{{ explanation() }}</p>
       }
 
-      <!-- Stats row (rendered when season stats are available) -->
       @if (statChips().length > 0) {
         <div class="stats-row" [class.stats-row--drafted]="isDrafted()">
           @for (chip of statChips(); track chip.label) {

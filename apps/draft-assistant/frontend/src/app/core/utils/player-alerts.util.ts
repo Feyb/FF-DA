@@ -10,15 +10,11 @@ import {
 } from "../models/player-alert.model";
 import { buildFullName } from "./player-name.util";
 
-/** Alerts older than this are dropped. */
 export const ALERT_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
-/** Hard cap on stored alerts per league (keeps localStorage small). */
+/** Keeps localStorage small. */
 export const MAX_STORED_ALERTS = 200;
-/** Minimum time between two Sleeper checks for the same league. */
 export const ALERT_CHECK_INTERVAL_MS = 30 * 60 * 1000;
-/** A trending alert for the same player and direction is not repeated within this window. */
 export const TRENDING_DEDUPE_MS = 24 * 60 * 60 * 1000;
-/** Only the top N of Sleeper's trending lists are considered. */
 export const TRENDING_TOP_N = 50;
 
 const NEED_POSITIONS = ["QB", "RB", "WR", "TE"] as const;
@@ -35,7 +31,6 @@ export function toSnapshotEntry(player: SleeperAlertPlayer): PlayerSnapshotEntry
   };
 }
 
-/** Build a Roster Snapshot of the given players. Players missing from the catalog are skipped. */
 export function buildRosterSnapshot(
   playerIds: readonly string[],
   playersById: PlayersById,
@@ -82,10 +77,8 @@ function makeAlert(
 }
 
 /**
- * Compare two Roster Snapshots and emit injury / team / depth chart alerts.
- * Only players present in both snapshots are compared (a newly rostered player
- * has no baseline yet). Depth chart alerts require both orders to be known, so
- * Sleeper clearing depth charts in the off-season produces no noise.
+ * A newly rostered player has no baseline yet. Depth chart alerts need both orders, because
+ * Sleeper clears the depth charts in the off-season.
  */
 export function diffRosterSnapshots(
   previous: RosterSnapshot,
@@ -147,11 +140,6 @@ export function diffRosterSnapshots(
   return alerts;
 }
 
-/**
- * Positions of need: QB/RB/WR/TE where the roster holds fewer than twice the
- * dedicated starting slots (SUPER_FLEX counts as one extra QB slot). If no
- * position is that thin, the single position with the lowest depth ratio.
- */
 export function findNeedPositions(
   rosterPlayerIds: readonly string[],
   playersById: PlayersById,
@@ -184,9 +172,7 @@ export function findNeedPositions(
 export interface TrendingAlertInput {
   adds: readonly TrendingEntry[];
   drops: readonly TrendingEntry[];
-  /** The user's rostered player ids. */
   myPlayerIds: ReadonlySet<string>;
-  /** Every player id on any roster in the league. */
   leagueRosteredIds: ReadonlySet<string>;
   needPositions: readonly string[];
   playersById: PlayersById;
@@ -199,12 +185,6 @@ function isAvailableCandidate(player: SleeperAlertPlayer | undefined): boolean {
   return !!player.team;
 }
 
-/**
- * Trending alerts (Sleeper's 24 h lists, top TRENDING_TOP_N):
- * - adds and drops of the user's own players;
- * - adds of unrostered players at a position of need.
- * The same player/direction is not repeated within TRENDING_DEDUPE_MS.
- */
 export function buildTrendingAlerts(input: TrendingAlertInput): PlayerAlert[] {
   const { myPlayerIds, leagueRosteredIds, playersById, detectedAt } = input;
   const needSet = new Set(input.needPositions);
@@ -251,10 +231,6 @@ export function buildTrendingAlerts(input: TrendingAlertInput): PlayerAlert[] {
   return alerts;
 }
 
-/**
- * Merge new alerts into the feed: drop anything older than the retention
- * window, de-duplicate by id, newest first, capped at MAX_STORED_ALERTS.
- */
 export function mergeAlerts(
   existing: readonly PlayerAlert[],
   incoming: readonly PlayerAlert[],
@@ -276,14 +252,12 @@ export function markAllRead(alerts: readonly PlayerAlert[]): PlayerAlert[] {
   return alerts.map((a) => (a.read ? a : { ...a, read: true }));
 }
 
-/** True when the league has never been checked or the last check is older than the interval. */
 export function isCheckDue(lastCheckedAt: number | null | undefined, now: number): boolean {
   if (!lastCheckedAt) return true;
   return now - lastCheckedAt >= ALERT_CHECK_INTERVAL_MS || now < lastCheckedAt;
 }
 
 export interface AlertCheckInput {
-  /** What was stored for this league, or null on the very first run. */
   stored: StoredPlayerAlerts | null;
   myPlayerIds: readonly string[];
   leagueRosteredIds: readonly string[];
@@ -296,16 +270,10 @@ export interface AlertCheckInput {
 
 export interface AlertCheckResult {
   next: StoredPlayerAlerts;
-  /** True when this run only created the baseline snapshot. */
   isBaseline: boolean;
   newAlerts: PlayerAlert[];
 }
 
-/**
- * One full alert check: snapshot the roster, diff against the stored snapshot,
- * add trending alerts, merge into the feed. The first run (no stored snapshot)
- * only records the baseline and produces no alerts.
- */
 export function runAlertCheck(input: AlertCheckInput): AlertCheckResult {
   const { stored, playersById, now } = input;
   const snapshot = buildRosterSnapshot(input.myPlayerIds, playersById, now);

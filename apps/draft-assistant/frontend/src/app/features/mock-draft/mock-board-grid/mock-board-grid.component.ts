@@ -3,7 +3,6 @@ import { DraftPlayerRow } from "../../../core/models";
 import { MockPick } from "../mock-draft-engine.util";
 import { MockTeamRoster } from "../mock-draft.store";
 
-/** Rounds × teams grid of mock picks (REQ-MD-17). */
 @Component({
   selector: "app-mock-board-grid",
   templateUrl: "./mock-board-grid.component.html",

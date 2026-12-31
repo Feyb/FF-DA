@@ -1,18 +1,4 @@
-/**
- * Rookie Score — context modifier for players in their first two NFL seasons.
- *
- * Replaces EffScore in ContextMod when mode = 'rookie' and yearsExp <= 1.
- *
- * Formula (spec §3, Phase 3):
- *   WR: 0.35·CapMult + 0.30·z(Dominator) + 0.10·z(BreakoutAge) + 0.10·z(YPTPA) + 0.15·z(RAS)
- *   RB: 0.40·CapMult + 0.25·z(Dominator) + 0.20·z(BreakoutAge) + 0.10·z(YPTPA) + 0.05·z(RAS)
- *   TE: 0.45·CapMult + 0.20·z(Dominator) + 0.20·z(BreakoutAge) + 0.15·z(RAS)
- *   QB: 0.50·CapMult + 0.20·z(Dominator) + 0.20·z(BreakoutAge) + 0.10·z(RAS)
- *
- * When CFBD metrics are unavailable (null), the score is built from CapMult
- * alone, normalized to the same [-2, +2] scale. Returns null only when there is
- * neither capital data nor CFBD data to score with.
- */
+/** Without college metrics the score is built from the draft capital alone, on the same scale. */
 
 import { getCapitalMult } from "../capital-mult";
 import { type CfbdMetrics } from "../../../core/adapters/cfbd/cfbd.service";
@@ -88,16 +74,13 @@ function z(value: number | null, mean: number, sd: number): number | null {
   return Math.max(-3, Math.min(3, (value - mean) / sd));
 }
 
-// Flip breakoutAge: younger = better, so negate the z-score.
+// Breaking out younger is better, so the z-score is negated.
 function zBreakout(age: number | null, mean: number, sd: number): number | null {
   const raw = z(age, mean, sd);
   return raw === null ? null : -raw;
 }
 
-/**
- * Maps a CapitalMult (0.70–1.30) to a comparable z-score-like scale [−1.5, +1.5].
- * CapMult=1.0 (neutral) → 0; CapMult=1.25 (elite) → ~1.5; CapMult=0.70 (UDFA) → ~-1.5.
- */
+/** Puts the draft capital multiplier on the same scale as the z-scores. */
 function capMultToZScale(capMult: number): number {
   return Math.max(-1.5, Math.min(1.5, (capMult - 1.0) * 5));
 }
@@ -149,10 +132,6 @@ const POSITION_FN: Record<string, PosFn> = {
   },
 };
 
-/**
- * Compute a z-score-scale Rookie Score for a single player.
- * Returns null when no usable data is present.
- */
 export function computeRookieScore(inputs: RookieScoreInputs): number | null {
   if (inputs.yearsExp !== null && inputs.yearsExp > 2) return null;
 
@@ -167,10 +146,6 @@ export function computeRookieScore(inputs: RookieScoreInputs): number | null {
   return fn(capZ, norms, inputs.cfbd);
 }
 
-/**
- * Batch-compute rookie scores, returning a map of playerId → score | null.
- * Veterans (yearsExp > 2) are omitted from the map.
- */
 export function buildRookieScoreMap(inputs: RookieScoreInputs[]): Map<string, number | null> {
   const out = new Map<string, number | null>();
   for (const inp of inputs) {

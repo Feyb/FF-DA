@@ -1,9 +1,3 @@
-// ── Compact page controls ─────────────────────────────────────────────────────
-// Shared building blocks for the compact (Sleeper-style) page layouts:
-// a one-line toolbar, dense labelled fields, small toggle chips, and
-// key/value detail chips.
-// ──────────────────────────────────────────────────────────────────────────────
-
 .page-compact {
   max-width: 1600px;
   margin: 0 auto;
@@ -92,7 +86,6 @@
     opacity: 0.4;
   }
 
-  // Standalone (outside a chip-group) pill toggle.
   &--pill {
     border: 1px solid var(--outline-variant);
     border-radius: 9999px;

@@ -21,14 +21,9 @@ import {
 export const COMPARE_STORAGE_KEY = "draftAssistant.compareSelection";
 
 interface CompareState {
-  /** Selected players, oldest selection first. */
   players: ComparePlayerSnapshot[];
 }
 
-/**
- * Root-provided Compare selection (REQ-PC-02). Survives navigation between the
- * Players and Draft pages and is persisted to localStorage via StorageService.
- */
 export const CompareStore = signalStore(
   { providedIn: "root" },
   withState<CompareState>({ players: [] }),
@@ -46,7 +41,6 @@ export const CompareStore = signalStore(
       isSelected(playerId: string): boolean {
         return store.selectedIds().has(playerId);
       },
-      /** Adds or removes a player; drops the oldest selection when full (REQ-PC-03). */
       toggle(player: ComparePlayerSnapshot): void {
         const { next, dropped } = toggleSelection(store.players(), player, COMPARE_MAX_PLAYERS);
         commit(next);
@@ -64,7 +58,6 @@ export const CompareStore = signalStore(
         patchState(store, { players: [] });
         storage.removeItem(COMPARE_STORAGE_KEY);
       },
-      /** Refreshes selected snapshots with fresher page data (unknown ids are ignored). */
       refresh(resolve: (playerId: string) => ComparePlayerSnapshot | null): void {
         let changed = false;
         const next = store.players().map((p) => {

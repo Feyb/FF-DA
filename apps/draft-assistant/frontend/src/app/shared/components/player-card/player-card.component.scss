@@ -2,13 +2,10 @@
   display: block;
 }
 
-// ── Card wrapper ───────────────────────────────────────────────────────────────
 .player-card {
   display: flex;
   flex-direction: row;
-  // Use CSS custom properties set by the global tier classes so they cascade
-  // through Angular's emulated encapsulation boundary.  Defaults to the
-  // untiered appearance when no tier class is present.
+  // Custom properties, because they cascade through Angular's emulated encapsulation.
   border: 2px solid var(--tier-card-border, var(--border-default));
   border-radius: 0.5rem;
   overflow: hidden;
@@ -35,16 +32,14 @@
   }
 }
 
-// ── Position accent bar (left colored stripe) ─────────────────────────────────
 .pos-accent {
   display: block;
   width: 4px;
   align-self: stretch;
   flex-shrink: 0;
-  background: var(--border-default); // default / unknown
+  background: var(--border-default);
 }
 
-// ── Card inner (flex column, fills remaining width after accent bar) ──────────
 .card-inner {
   flex: 1;
   min-width: 0;
@@ -69,7 +64,6 @@
   background: var(--pos-te);
 }
 
-// ── Header row ────────────────────────────────────────────────────────────────
 .card-header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -120,7 +114,6 @@
   color: var(--border-default);
 }
 
-// ── Position badge ────────────────────────────────────────────────────────────
 .pos-badge {
   display: inline-flex;
   align-items: center;
@@ -153,14 +146,12 @@
   }
 }
 
-// ── WCS badge slot (header right) ────────────────────────────────────────────
 .card-badges {
   display: flex;
   align-items: center;
   flex-shrink: 0;
 }
 
-// ── Labelled mini-pills row ────────────────────────────────────────────────────
 .pills-row {
   display: flex;
   align-items: center;
@@ -231,7 +222,6 @@
   }
 }
 
-// ADP delta inline in pills row
 .adp-delta {
   font-size: 0.75rem;
   font-weight: 600;
@@ -251,7 +241,6 @@
   color: var(--text-faint);
 }
 
-// ── Card actions ──────────────────────────────────────────────────────────────
 .card-actions {
   display: flex;
   align-items: center;
@@ -320,7 +309,6 @@
   }
 }
 
-// ── Injury badge ──────────────────────────────────────────────────────────────
 .injury-badge {
   display: inline-flex;
   align-items: center;
@@ -352,7 +340,6 @@
   color: var(--caution-fg);
 }
 
-// ── Trending badge ────────────────────────────────────────────────────────────
 .trending-badge {
   display: inline-flex;
   align-items: center;
@@ -363,7 +350,6 @@
   vertical-align: middle;
 }
 
-// ── Rookie badge ──────────────────────────────────────────────────────────────
 .rookie-badge {
   display: inline-flex;
   align-items: center;
@@ -379,7 +365,6 @@
   vertical-align: middle;
 }
 
-// My Rankings avoid flag (REQ-MR-14).
 .avoid-badge {
   display: inline-flex;
   align-items: center;
@@ -395,7 +380,6 @@
   vertical-align: middle;
 }
 
-// ── Positional rank (e.g. "WR12") ────────────────────────────────────────────
 .pos-rank {
   font-size: 0.65rem;
   font-weight: 600;
@@ -403,7 +387,6 @@
   letter-spacing: 0.01em;
 }
 
-// ── WCS badge ─────────────────────────────────────────────────────────────────
 .wcs-badge {
   font-size: 0.75rem;
   font-weight: 700;
@@ -429,7 +412,6 @@
   }
 }
 
-// ── WCS explanation text ──────────────────────────────────────────────────────
 .player-explanation {
   margin: 0;
   padding: 0.25rem 0.5rem 0.3125rem;
@@ -442,7 +424,6 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-// ── Stats row ─────────────────────────────────────────────────────────────────
 .stats-row {
   display: flex;
   align-items: center;
@@ -486,7 +467,6 @@
   white-space: nowrap;
 }
 
-// ── Responsive ────────────────────────────────────────────────────────────────
 @media (max-width: 640px) {
   // Collapse header to 3 columns: hide WCS badge to free space for player name.
   .card-header {
@@ -507,9 +487,8 @@
   }
 }
 
-// ── Dense row (Sleeper-style single line) ─────────────────────────────────────
-// Grid columns come from the global `.player-dense-cols` class so list headers
-// line up (see shared/styles/_dense-list.scss).
+// The columns come from the global `.player-dense-cols`, so that they line up with the list
+// headers.
 .dense-row {
   min-height: 2.375rem;
   padding-right: 0.5rem;

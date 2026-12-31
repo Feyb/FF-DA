@@ -71,12 +71,10 @@ export class PlayerStatsPanelComponent {
   protected readonly stats = inject(PlayerStatsService);
   private readonly nflverse = inject(NflverseService);
 
-  /** Season picked in the chip row; null = default (most recent season with games). */
   private readonly pickedSeason = signal<number | null>(null);
   protected readonly hoverWeek = signal<number | null>(null);
 
   constructor() {
-    // New player → back to the default season.
     effect(() => {
       this.playerId();
       this.pickedSeason.set(null);
@@ -118,7 +116,6 @@ export class PlayerStatsPanelComponent {
 
   protected readonly loading = computed(() => this.logs() === null);
 
-  /** Seasons in which the player appeared in at least one game. */
   protected readonly activeSeasons = computed(() => {
     const logs = this.logs();
     if (!logs) return [];
@@ -136,7 +133,6 @@ export class PlayerStatsPanelComponent {
     () => this.summaries()?.get(this.season())?.get(this.playerId()) ?? null,
   );
 
-  /** Season totals: from the all-player season file, else summed from the game log. */
   private readonly totals = computed<StatLine>(() => {
     const fromSummary = this.summary()?.stats;
     if (fromSummary) return fromSummary;
@@ -178,7 +174,6 @@ export class PlayerStatsPanelComponent {
     ];
   });
 
-  // ── Weekly chart ──────────────────────────────────────────────────────
   protected readonly chartHeight = CHART_H;
   protected readonly chart = computed(() => {
     const log = this.log();
@@ -207,7 +202,6 @@ export class PlayerStatsPanelComponent {
     return w === null ? null : (this.log().find((g) => g.week === w) ?? null);
   });
 
-  // ── Game log columns per position ─────────────────────────────────────
   protected readonly logColumns = computed<LogColumn[]>(() => {
     switch (this.pos()) {
       case "QB":
@@ -237,7 +231,6 @@ export class PlayerStatsPanelComponent {
     }
   });
 
-  // ── Usage & efficiency ────────────────────────────────────────────────
   protected readonly usage = computed<Metric[]>(() => {
     const s = this.totals();
     const gp = s["gp"] || this.playedLog().length || 0;
@@ -330,7 +323,6 @@ export class PlayerStatsPanelComponent {
     },
   );
 
-  // ── Career ────────────────────────────────────────────────────────────
   protected readonly career = computed<CareerRow[]>(() => {
     const logs = this.logs();
     const sums = this.summaries();

@@ -39,7 +39,6 @@ export class HomeComponent {
   private readonly storage = inject(StorageService);
   private readonly router = inject(Router);
 
-  /** Search mode toggle (replaces the old tab group). */
   protected readonly mode = signal<"username" | "leagueId">("username");
 
   protected readonly usernameControl = new FormControl("");
@@ -85,7 +84,7 @@ export class HomeComponent {
     return league.avatar ? `https://sleepercdn.com/avatars/thumbs/${league.avatar}` : null;
   }
 
-  /** e.g. "Dynasty · SF" — Sleeper settings.type: 0 redraft, 1 keeper, 2 dynasty. */
+  /** Sleeper `settings.type`: 0 redraft, 1 keeper, 2 dynasty. */
   protected leagueFormat(league: League): string {
     const type = Number(league.settings?.["type"] ?? 0);
     const kind = type === 2 ? "Dynasty" : type === 1 ? "Keeper" : "Redraft";
