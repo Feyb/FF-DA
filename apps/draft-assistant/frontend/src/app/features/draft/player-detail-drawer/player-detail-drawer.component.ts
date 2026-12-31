@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from "@angular/core";
 import { NgClass } from "@angular/common";
-import { ZardButtonComponent } from "@/shared/components/button";
-import { NgIcon } from "@ng-icons/core";
+import { ZardSidebarImports } from "@/shared/components/sidebar";
 import { ZardTooltipImports } from "@/shared/components/tooltip";
 import { DraftStore } from "../draft.store";
-import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
+import {
+  PlayerSidebarContentDirective,
+  PlayerSidebarHeaderComponent,
+} from "../../../shared/components/player-sidebar";
 import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
 
 @Component({
@@ -12,16 +14,25 @@ import { PlayerStatsPanelComponent } from "../../../shared/components/player-sta
   templateUrl: "./player-detail-drawer.component.html",
   styleUrl: "./player-detail-drawer.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { "[class.open]": "store.selectedDetailPlayerId() !== null" },
-  imports: [NgClass, ZardButtonComponent, NgIcon, ZardTooltipImports, PlayerStatsPanelComponent],
+  imports: [
+    NgClass,
+    ZardSidebarImports,
+    ZardTooltipImports,
+    PlayerSidebarContentDirective,
+    PlayerSidebarHeaderComponent,
+    PlayerStatsPanelComponent,
+  ],
 })
 export class PlayerDetailDrawerComponent {
   protected readonly store = inject(DraftStore);
 
-  protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
+  private readonly shownId = linkedSignal<string | null, string | null>({
+    source: this.store.selectedDetailPlayerId,
+    computation: (id, previous) => id ?? previous?.value ?? null,
+  });
 
   protected readonly detail = computed(() => {
-    const id = this.store.selectedDetailPlayerId();
+    const id = this.shownId();
     if (!id) return null;
     const row = this.store.enrichedRows().find((r) => r.playerId === id) ?? null;
     if (!row) return null;
@@ -38,19 +49,6 @@ export class PlayerDetailDrawerComponent {
       eff: this.store.effScoreByPlayer().get(id) ?? null,
     };
   });
-
-  @HostListener("document:keydown.escape")
-  close(): void {
-    this.store.selectDetailPlayer(null);
-  }
-
-  protected headshotUrl(playerId: string): string {
-    return `https://sleepercdn.com/content/nfl/players/thumb/${playerId}.jpg`;
-  }
-
-  protected onImageError(event: Event): void {
-    (event.target as HTMLImageElement).src = this.fallbackImage;
-  }
 
   protected fmtNum(val: number | null | undefined, decimals = 0): string {
     if (val == null || !isFinite(val)) return "—";
@@ -87,14 +85,5 @@ export class PlayerDetailDrawerComponent {
     if (eff >= 0) return "eff-b";
     if (eff >= -0.75) return "eff-c";
     return "eff-d";
-  }
-
-  protected injuryClass(status: string | null): string {
-    if (!status) return "";
-    const s = status.toLowerCase();
-    if (s === "out" || s === "ir") return "injury-out";
-    if (s === "doubtful") return "injury-doubtful";
-    if (s === "questionable") return "injury-q";
-    return "injury-other";
   }
 }

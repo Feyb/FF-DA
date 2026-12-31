@@ -17,6 +17,5 @@ export class PlayerStatsDrawerService {
 
   close(): void {
     this.playerId.set(null);
-    this.chips.set([]);
   }
 }

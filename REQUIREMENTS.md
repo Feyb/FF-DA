@@ -459,3 +459,17 @@ hook in `draft.store.ts` + `my-rankings-draft-toggle.component.ts`.
 | REQ-MR-13 | When active, the Draft board's tier headers and positional tier badges come from the user's tiers for every sort: undrafted rows of the active pool in display order, running max so tiers never go back up, renumbered so the first row is Tier 1; players not on the board inherit the running tier.                                                                                                                                                                                  |
 | REQ-MR-14 | When active, **avoid** players get a draft score × 0.85, are moved behind the others in Best Available, and show an "Avoid" badge on the Draft player list.                                                                                                                                                                                                                                                                                                                             |
 | REQ-MR-15 | With the toggle off (or no board) every Draft page output is identical to before (regression test in `draft.store.spec.ts`).                                                                                                                                                                                                                                                                                                                                                            |
+
+---
+
+## Player Sidebar (PS)
+
+- **REQ-PS-01** — Player details (Team page and Draft page) open in one right-hand Zard sidebar, the
+  counterpart of the menu: same surface, spacing and 200 ms slide, from the right edge.
+- **REQ-PS-02** — No backdrop and no focus trap at any width. The page stays usable, and clicking
+  another player changes the content of the open sidebar.
+- **REQ-PS-03** — It closes with its close button, with Escape (an open dialog or menu takes Escape
+  first) and when the user goes to another page. A new query or fragment on the same page keeps it
+  open.
+- **REQ-PS-04** — From 1280 px it moves the page aside like the menu does. Below that it floats over
+  the right side of the page; on phones a strip of the page stays visible.

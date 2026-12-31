@@ -124,25 +124,27 @@ export class ZardSidebarProviderComponent implements OnInit {
       <!-- Both parts stay mounted so the drawer animates out as well as in. The inert attribute
            takes the closed drawer out of the tab order and the accessibility tree, which removing it
            from the DOM used to do. A button rather than a div: the backdrop is a dismiss control. -->
-      <button
-        type="button"
-        data-slot="sidebar-backdrop"
-        tabindex="-1"
-        aria-label="Close Sidebar"
-        [class]="backdropClasses()"
-        [attr.data-state]="mobileState()"
-        [attr.inert]="sidebarService.openMobile() ? null : ''"
-        (click)="sidebarService.setOpenMobile(false)"
-      ></button>
+      @if (zModal()) {
+        <button
+          type="button"
+          data-slot="sidebar-backdrop"
+          tabindex="-1"
+          aria-label="Close Sidebar"
+          [class]="backdropClasses()"
+          [attr.data-state]="mobileState()"
+          [attr.inert]="sidebarService.openMobile() ? null : ''"
+          (click)="sidebarService.setOpenMobile(false)"
+        ></button>
+      }
 
       <div
         data-sidebar="sidebar"
         data-mobile="true"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Sidebar"
-        cdkTrapFocusAutoCapture
-        [cdkTrapFocus]="sidebarService.openMobile()"
+        [attr.role]="zModal() ? 'dialog' : null"
+        [attr.aria-modal]="zModal() ? 'true' : null"
+        [attr.aria-label]="zModal() ? 'Sidebar' : null"
+        [cdkTrapFocusAutoCapture]="zModal()"
+        [cdkTrapFocus]="zModal() && sidebarService.openMobile()"
         [attr.data-state]="mobileState()"
         [attr.data-side]="zSide()"
         [attr.inert]="sidebarService.openMobile() ? null : ''"
@@ -183,6 +185,11 @@ export class ZardSidebarComponent {
   readonly zSide = input<ZardSidebarSideVariants>("left");
   readonly zVariant = input<ZardSidebarVariantVariants>("sidebar");
   readonly zCollapsible = input<ZardSidebarCollapsibleVariants>("offcanvas");
+  /**
+   * FF-DA addition: `false` drops the backdrop and the focus trap of the mobile drawer, so the page
+   * behind it stays usable. The consumer then closes the drawer itself.
+   */
+  readonly zModal = input(true, { transform: booleanAttribute });
   readonly class = input<ClassValue>("");
   readonly dir = input<"ltr" | "rtl" | undefined>(undefined);
 
@@ -228,7 +235,7 @@ export class ZardSidebarComponent {
   protected readonly innerClasses = computed(() => sidebarInnerVariants());
 
   protected onEscape(): void {
-    if (this.sidebarService.openMobile()) {
+    if (this.zModal() && this.sidebarService.openMobile()) {
       this.sidebarService.setOpenMobile(false);
     }
   }

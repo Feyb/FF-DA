@@ -1,419 +1,407 @@
-<div class="drawer-panel">
+<ng-template
+  [appPlayerSidebarContent]="store.selectedDetailPlayerId() !== null"
+  (closed)="store.selectDetailPlayer(null)"
+>
   @if (detail(); as d) {
-    <div class="drawer-header">
-      <img
-        class="drawer-avatar"
-        [src]="headshotUrl(d.row.playerId)"
-        [alt]="d.row.fullName"
-        loading="lazy"
-        (error)="onImageError($event)"
-      />
-      <div class="drawer-player-meta">
-        <span class="drawer-name">{{ d.row.fullName }}</span>
-        <div class="drawer-sub">
-          <span class="pos-badge pos-badge--{{ d.row.position.toLowerCase() }}">{{
-            d.row.position
-          }}</span>
-          @if (d.row.team) {
-            <span>{{ d.row.team }}</span>
-          }
-          @if (d.row.age) {
-            <span>· {{ d.row.age }}y</span>
-          }
-          @if (d.row.yearsExp !== null) {
-            <span>· {{ d.row.yearsExp === 0 ? "Rookie" : d.row.yearsExp + " yr exp" }}</span>
-          }
-          @if (d.row.injuryStatus) {
-            <span class="injury-pill" [ngClass]="injuryClass(d.row.injuryStatus)">{{
-              d.row.injuryStatus
-            }}</span>
-          }
+    <app-player-sidebar-header
+      [playerId]="d.row.playerId"
+      [name]="d.row.fullName"
+      [position]="d.row.position"
+      [team]="d.row.team"
+      [age]="d.row.age"
+      [yearsExp]="d.row.yearsExp"
+      [injury]="d.row.injuryStatus"
+    />
+    <z-sidebar-content>
+      <div z-sidebar-group>
+        <h3 z-sidebar-group-label>Consensus Rankings</h3>
+        <div z-sidebar-group-content class="px-2">
+          <table class="stat-table">
+            <tbody>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="KeepTradeCut dynasty value (higher = more valuable)"
+                  zPosition="left"
+                >
+                  KTC Value
+                </td>
+                <td class="stat-val">{{ fmtNum(d.row.ktcValue) }}</td>
+                <td class="stat-label" zTooltip="Overall rank on KeepTradeCut" zPosition="left">
+                  KTC Rank
+                </td>
+                <td class="stat-val">
+                  {{ d.row.ktcRank !== null ? "#" + d.row.ktcRank : "—" }}
+                </td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Positional rank on KeepTradeCut (e.g. WR4)"
+                  zPosition="left"
+                >
+                  KTC Pos Rank
+                </td>
+                <td class="stat-val">
+                  {{
+                    d.row.ktcPositionalRank !== null
+                      ? d.row.position + d.row.ktcPositionalRank
+                      : "—"
+                  }}
+                </td>
+                <td class="stat-label" zTooltip="Overall tier on KeepTradeCut" zPosition="left">
+                  KTC Tier
+                </td>
+                <td class="stat-val">
+                  {{ d.row.overallTier !== null ? "T" + d.row.overallTier : "—" }}
+                </td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Flock community consensus overall rank"
+                  zPosition="left"
+                >
+                  Flock Rank
+                </td>
+                <td class="stat-val">
+                  {{ d.row.averageRank !== null ? "#" + d.row.averageRank : "—" }}
+                </td>
+                <td class="stat-label" zTooltip="Flock consensus overall tier" zPosition="left">
+                  Flock Tier
+                </td>
+                <td class="stat-val">
+                  {{ d.row.flockAverageTier !== null ? "T" + d.row.flockAverageTier : "—" }}
+                </td>
+              </tr>
+              <tr>
+                <td class="stat-label" zTooltip="Flock positional rank" zPosition="left">
+                  Flock Pos Rank
+                </td>
+                <td class="stat-val">
+                  {{
+                    d.row.flockAveragePositionalRank !== null
+                      ? d.row.position + d.row.flockAveragePositionalRank
+                      : "—"
+                  }}
+                </td>
+                <td class="stat-label" zTooltip="Flock positional tier" zPosition="left">
+                  Flock Pos Tier
+                </td>
+                <td class="stat-val">
+                  {{
+                    d.row.flockAveragePositionalTier !== null
+                      ? "T" + d.row.flockAveragePositionalTier
+                      : "—"
+                  }}
+                </td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="FantasyCalc value for this draft type"
+                  zPosition="left"
+                >
+                  FantasyCalc
+                </td>
+                <td class="stat-val">{{ fmtNum(d.row.fantasyCalcValue) }}</td>
+                <td
+                  class="stat-label"
+                  zTooltip="FantasyCalc value change over 30 days"
+                  zPosition="left"
+                >
+                  FC 30d
+                </td>
+                <td class="stat-val" [ngClass]="trendClass(d.row.fantasyCalcTrend30Day)">
+                  {{ trendLabel(d.row.fantasyCalcTrend30Day) }}
+                </td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="FantasyPros average draft position rank"
+                  zPosition="left"
+                >
+                  FantasyPros ADP
+                </td>
+                <td class="stat-val">
+                  {{ d.row.fpAdpRank !== null ? "#" + d.row.fpAdpRank : "—" }}
+                </td>
+                <td
+                  class="stat-label"
+                  zTooltip="FantasyFootballCalculator ADP (mean ± std dev across drafts)"
+                  zPosition="left"
+                >
+                  FFC ADP
+                </td>
+                <td class="stat-val">
+                  @if (d.row.adpMean !== null) {
+                    {{ fmtNum(d.row.adpMean, 1) }}
+                    @if (d.row.adpStd !== null) {
+                      <span class="adp-std">±{{ fmtNum(d.row.adpStd, 1) }}</span>
+                    }
+                  } @else {
+                    —
+                  }
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
-      <button
-        type="button"
-        z-button
-        zType="ghost"
-        zSize="icon"
-        class="drawer-close-btn"
-        (click)="close()"
-        aria-label="Close player detail"
-      >
-        <ng-icon name="lucideX" />
-      </button>
-    </div>
 
-    <section class="drawer-section">
-      <h3 class="drawer-section-title">Consensus Rankings</h3>
-      <table class="stat-table">
-        <tbody>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="KeepTradeCut dynasty value (higher = more valuable)"
-              zPosition="left"
-            >
-              KTC Value
-            </td>
-            <td class="stat-val">{{ fmtNum(d.row.ktcValue) }}</td>
-            <td class="stat-label" zTooltip="Overall rank on KeepTradeCut" zPosition="left">
-              KTC Rank
-            </td>
-            <td class="stat-val">
-              {{ d.row.ktcRank !== null ? "#" + d.row.ktcRank : "—" }}
-            </td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Positional rank on KeepTradeCut (e.g. WR4)"
-              zPosition="left"
-            >
-              KTC Pos Rank
-            </td>
-            <td class="stat-val">
-              {{
-                d.row.ktcPositionalRank !== null ? d.row.position + d.row.ktcPositionalRank : "—"
-              }}
-            </td>
-            <td class="stat-label" zTooltip="Overall tier on KeepTradeCut" zPosition="left">
-              KTC Tier
-            </td>
-            <td class="stat-val">
-              {{ d.row.overallTier !== null ? "T" + d.row.overallTier : "—" }}
-            </td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Flock community consensus overall rank"
-              zPosition="left"
-            >
-              Flock Rank
-            </td>
-            <td class="stat-val">
-              {{ d.row.averageRank !== null ? "#" + d.row.averageRank : "—" }}
-            </td>
-            <td class="stat-label" zTooltip="Flock consensus overall tier" zPosition="left">
-              Flock Tier
-            </td>
-            <td class="stat-val">
-              {{ d.row.flockAverageTier !== null ? "T" + d.row.flockAverageTier : "—" }}
-            </td>
-          </tr>
-          <tr>
-            <td class="stat-label" zTooltip="Flock positional rank" zPosition="left">
-              Flock Pos Rank
-            </td>
-            <td class="stat-val">
-              {{
-                d.row.flockAveragePositionalRank !== null
-                  ? d.row.position + d.row.flockAveragePositionalRank
-                  : "—"
-              }}
-            </td>
-            <td class="stat-label" zTooltip="Flock positional tier" zPosition="left">
-              Flock Pos Tier
-            </td>
-            <td class="stat-val">
-              {{
-                d.row.flockAveragePositionalTier !== null
-                  ? "T" + d.row.flockAveragePositionalTier
-                  : "—"
-              }}
-            </td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="FantasyCalc value for this draft type"
-              zPosition="left"
-            >
-              FantasyCalc
-            </td>
-            <td class="stat-val">{{ fmtNum(d.row.fantasyCalcValue) }}</td>
-            <td
-              class="stat-label"
-              zTooltip="FantasyCalc value change over 30 days"
-              zPosition="left"
-            >
-              FC 30d
-            </td>
-            <td class="stat-val" [ngClass]="trendClass(d.row.fantasyCalcTrend30Day)">
-              {{ trendLabel(d.row.fantasyCalcTrend30Day) }}
-            </td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="FantasyPros average draft position rank"
-              zPosition="left"
-            >
-              FantasyPros ADP
-            </td>
-            <td class="stat-val">
-              {{ d.row.fpAdpRank !== null ? "#" + d.row.fpAdpRank : "—" }}
-            </td>
-            <td
-              class="stat-label"
-              zTooltip="FantasyFootballCalculator ADP (mean ± std dev across drafts)"
-              zPosition="left"
-            >
-              FFC ADP
-            </td>
-            <td class="stat-val">
-              @if (d.row.adpMean !== null) {
-                {{ fmtNum(d.row.adpMean, 1) }}
-                @if (d.row.adpStd !== null) {
-                  <span class="adp-std">±{{ fmtNum(d.row.adpStd, 1) }}</span>
-                }
-              } @else {
-                —
-              }
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
+      <div z-sidebar-group>
+        <h3 z-sidebar-group-label>Draft Score</h3>
+        <div z-sidebar-group-content class="px-2">
+          <table class="stat-table">
+            <tbody>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Overall tier. A better tier always ranks first; the score orders players inside a tier"
+                  zPosition="left"
+                >
+                  Tier
+                </td>
+                <td class="stat-val">
+                  {{ d.row.rankingTier !== null ? "T" + d.row.rankingTier : "—" }}
+                </td>
+                <td
+                  class="stat-label"
+                  zTooltip="Value × need × (1 + waiting bonus)"
+                  zPosition="left"
+                >
+                  Final WCS
+                </td>
+                <td class="stat-val wcs-highlight">
+                  {{ fmtNum(d.row.weightedCompositeScore, 1) }}
+                </td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Consensus of the ranking sources for this draft type, best player = 100"
+                  zPosition="left"
+                >
+                  Value
+                </td>
+                <td class="stat-val">{{ fmtNum(d.row.baseValue, 1) }}</td>
+                <td
+                  class="stat-label"
+                  zTooltip="Multiplier: how much your roster needs this position"
+                  zPosition="left"
+                >
+                  Need
+                </td>
+                <td class="stat-val">×{{ fmtNum(d.needMult, 2) }}</td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Bonus of 0 to 15 % when the position gets worse until your next pick"
+                  zPosition="left"
+                >
+                  Waiting bonus
+                </td>
+                <td class="stat-val">
+                  {{ d.row.waitingBonus !== null ? "+" + fmtPct(d.row.waitingBonus) : "—" }}
+                </td>
+                <td
+                  class="stat-label"
+                  zTooltip="Chance that this player is still available at your next pick"
+                  zPosition="left"
+                >
+                  Still there
+                </td>
+                <td class="stat-val">
+                  {{ d.row.pAvailAtNext !== null ? fmtPct(d.row.pAvailAtNext) : "—" }}
+                </td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="The same chance from 1 000 simulated drafts"
+                  zPosition="left"
+                >
+                  Simulated
+                </td>
+                <td class="stat-val">{{ d.mc !== null ? fmtPct(d.mc) : "—" }}</td>
+                <td
+                  class="stat-label"
+                  zTooltip="Spread across ranking sources (high = analysts disagree)"
+                  zPosition="left"
+                >
+                  Divergence
+                </td>
+                <td class="stat-val">{{ fmtNum(d.row.baseValueDivergence, 1) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 px-2 text-xs text-muted-foreground">
+          Age, NFL stats and college metrics are shown for information and do not change the score.
+        </p>
+      </div>
 
-    <section class="drawer-section">
-      <h3 class="drawer-section-title">Draft Score</h3>
-      <table class="stat-table">
-        <tbody>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Overall tier. A better tier always ranks first; the score orders players inside a tier"
-              zPosition="left"
-            >
-              Tier
-            </td>
-            <td class="stat-val">
-              {{ d.row.rankingTier !== null ? "T" + d.row.rankingTier : "—" }}
-            </td>
-            <td class="stat-label" zTooltip="Value × need × (1 + waiting bonus)" zPosition="left">
-              Final WCS
-            </td>
-            <td class="stat-val wcs-highlight">
-              {{ fmtNum(d.row.weightedCompositeScore, 1) }}
-            </td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Consensus of the ranking sources for this draft type, best player = 100"
-              zPosition="left"
-            >
-              Value
-            </td>
-            <td class="stat-val">{{ fmtNum(d.row.baseValue, 1) }}</td>
-            <td
-              class="stat-label"
-              zTooltip="Multiplier: how much your roster needs this position"
-              zPosition="left"
-            >
-              Need
-            </td>
-            <td class="stat-val">×{{ fmtNum(d.needMult, 2) }}</td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Bonus of 0 to 15 % when the position gets worse until your next pick"
-              zPosition="left"
-            >
-              Waiting bonus
-            </td>
-            <td class="stat-val">
-              {{ d.row.waitingBonus !== null ? "+" + fmtPct(d.row.waitingBonus) : "—" }}
-            </td>
-            <td
-              class="stat-label"
-              zTooltip="Chance that this player is still available at your next pick"
-              zPosition="left"
-            >
-              Still there
-            </td>
-            <td class="stat-val">
-              {{ d.row.pAvailAtNext !== null ? fmtPct(d.row.pAvailAtNext) : "—" }}
-            </td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="The same chance from 1 000 simulated drafts"
-              zPosition="left"
-            >
-              Simulated
-            </td>
-            <td class="stat-val">{{ d.mc !== null ? fmtPct(d.mc) : "—" }}</td>
-            <td
-              class="stat-label"
-              zTooltip="Spread across ranking sources (high = analysts disagree)"
-              zPosition="left"
-            >
-              Divergence
-            </td>
-            <td class="stat-val">{{ fmtNum(d.row.baseValueDivergence, 1) }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="mt-2 text-xs text-muted-foreground">
-        Age, NFL stats and college metrics are shown for information and do not change the score.
-      </p>
-    </section>
+      <div z-sidebar-group>
+        <h3 z-sidebar-group-label>Fantasy Stats</h3>
+        <app-player-stats-panel
+          class="px-2"
+          [playerId]="d.row.playerId"
+          [position]="d.row.position"
+        />
+      </div>
 
-    <section class="drawer-section">
-      <h3 class="drawer-section-title">Fantasy Stats</h3>
-      <app-player-stats-panel [playerId]="d.row.playerId" [position]="d.row.position" />
-    </section>
+      <div z-sidebar-group>
+        <h3 z-sidebar-group-label>
+          Advanced Metrics
+          @if (d.nflStats; as nfl) {
+            ({{ nfl.season }})
+          }
+        </h3>
+        <div z-sidebar-group-content class="px-2">
+          <table class="stat-table">
+            <tbody>
+              <tr>
+                <td class="stat-label" zTooltip="NFL draft year, round and pick" zPosition="left">
+                  NFL Draft
+                </td>
+                <td class="stat-val">
+                  @if (d.nflPick; as pick) {
+                    {{ pick.season }} R{{ pick.round }} #{{ pick.pick }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="stat-label" zTooltip="Regular-season games played" zPosition="left">
+                  Games
+                </td>
+                <td class="stat-val">{{ fmtNum(d.nflStats?.games) }}</td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Weighted Opportunity Rating: 1.5×target share + 0.7×air yards share"
+                  zPosition="left"
+                >
+                  WOPR
+                </td>
+                <td class="stat-val">{{ fmtNum(d.nflStats?.wopr, 3) }}</td>
+                <td class="stat-label" zTooltip="Share of team's total air yards" zPosition="left">
+                  Air Yds%
+                </td>
+                <td class="stat-val">
+                  {{ fmtNum(d.nflStats?.air_yards_share, 3) }}
+                </td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Share of the team's offensive snaps"
+                  zPosition="left"
+                >
+                  Snap%
+                </td>
+                <td class="stat-val">{{ fmtPct(d.nflStats?.snap_pct) }}</td>
+                <td class="stat-label" zTooltip="Average depth of target in yards" zPosition="left">
+                  aDOT
+                </td>
+                <td class="stat-val">{{ fmtNum(d.pfrStats?.adot, 1) }}</td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Completion % over expected (QBs only)"
+                  zPosition="left"
+                >
+                  CPOE
+                </td>
+                <td class="stat-val">{{ fmtNum(d.ngsStats?.cpoe, 1) }}</td>
+                <td
+                  class="stat-label"
+                  zTooltip="Weighted opportunity: targets + half of the rush attempts"
+                  zPosition="left"
+                >
+                  Wtd Opp
+                </td>
+                <td class="stat-val">
+                  {{ fmtNum(d.ffOpp?.weighted_opportunity, 1) }}
+                </td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Composite efficiency z-score (position-normalized nflverse metrics)"
+                  zPosition="left"
+                >
+                  EffScore
+                </td>
+                <td class="stat-val" [ngClass]="effGradeClass(d.eff)">
+                  {{ fmtNum(d.eff, 2) }}
+                </td>
+                <td
+                  class="stat-label"
+                  zTooltip="Letter grade derived from EffScore (A+ to D)"
+                  zPosition="left"
+                >
+                  Eff Grade
+                </td>
+                <td class="stat-val" [ngClass]="effGradeClass(d.eff)">
+                  {{ effGradeLabel(d.eff) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-    <section class="drawer-section">
-      <h3 class="drawer-section-title">
-        Advanced Metrics
-        @if (d.nflStats; as nfl) {
-          ({{ nfl.season }})
-        }
-      </h3>
-      <table class="stat-table">
-        <tbody>
-          <tr>
-            <td class="stat-label" zTooltip="NFL draft year, round and pick" zPosition="left">
-              NFL Draft
-            </td>
-            <td class="stat-val">
-              @if (d.nflPick; as pick) {
-                {{ pick.season }} R{{ pick.round }} #{{ pick.pick }}
-              } @else {
-                —
-              }
-            </td>
-            <td class="stat-label" zTooltip="Regular-season games played" zPosition="left">
-              Games
-            </td>
-            <td class="stat-val">{{ fmtNum(d.nflStats?.games) }}</td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Weighted Opportunity Rating: 1.5×target share + 0.7×air yards share"
-              zPosition="left"
-            >
-              WOPR
-            </td>
-            <td class="stat-val">{{ fmtNum(d.nflStats?.wopr, 3) }}</td>
-            <td class="stat-label" zTooltip="Share of team's total air yards" zPosition="left">
-              Air Yds%
-            </td>
-            <td class="stat-val">
-              {{ fmtNum(d.nflStats?.air_yards_share, 3) }}
-            </td>
-          </tr>
-          <tr>
-            <td class="stat-label" zTooltip="Share of the team's offensive snaps" zPosition="left">
-              Snap%
-            </td>
-            <td class="stat-val">{{ fmtPct(d.nflStats?.snap_pct) }}</td>
-            <td class="stat-label" zTooltip="Average depth of target in yards" zPosition="left">
-              aDOT
-            </td>
-            <td class="stat-val">{{ fmtNum(d.pfrStats?.adot, 1) }}</td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Completion % over expected (QBs only)"
-              zPosition="left"
-            >
-              CPOE
-            </td>
-            <td class="stat-val">{{ fmtNum(d.ngsStats?.cpoe, 1) }}</td>
-            <td
-              class="stat-label"
-              zTooltip="Weighted opportunity: targets + half of the rush attempts"
-              zPosition="left"
-            >
-              Wtd Opp
-            </td>
-            <td class="stat-val">
-              {{ fmtNum(d.ffOpp?.weighted_opportunity, 1) }}
-            </td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Composite efficiency z-score (position-normalized nflverse metrics)"
-              zPosition="left"
-            >
-              EffScore
-            </td>
-            <td class="stat-val" [ngClass]="effGradeClass(d.eff)">
-              {{ fmtNum(d.eff, 2) }}
-            </td>
-            <td
-              class="stat-label"
-              zTooltip="Letter grade derived from EffScore (A+ to D)"
-              zPosition="left"
-            >
-              Eff Grade
-            </td>
-            <td class="stat-val" [ngClass]="effGradeClass(d.eff)">
-              {{ effGradeLabel(d.eff) }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section class="drawer-section">
-      <h3 class="drawer-section-title">College Metrics</h3>
-      <table class="stat-table">
-        <tbody>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Relative Athletic Score (0–10): combine testing vs. historical positional peers"
-              zPosition="left"
-            >
-              RAS
-            </td>
-            <td class="stat-val">{{ fmtNum(d.row.ras, 2) }}</td>
-            <td
-              class="stat-label"
-              zTooltip="College target/rush share: % of team's total receiving/rushing production"
-              zPosition="left"
-            >
-              Dominator %
-            </td>
-            <td class="stat-val">
-              {{ d.row.dominatorRating !== null ? fmtPct(d.row.dominatorRating) : "—" }}
-            </td>
-          </tr>
-          <tr>
-            <td
-              class="stat-label"
-              zTooltip="Age at first season with ≥20% college dominator rating"
-              zPosition="left"
-            >
-              Breakout Age
-            </td>
-            <td class="stat-val">{{ fmtNum(d.row.breakoutAge, 1) }}</td>
-            <td
-              class="stat-label"
-              zTooltip="Composite: draft capital × CFBD metrics (rookies only)"
-              zPosition="left"
-            >
-              Rookie Score
-            </td>
-            <td class="stat-val">{{ fmtNum(d.row.rookieScore, 1) }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-  } @else {
-    <div class="drawer-placeholder">
-      <ng-icon name="lucideUser" />
-      <p>Select a player to view details.</p>
-    </div>
+      <div z-sidebar-group>
+        <h3 z-sidebar-group-label>College Metrics</h3>
+        <div z-sidebar-group-content class="px-2">
+          <table class="stat-table">
+            <tbody>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Relative Athletic Score (0–10): combine testing vs. historical positional peers"
+                  zPosition="left"
+                >
+                  RAS
+                </td>
+                <td class="stat-val">{{ fmtNum(d.row.ras, 2) }}</td>
+                <td
+                  class="stat-label"
+                  zTooltip="College target/rush share: % of team's total receiving/rushing production"
+                  zPosition="left"
+                >
+                  Dominator %
+                </td>
+                <td class="stat-val">
+                  {{ d.row.dominatorRating !== null ? fmtPct(d.row.dominatorRating) : "—" }}
+                </td>
+              </tr>
+              <tr>
+                <td
+                  class="stat-label"
+                  zTooltip="Age at first season with ≥20% college dominator rating"
+                  zPosition="left"
+                >
+                  Breakout Age
+                </td>
+                <td class="stat-val">{{ fmtNum(d.row.breakoutAge, 1) }}</td>
+                <td
+                  class="stat-label"
+                  zTooltip="Composite: draft capital × CFBD metrics (rookies only)"
+                  zPosition="left"
+                >
+                  Rookie Score
+                </td>
+                <td class="stat-val">{{ fmtNum(d.row.rookieScore, 1) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </z-sidebar-content>
   }
-</div>
+</ng-template>

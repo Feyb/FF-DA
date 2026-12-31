@@ -22,7 +22,7 @@
   background: var(--summary-gradient), var(--surface-container-low);
   border: 1px solid var(--outline-variant);
 
-  @media (max-width: 1024px) {
+  @container (max-width: 760px) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -147,7 +147,7 @@
 .picks {
   @apply flex flex-col gap-1;
 
-  @media (max-width: 1024px) {
+  @container (max-width: 760px) {
     @apply flex-row flex-wrap gap-x-3;
   }
 }

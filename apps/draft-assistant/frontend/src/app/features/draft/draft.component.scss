@@ -25,19 +25,19 @@
 }
 
 .draft-layout {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 0.625rem;
-  grid-template-columns: 1fr;
-}
 
-@media (min-width: 1260px) {
-  .draft-layout {
-    grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr);
-    align-items: start;
+  app-draft-sidebar {
+    flex: 1 1 320px;
+    min-width: 0;
   }
 }
 
 .draft-main {
+  flex: 1.75 1 600px;
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
@@ -65,13 +65,6 @@ app-draft-board-grid {
     height: 1.1rem;
     width: 1.1rem;
   }
-}
-
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgb(0 0 0 / 0.4);
-  z-index: 199;
 }
 
 .ai-fab {

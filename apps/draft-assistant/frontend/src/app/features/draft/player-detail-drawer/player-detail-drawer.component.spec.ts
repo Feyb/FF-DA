@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { buildMockRow } from "../../mock-draft/mock-draft.testing";
 import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
 import { DraftStore } from "../draft.store";
+import { PlayerSidebarComponent } from "../../../shared/components/player-sidebar";
 import { PlayerDetailDrawerComponent } from "./player-detail-drawer.component";
 
 @Component({ selector: "app-player-stats-panel", template: "" })
@@ -13,8 +14,14 @@ class StatsPanelStub {
   readonly position = input<string>();
 }
 
+@Component({
+  imports: [PlayerDetailDrawerComponent, PlayerSidebarComponent],
+  template: "<app-player-detail-drawer /><app-player-sidebar />",
+})
+class ShellStub {}
+
 describe("PlayerDetailDrawerComponent", () => {
-  function render(playerId: string): ComponentFixture<PlayerDetailDrawerComponent> {
+  function render(playerId: string): ComponentFixture<ShellStub> {
     const store = {
       selectedDetailPlayerId: signal(playerId),
       enrichedRows: signal([
@@ -37,7 +44,7 @@ describe("PlayerDetailDrawerComponent", () => {
       remove: { imports: [PlayerStatsPanelComponent] },
       add: { imports: [StatsPanelStub] },
     });
-    const fixture = TestBed.createComponent(PlayerDetailDrawerComponent);
+    const fixture = TestBed.createComponent(ShellStub);
     fixture.detectChanges();
     return fixture;
   }

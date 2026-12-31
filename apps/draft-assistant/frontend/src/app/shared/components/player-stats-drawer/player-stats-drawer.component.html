@@ -1,43 +1,34 @@
-@if (player(); as p) {
-  <div class="backdrop" (click)="close()" aria-hidden="true"></div>
-  <aside class="drawer" role="dialog" aria-modal="false" [attr.aria-label]="p.name + ' stats'">
-    <header class="drawer-head">
-      <img class="photo" [src]="headshotUrl(p.id)" alt="" (error)="onImageError($event)" />
-      <div class="who">
-        <h2 class="name">{{ p.name }}</h2>
-        <div class="meta">
-          <span [class]="posClass(p.position)">{{ p.position ?? "—" }}</span>
-          <span>{{ p.team ?? "FA" }}</span>
-          @if (p.age) {
-            <span>· {{ p.age }}y</span>
-          }
-          @if (p.exp !== null) {
-            <span>· {{ p.exp === 0 ? "Rookie" : "Yr " + (p.exp + 1) }}</span>
-          }
-          @if (p.injury) {
-            <span class="inj">{{ p.injury }}</span>
-          }
-        </div>
-        @if (p.college) {
-          <div class="college">{{ p.college }}</div>
-        }
-      </div>
-      <button type="button" class="close" (click)="close()" aria-label="Close player stats">
-        <ng-icon name="lucideX" />
-      </button>
-    </header>
-    <div class="drawer-body">
+<ng-template [appPlayerSidebarContent]="drawer.playerId() !== null" (closed)="drawer.close()">
+  @if (player(); as p) {
+    <app-player-sidebar-header
+      [playerId]="p.id"
+      [name]="p.name"
+      [position]="p.position"
+      [team]="p.team"
+      [age]="p.age"
+      [yearsExp]="p.exp"
+      [college]="p.college"
+      [injury]="p.injury"
+    />
+    <z-sidebar-content>
       @if (drawer.chips().length > 0) {
-        <dl class="chips">
-          @for (c of drawer.chips(); track c.label) {
-            <div class="chip">
-              <dt>{{ c.label }}</dt>
-              <dd>{{ c.value }}</dd>
-            </div>
-          }
-        </dl>
+        <div z-sidebar-group>
+          <div class="flex flex-wrap gap-1 px-2">
+            @for (c of drawer.chips(); track c.label) {
+              <z-badge zType="secondary">
+                <span class="text-muted-foreground">{{ c.label }}</span
+                ><span class="tabular-nums">{{ c.value }}</span></z-badge
+              >
+            }
+          </div>
+        </div>
       }
-      <app-player-stats-panel [playerId]="p.id" [position]="p.position" />
-    </div>
-  </aside>
-}
+      <div z-sidebar-group>
+        <div z-sidebar-group-label>Fantasy stats</div>
+        <div z-sidebar-group-content class="px-2">
+          <app-player-stats-panel [playerId]="p.id" [position]="p.position" />
+        </div>
+      </div>
+    </z-sidebar-content>
+  }
+</ng-template>

@@ -1,27 +1,32 @@
-import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationStart, Router } from "@angular/router";
-import { NgIcon } from "@ng-icons/core";
 import { catchError, filter, of } from "rxjs";
 
+import { ZardBadgeComponent } from "@/shared/components/badge";
+import { ZardSidebarImports } from "@/shared/components/sidebar";
+
 import { SleeperService } from "../../../core/adapters/sleeper/sleeper.service";
-import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
 import { SleeperCatalogPlayer } from "../../../core/models";
+import { PlayerSidebarContentDirective, PlayerSidebarHeaderComponent } from "../player-sidebar";
 import { PlayerStatsPanelComponent } from "../player-stats-panel/player-stats-panel.component";
 import { PlayerStatsDrawerService } from "./player-stats-drawer.service";
 
 @Component({
   selector: "app-player-stats-drawer",
   templateUrl: "./player-stats-drawer.component.html",
-  styleUrl: "./player-stats-drawer.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { "[class.open]": "drawer.playerId() !== null" },
-  imports: [NgIcon, PlayerStatsPanelComponent],
+  imports: [
+    PlayerSidebarContentDirective,
+    PlayerSidebarHeaderComponent,
+    PlayerStatsPanelComponent,
+    ZardBadgeComponent,
+    ZardSidebarImports,
+  ],
 })
 export class PlayerStatsDrawerComponent {
   protected readonly drawer = inject(PlayerStatsDrawerService);
   private readonly sleeper = inject(SleeperService);
-  protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
 
   private readonly catalog = toSignal(
     this.sleeper
@@ -30,8 +35,13 @@ export class PlayerStatsDrawerComponent {
     { initialValue: null },
   );
 
+  private readonly shownId = linkedSignal<string | null, string | null>({
+    source: this.drawer.playerId,
+    computation: (id, previous) => id ?? previous?.value ?? null,
+  });
+
   protected readonly player = computed(() => {
-    const id = this.drawer.playerId();
+    const id = this.shownId();
     if (!id) return null;
     const p = this.catalog()?.[id];
     const name =
@@ -49,27 +59,10 @@ export class PlayerStatsDrawerComponent {
   });
 
   constructor() {
-    // Close on navigation so the drawer never follows you to another page.
-    inject(Router)
-      .events.pipe(filter((e) => e instanceof NavigationStart))
-      .subscribe(() => this.drawer.close());
-  }
-
-  @HostListener("document:keydown.escape")
-  protected close(): void {
-    this.drawer.close();
-  }
-
-  protected headshotUrl(id: string): string {
-    return `https://sleepercdn.com/content/nfl/players/thumb/${id}.jpg`;
-  }
-
-  protected onImageError(event: Event): void {
-    const img = event.target as HTMLImageElement;
-    if (img.src !== this.fallbackImage) img.src = this.fallbackImage;
-  }
-
-  protected posClass(pos: string | null): string {
-    return pos ? `pos-badge pos-${pos.toLowerCase()}` : "pos-badge";
+    const router = inject(Router);
+    const path = (url: string) => url.split(/[?#]/)[0];
+    router.events.pipe(filter((e) => e instanceof NavigationStart)).subscribe((e) => {
+      if (path(e.url) !== path(router.url)) this.drawer.close();
+    });
   }
 }

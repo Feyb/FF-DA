@@ -5,6 +5,7 @@ import { ZardSidebarImports } from "@/shared/components/sidebar";
 import { ZardSonnerComponent } from "@/shared/components/sonner";
 import { AppStore } from "./core/state/app.store";
 import { AppNavComponent } from "./shared/components/app-nav";
+import { PlayerSidebarComponent } from "./shared/components/player-sidebar";
 import { SiteHeaderComponent } from "./shared/components/site-header";
 
 @Component({
@@ -16,6 +17,7 @@ import { SiteHeaderComponent } from "./shared/components/site-header";
     AppNavComponent,
     SiteHeaderComponent,
     ZardSidebarImports,
+    PlayerSidebarComponent,
     PlayerStatsDrawerComponent,
     ZardSonnerComponent,
   ],
