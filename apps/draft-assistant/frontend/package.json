@@ -16,6 +16,7 @@
     "nflverse:pfr:sync": "node ./scripts/fetch-nflverse-pfr-advstats.mjs",
     "nflverse:ngs:sync": "node ./scripts/fetch-nflverse-ngs.mjs",
     "nflverse:ff-opp:sync": "node ./scripts/fetch-nflverse-ff-opportunity.mjs",
+    "expected-points:sync": "node ./scripts/fetch-expected-points.mjs",
     "nflverse:draft-picks:sync": "node ./scripts/fetch-nflverse-draft-picks.mjs",
     "nflverse:combine:sync": "node ./scripts/fetch-nflverse-combine.mjs",
     "nflverse:rosters:sync": "node ./scripts/fetch-nflverse-rosters.mjs",

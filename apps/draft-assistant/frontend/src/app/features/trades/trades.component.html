@@ -21,7 +21,7 @@
         [value]="tab()"
         (valueChange)="onTabChange($event)"
       />
-      @if (!store.isRedraft()) {
+      @if (!store.isRedraft() && tab() !== "hints") {
         <app-segmented-control
           ariaLabel="Team direction"
           [options]="directionOptions"
@@ -76,6 +76,12 @@
         <app-trade-calculator />
       } @placeholder {
         <app-loading-state message="Loading calculator…" />
+      }
+    } @else if (tab() === "hints") {
+      @defer {
+        <app-trade-hints />
+      } @placeholder {
+        <app-loading-state message="Loading expected points…" />
       }
     } @else if (store.running()) {
       <div class="flex flex-col gap-2 text-sm" role="status">

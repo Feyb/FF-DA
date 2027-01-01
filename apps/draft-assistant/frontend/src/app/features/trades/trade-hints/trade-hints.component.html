@@ -1,0 +1,100 @@
+<p class="text-sm text-muted-foreground">
+  Expected points are what an average player would have scored with the same chances, in your
+  league's scoring. This is a hint only and changes no trade value. Quarterbacks are left out,
+  because a benching looks like bad luck.
+</p>
+
+@if (report() === undefined) {
+  <app-loading-state message="Loading expected points…" />
+} @else if (!report()) {
+  <p class="empty-copy" role="status">
+    Expected points are not available right now. Please try again later.
+  </p>
+} @else if (!report()!.enoughGames) {
+  <p class="empty-copy" role="status">
+    Not enough games yet. The lists start after week 3 of the season.
+  </p>
+} @else {
+  <div class="flex flex-wrap items-center gap-3">
+    <p class="mr-auto text-sm font-semibold">{{ period() }}</p>
+    <div class="inline-flex flex-wrap gap-1.5" role="group" aria-label="Positions">
+      @for (pos of positions; track pos) {
+        <button
+          z-button
+          type="button"
+          zSize="sm"
+          zShape="circle"
+          [zType]="selected().includes(pos) ? 'secondary' : 'outline'"
+          [attr.aria-pressed]="selected().includes(pos)"
+          (click)="toggle(pos)"
+        >
+          {{ pos }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="grid items-start gap-6 md:grid-cols-2">
+    @for (list of lists(); track list.title) {
+      <section class="flex min-w-0 flex-col gap-3" [attr.aria-label]="list.title">
+        <div>
+          <h2 class="text-lg font-semibold">{{ list.title }}</h2>
+          <p class="text-sm text-muted-foreground">{{ list.hint }}</p>
+        </div>
+        @if (list.rows.length === 0) {
+          <p class="empty-copy">{{ list.empty }}</p>
+        } @else {
+          <ul class="flex flex-col gap-3">
+            @for (row of list.rows; track row.id) {
+              <li
+                class="flex flex-col gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm"
+                [attr.aria-label]="row.name"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h3 class="font-semibold wrap-break-word">{{ row.name }}</h3>
+                    <p class="text-xs text-muted-foreground">
+                      {{ row.position }} · {{ row.team ?? "No NFL team" }} · {{ row.owner }}
+                    </p>
+                  </div>
+                  <z-badge zType="secondary">{{
+                    row.allSeason ? "all season" : "recently"
+                  }}</z-badge>
+                </div>
+                <table class="w-full text-right tabular-nums">
+                  <thead class="text-xs text-muted-foreground">
+                    <tr>
+                      <th class="text-left font-medium" scope="col">Per game</th>
+                      <th class="font-medium" scope="col">Real</th>
+                      <th class="font-medium" scope="col">Expected</th>
+                      <th class="font-medium" scope="col">Difference</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (period of row.periods; track period.label) {
+                      <tr class="first:font-semibold">
+                        <th class="text-left font-normal" scope="row">{{ period.label }}</th>
+                        <td>{{ period.points.real | number: "1.1-1" }}</td>
+                        <td>{{ period.points.expected | number: "1.1-1" }}</td>
+                        <td>{{ signed(period.points.difference, 1) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <p class="text-xs text-muted-foreground">
+                  Trade value, last 30 days:
+                  <span
+                    class="font-semibold tabular-nums data-down:text-danger data-up:text-success"
+                    [attr.data-up]="(row.trend ?? 0) > 0 || null"
+                    [attr.data-down]="(row.trend ?? 0) < 0 || null"
+                    >{{ row.trend === null ? "—" : signed(row.trend) }}</span
+                  >
+                </p>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  </div>
+}

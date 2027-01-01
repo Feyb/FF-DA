@@ -9,14 +9,18 @@ import { parseCsv } from "./csv.mjs";
 
 export const RELEASES = "https://github.com/nflverse/nflverse-data/releases/download";
 
-const ASSET_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../src/assets/nflverse");
+export const ASSET_DIR = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../src/assets/nflverse",
+);
 
 /** Any failure throws, so the caller keeps its last good data. */
-export async function fetchRows(path) {
-  const url = `${RELEASES}/${path}`;
+export async function fetchRows(path, releases = RELEASES) {
+  const url = `${releases}/${path}`;
   console.log(`Fetching ${url}…`);
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  if (!res.ok)
+    throw Object.assign(new Error(`HTTP ${res.status} for ${url}`), { status: res.status });
   return parseCsv(await res.text());
 }
 

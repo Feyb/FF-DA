@@ -6,9 +6,10 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { buildCombine } from "./fetch-nflverse-combine.mjs";
 import { buildDraftPicks } from "./fetch-nflverse-draft-picks.mjs";
+import { syncExpectedPoints } from "./fetch-expected-points.mjs";
 import { buildOpportunity } from "./fetch-nflverse-ff-opportunity.mjs";
 import { buildNgsStats } from "./fetch-nflverse-ngs.mjs";
 import { buildPfrStats } from "./fetch-nflverse-pfr-advstats.mjs";
@@ -139,4 +140,85 @@ test("rosters from before the Sleeper IDs stop the other scripts", async () => {
   const old = { players: [{ player_id: "00-0036900", full_name: "Ja'Marr Chase" }] };
   await writeFile(join(dir, "rosters.json"), JSON.stringify(old));
   await assert.rejects(loadSleeperIds(dir), /no Sleeper IDs/);
+});
+
+/** Answers by season. A number is an error status. `stored` must survive a failed download. */
+async function expectedPointsSync(answers, stored = { players: [] }) {
+  const dir = await mkdtemp(join(tmpdir(), "nflverse-"));
+  const file = join(dir, "expected-points.json");
+  const read = async () => JSON.parse(await readFile(file, "utf8"));
+  const rosters = { players: buildRosters(await sample("roster")) };
+  await writeFile(join(dir, "rosters.json"), JSON.stringify(rosters));
+  await writeFile(file, JSON.stringify(stored));
+  const fetched = mock.method(globalThis, "fetch", async (url) => {
+    const answer = answers[/ep_weekly_(\d+)\.csv$/.exec(url)[1]];
+    return typeof answer === "number" ? new Response("", { status: answer }) : new Response(answer);
+  });
+  try {
+    await syncExpectedPoints(2026, dir);
+  } catch (error) {
+    assert.deepEqual(await read(), stored);
+    throw error;
+  } finally {
+    fetched.mock.restore();
+  }
+  return (await read()).players;
+}
+const expectedPointsCsv = () =>
+  readFile(new URL("./fixtures/nflverse/ep_weekly.csv", import.meta.url), "utf8");
+
+test("REQ-BS-01: expected points: real and expected numbers by week and Sleeper ID", async () => {
+  const players = await expectedPointsSync({ 2026: await expectedPointsCsv() });
+
+  assert.deepEqual(players.map((p) => p.player_id).sort(), [ALLEN, CHASE, ROBINSON].sort());
+  const robinson = find(players, ROBINSON);
+  assert.equal(robinson.season, 2026);
+  assert.deepEqual(robinson.weeks, [
+    {
+      week: 15,
+      real: { rec: 3, rec_yd: 37, rush_yd: 68, rec_fd: 1, rush_fd: 5, fum_lost: 1 },
+      expected: {
+        rec: 1.81,
+        rec_yd: 22.07,
+        rec_td: 0.03,
+        rec_fd: 0.49,
+        rush_yd: 91.39,
+        rush_td: 0.94,
+        rush_fd: 6.42,
+      },
+    },
+  ]);
+  assert.deepEqual(
+    find(players, CHASE).weeks.map((w) => w.week),
+    [15, 16],
+  );
+});
+
+test("REQ-BS-01: expected points: playoff weeks are left out", async () => {
+  const csv = (await expectedPointsCsv()).replaceAll(/,16,2026_16/g, ",19,2026_19");
+  const players = await expectedPointsSync({ 2026: csv });
+  assert.deepEqual(
+    find(players, CHASE).weeks.map((w) => w.week),
+    [15],
+  );
+});
+
+test("REQ-BS-01: expected points: before the first game the last season is used", async () => {
+  const last = (await expectedPointsCsv()).replaceAll(/^2026,/gm, "2025,");
+  const headerOnly = last.split("\n")[0];
+  for (const noGames of [404, headerOnly]) {
+    const players = await expectedPointsSync({ 2026: noGames, 2025: last });
+    assert.equal(find(players, CHASE).season, 2025);
+  }
+});
+
+test("REQ-BS-02: expected points: a failed download keeps the old file", async () => {
+  const last = await expectedPointsCsv();
+  await assert.rejects(expectedPointsSync({ 2026: 500, 2025: last }), /HTTP 500/);
+  // The release replaces its file by deleting it first, so this season can be gone for a moment.
+  const stored = { players: [{ player_id: CHASE, season: 2026, weeks: [] }] };
+  await assert.rejects(
+    expectedPointsSync({ 2026: 404, 2025: last }, stored),
+    /keeping the last good data/,
+  );
 });

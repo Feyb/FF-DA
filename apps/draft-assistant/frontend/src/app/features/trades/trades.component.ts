@@ -14,9 +14,10 @@ import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { PageHeaderComponent } from "../../shared/components/page-header";
 import { TradeCalculatorComponent } from "./trade-calculator/trade-calculator.component";
 import { TradeCardComponent } from "./trade-card/trade-card.component";
+import { TradeHintsComponent } from "./trade-hints/trade-hints.component";
 import { TradesStore } from "./trades.store";
 
-type TradesTab = "suggestions" | "calculator";
+type TradesTab = "suggestions" | "calculator" | "hints";
 
 @Component({
   selector: "app-trades",
@@ -33,6 +34,7 @@ type TradesTab = "suggestions" | "calculator";
     PageHeaderComponent,
     TradeCardComponent,
     TradeCalculatorComponent,
+    TradeHintsComponent,
   ],
 })
 export class TradesComponent {
@@ -48,6 +50,7 @@ export class TradesComponent {
   protected readonly tabOptions: ReadonlyArray<SegmentedOption<TradesTab>> = [
     { value: "suggestions", label: "Suggestions", icon: "lucideSparkles" },
     { value: "calculator", label: "Calculator", icon: "lucideScale" },
+    { value: "hints", label: "Buy low / Sell high" },
   ];
 
   protected readonly progressPct = computed(() => {
@@ -66,7 +69,7 @@ export class TradesComponent {
 
   protected onTabChange(tab: TradesTab): void {
     this.tab.set(tab);
-    if (tab === "suggestions") {
+    if (tab !== "calculator") {
       void this.router.navigate([], {
         relativeTo: this.route,
         queryParams: { calc: null },

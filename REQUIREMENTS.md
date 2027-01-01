@@ -283,7 +283,7 @@ opponents; nothing is written to Sleeper.
 
 | ID        | Requirement                                                                                                                                                                                                                                                                                                                                                                        |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| REQ-TC-01 | Second view on the Trades page: segmented control "Suggestions" \| "Calculator" (no new route or nav entry). The calculator is a separate lazy chunk (`@defer`). A URL with `?calc=` opens the Calculator view; switching to Suggestions removes the param.                                                                                                                        |
+| REQ-TC-01 | Second view on the Trades page: segmented control "Suggestions" \| "Calculator" \| "Buy low / Sell high" (REQ-BS) (no new route or nav entry). The calculator is a separate lazy chunk (`@defer`). A URL with `?calc=` opens the Calculator view; switching to another view removes the param.                                                                                     |
 | REQ-TC-02 | Two sides: "You give" (the user's roster) and "<partner> gives"; the partner is picked from every other league roster (default: first alphabetically). Changing the partner clears the partner side.                                                                                                                                                                               |
 | REQ-TC-03 | Assets are added per side via a search/autocomplete over that side's roster players + owned future picks (pick ownership from `buildOwnedPicks`, values from `TradeValueService`), best value first, max 8 matches; removed with ×. Max 6 assets per side (`CALC_MAX_ASSETS`).                                                                                                     |
 | REQ-TC-04 | "Any player (hypothetical)" switch per side: the search covers every valued player on neither of the two rosters (min. 2 characters). Hypothetical assets carry an "Any" badge and count as owned by the sending side before the trade (team scores, roster limit).                                                                                                                |
@@ -291,6 +291,34 @@ opponents; nothing is written to Sleeper.
 | REQ-TC-06 | Team-score change (REQ-TR-06) for both sides: the user's direction from the shared Contend/Rebuild toggle (REQ-TR-05), the partner's inferred from standings; redraft leagues always Contend. Reasons from `buildTradeReasons` (REQ-TR-09). Roster-limit warning per side using `respectsRosterLimit` (REQ-TR-08 rule).                                                            |
 | REQ-TC-07 | "Balance it" (only when not Fair): up to 3 assets from the roster of the side receiving more value (not already in the trade) that, added alone to what that side sends, bring the trade into the ±10 % band — cheapest first (`findBalanceCandidates`); clicking one adds it. If that side already has 6 assets or no single asset works, a notice says so.                       |
 | REQ-TC-08 | Share/persist: the trade is encoded as `?calc=<partnerRosterId>~<giveIds,…>~<getIds,…>` (`encodeCalcSelection`; replaceUrl) with a "Copy link" button; the last state is saved per league (`draftAssistant.tradeCalc.<leagueId>` via `StorageService`). On load the URL wins over the saved state; unknown ids, ids over the cap and the user's own roster as partner are dropped. |
+
+## Buy low, sell high (BS)
+
+- **REQ-BS-01** — The daily sync stores real and expected receptions, yards, touchdowns, two-point
+  conversions and first downs per player and regular season week, for rushing and receiving, plus
+  fumbles lost, by Sleeper ID (`expected-points.json`). Source: ffopportunity, newest season with
+  data.
+- **REQ-BS-02** — A failed download keeps the old file. A missing file of the current season never
+  replaces data of that season with an older one.
+- **REQ-BS-03** — Real and expected points use the same function and the league's scoring, including
+  points per reception and per first down by position. Bonuses for long plays and 100-yard games are
+  left out on both sides. Fumbles lost count only in the real points, because the source expects
+  none.
+- **REQ-BS-04** — A hint needs an RB, WR or TE with at least 3 games in the last 4 weeks of the data,
+  at least 8 expected points per game and a points difference of 3 or more per game. Less than
+  expected is Buy low, more is Sell high. A game counts when the player had a carry or a target.
+- **REQ-BS-05** — The row says "all season" when the season average points the same way by at least
+  1 point per game, otherwise "recently".
+- **REQ-BS-06** — Buy low lists players of other teams, including injured reserve and taxi. Sell high
+  lists the user's players. Free agents are left out. The biggest difference comes first. Each row
+  shows the team, real and expected points and their difference for the last 4 weeks and the season,
+  and the FantasyCalc value change of the last 30 days.
+- **REQ-BS-07** — Positions RB, WR and TE can be switched on and off; one always stays on.
+- **REQ-BS-08** — The page names the season and the weeks, and after the regular season "End of
+  season 2026". With fewer than 3 weeks of data, or without data, a message replaces the lists.
+- **REQ-BS-09** — The lists fit 390 px without scrolling sideways.
+- **REQ-BS-10** — Trade values and suggestions do not use this data. It loads when the view is
+  opened.
 
 ## Draft Report & Grades (DG)
 

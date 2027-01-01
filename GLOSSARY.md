@@ -229,6 +229,17 @@ sends, brings the trade into the fair band (`findBalanceCandidates`, cheapest fi
 The shareable calculator state `<partnerRosterId>~<giveIds>~<getIds>` stored in the `?calc=`
 query param and per league in localStorage.
 
+**Expected points**
+The points an average player would score with the same chances, in the league's scoring.
+_Avoid_: using it for a **Weekly projection**, which looks ahead
+
+**Points difference**
+Real minus expected points per game.
+
+**Buy low / Sell high**
+A player whose points difference over the last 4 weeks is at most -3, or at least +3. A hint
+(`TradeHint`), never part of a value. See REQ-BS-\*.
+
 **Draft report**
 Full-screen, lazy-loaded MatDialog opened from the Draft page that grades every
 team in the selected Sleeper draft. Pure logic lives in
