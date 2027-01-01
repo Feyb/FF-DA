@@ -14,7 +14,7 @@ from every available ranking source plus computed `sleeperRank` and `adpDelta`.
 **Ranking source**
 An external feed of player rankings/values that contributes fields to
 `DraftPlayerRow`. The available sources are: `ktc`, `flock`, `flockRookie`,
-`fpAdp`, `fc`, `ffc`. Each is fetched by an adapter under `core/adapters/`.
+`fpAdp`, `fc`, `ffc`, `sleeperAdp`. Each is fetched by an adapter under `core/adapters/`.
 Callers ask `PlayerNormalizationService` for a subset via the `sources` input.
 
 **LeagueFormat**
@@ -72,7 +72,7 @@ top-N available players by market rank, weighted by ADP proximity × roster need
 using a seeded RNG.
 
 **Market key / market rank**
-The mode-specific order CPU drafters go by (`marketKey()`): rookie → Flock rookie rank,
+The order CPU drafters go by: **Sleeper ADP**, then the mode-specific `marketKey()`: rookie → Flock rookie rank,
 redraft → redraft ADP, then redraft value rank, startup → FantasyPros dynasty rank, each with
 fallbacks. The market rank is the player's 1-based place in that order.
 
@@ -93,8 +93,12 @@ The overall tier that orders the draft ranking before any score: Flock tiers in 
 rookie drafts, tiers calculated from redraft values in redraft, or the user's own tiers.
 
 **Expected pick**
-The pick number at which a player is usually drafted (ADP), or his place in the ranking when
-no usable ADP list exists.
+The pick number at which a player is usually drafted: **Sleeper ADP**, else another ADP list, or his
+place in the ranking when no usable list exists.
+
+**Sleeper ADP**
+Average pick of a player in Sleeper drafts of the same kind and season (`SleeperAdpService`,
+`sleeperAdp`). Not to be confused with `adpRank`, the average Flock rank, or `adpMean`, the FFC list.
 
 **BaseValue**
 Consensus 0–100 player value from `ConsensusAggregatorService`, on one

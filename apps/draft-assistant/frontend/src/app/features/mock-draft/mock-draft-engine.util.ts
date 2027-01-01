@@ -147,6 +147,9 @@ export function marketKey(
   return null;
 }
 
+const last = (value: number | null): number => value ?? Number.MAX_SAFE_INTEGER;
+
+/** Players without Sleeper ADP come after all others; without any Sleeper ADP the key decides. */
 export function buildMarketPool(
   rows: readonly DraftPlayerRow[],
   mode: DraftMode,
@@ -160,8 +163,13 @@ export function buildMarketPool(
   return rows
     .filter((r) => mode !== "rookie" || r.rookie)
     .map((r) => ({ row: r, key: marketKey(r, mode, redraftRank.get(r.playerId) ?? null) }))
-    .filter((x): x is { row: DraftPlayerRow; key: number } => x.key !== null)
-    .sort((a, b) => a.key - b.key || a.row.sleeperRank - b.row.sleeperRank)
+    .filter(({ row, key }) => row.sleeperAdp !== null || key !== null)
+    .sort(
+      (a, b) =>
+        last(a.row.sleeperAdp) - last(b.row.sleeperAdp) ||
+        last(a.key) - last(b.key) ||
+        a.row.sleeperRank - b.row.sleeperRank,
+    )
     .map((x) => x.row);
 }
 

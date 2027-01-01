@@ -103,6 +103,37 @@ describe("expectedPicks", () => {
   });
 });
 
+describe("Sleeper ADP (REQ-SRC-07)", () => {
+  const ids = range(1, 30).map((n) => `p${n}`);
+  const base = values(Object.fromEntries(ids.map((id, i) => [id, 100 - i])));
+
+  it("is the expected pick, before any other ADP list", () => {
+    const rows = ids.map((id, i) => row(id, { adpMean: i + 1, adpStd: 2, sleeperAdp: 40 - i }));
+    rows.push(row("missing", { adpMean: 3 }));
+    const withMissing = new Map([...base, ...values({ missing: 99.5 })]);
+
+    const out = expectedPicks(rows, withMissing, "startup");
+
+    expect(out.fromRanking).toBeFalse();
+    expect(out.byPlayer.get("p1")!.mean).toBe(40);
+    expect(out.byPlayer.get("p30")!.mean).toBe(11);
+    expect(out.byPlayer.get("missing")!.mean).toBe(41);
+  });
+
+  it("does not change the consensus value", () => {
+    const rows = ids.map((id, i) => row(id, { ktcRank: i + 1, fantasyCalcValue: 5000 - i * 50 }));
+    const listed = rows.map((r, i) => ({ ...r, sleeperAdp: 30 - i }));
+    const aggregator = new ConsensusAggregatorService();
+    for (const mode of ["startup", "redraft"] as const) {
+      const without = prepareBoard(rows, mode, { aggregator, myRanking: null });
+      const board = prepareBoard(listed, mode, { aggregator, myRanking: null });
+      expect(board.base).toEqual(without.base);
+      expect(board.tiers).toEqual(without.tiers);
+      expect(board.expected).not.toEqual(without.expected);
+    }
+  });
+});
+
 describe("tier first ranking", () => {
   const rows = [
     row("wr", { position: "WR", flockAverageTier: 1, sleeperRank: 1 }),

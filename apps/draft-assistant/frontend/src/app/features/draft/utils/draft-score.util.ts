@@ -1,7 +1,12 @@
 /** Why the ranking works this way: docs/adr/0005-tier-first-market-only-draft-score.md */
 import type { DraftPlayerRow } from "../../../core/models";
 import type { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";
-import { estimateSigma, ExpectedPick, pStillAvailable } from "../../../core/utils/survival.util";
+import {
+  estimateSigma,
+  ExpectedPick,
+  MIN_ADP_PLAYERS,
+  pStillAvailable,
+} from "../../../core/utils/survival.util";
 import {
   AVOID_WCS_FACTOR,
   blendMyRankBaseValues,
@@ -34,8 +39,6 @@ export interface PlayerScore {
 }
 
 export const MAX_WAITING_BONUS = 0.15;
-/** A real ADP list has far more players than this; fewer means the source is broken. */
-const MIN_ADP_PLAYERS = 24;
 
 const valueOf = (base: ValueMap, id: string): number | null => base.get(id)?.baseValue ?? null;
 
@@ -54,15 +57,19 @@ export function expectedPicks(
     .filter((r) => mode !== "rookie" || r.rookie)
     .filter((r) => valueOf(base, r.playerId) !== null)
     .sort((a, b) => valueOf(base, b.playerId)! - valueOf(base, a.playerId)!);
-  const listed = pool.map((r) => r.adpMean).filter((v): v is number => v !== null);
+  // Lists are never mixed: one player's place only makes sense next to the others of his list.
+  const useSleeper = pool.filter((r) => r.sleeperAdp !== null).length >= MIN_ADP_PLAYERS;
+  const adpOf = (row: DraftPlayerRow): number | null => (useSleeper ? row.sleeperAdp : row.adpMean);
+  const listed = pool.map(adpOf).filter((v): v is number => v !== null);
   const fromRanking = listed.length < MIN_ADP_PLAYERS;
   const lastListed = fromRanking ? 0 : Math.max(...listed);
 
   const byPlayer = new Map<string, ExpectedPick>();
   pool.forEach((row, i) => {
-    if (!fromRanking && row.adpMean !== null) {
-      const std = row.adpStd !== null && row.adpStd > 0 ? row.adpStd : estimateSigma(row.adpMean);
-      byPlayer.set(row.playerId, { mean: row.adpMean, std });
+    const adp = adpOf(row);
+    if (!fromRanking && adp !== null) {
+      const std = !useSleeper && row.adpStd ? row.adpStd : estimateSigma(adp);
+      byPlayer.set(row.playerId, { mean: adp, std });
       return;
     }
     const mean = fromRanking ? i + 1 : Math.max(i + 1, Math.ceil(lastListed) + 1);

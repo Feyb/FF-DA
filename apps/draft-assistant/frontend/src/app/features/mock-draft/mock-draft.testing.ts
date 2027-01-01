@@ -31,6 +31,7 @@ export function buildMockRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlay
     fantasyCalcTrend30Day: null,
     adpMean: null,
     adpStd: null,
+    sleeperAdp: null,
     byeWeek: null,
     baseValue: null,
     baseValueDivergence: null,

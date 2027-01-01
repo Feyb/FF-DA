@@ -18,7 +18,8 @@ function row(id: string, overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRo
     rankingTier: 2,
     weightedCompositeScore: 71.23456,
     pAvailAtNext: 0.456789,
-    adpMean: 12.3456,
+    adpMean: 30,
+    sleeperAdp: 12.3456,
     injuryStatus: null,
     ...overrides,
   } as DraftPlayerRow;

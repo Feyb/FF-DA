@@ -147,7 +147,7 @@
                       <span class="font-semibold">{{ rec.row.fullName }}</span>
                       <span class="text-[0.8125rem] flex-auto"
                         >{{ rec.row.position }} · {{ rec.row.team ?? "FA" }} · ADP
-                        {{ rec.row.adpMean }}</span
+                        {{ rec.row.sleeperAdp ?? rec.row.adpMean ?? "—" }}</span
                       >
                       <span class="tabular-nums font-semibold" title="Weighted Composite Score">{{
                         rec.wcs | number: "1.0-0"
@@ -196,7 +196,7 @@
                     item.row.team ?? "FA"
                   }}</span>
                   <span class="text-ink-muted text-[0.8125rem] max-[599px]:hidden"
-                    >ADP {{ item.row.adpMean }}</span
+                    >ADP {{ item.row.sleeperAdp ?? item.row.adpMean ?? "—" }}</span
                   >
                   <span class="tabular-nums font-semibold">{{
                     item.wcs !== null ? (item.wcs | number: "1.0-0") : "—"

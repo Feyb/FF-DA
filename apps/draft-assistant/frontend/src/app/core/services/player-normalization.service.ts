@@ -1,6 +1,7 @@
 import { Injectable, inject } from "@angular/core";
 import { firstValueFrom, forkJoin, of } from "rxjs";
 import { SleeperService } from "../adapters/sleeper/sleeper.service";
+import { SleeperAdpList, SleeperAdpService } from "../adapters/sleeper/sleeper-adp.service";
 import { KtcRatingService } from "../adapters/ktc/ktc-rating.service";
 import { FlockRatingService } from "../adapters/flock/flock-rating.service";
 import { FantasyProsList, FantasyProsService } from "../adapters/fantasypros/fantasypros.service";
@@ -22,9 +23,17 @@ import { fullNameOf } from "../utils/player-name.util";
 type ActivePositions = readonly ("QB" | "RB" | "WR" | "TE")[];
 const DEFAULT_ACTIVE_POSITIONS: ActivePositions = ["QB", "RB", "WR", "TE"];
 
-export type RankingSource = "ktc" | "flock" | "flockRookie" | "fpAdp" | "fc" | "ffc";
+export type RankingSource = "ktc" | "flock" | "flockRookie" | "fpAdp" | "fc" | "ffc" | "sleeperAdp";
 
-const ALL_SOURCES: readonly RankingSource[] = ["ktc", "flock", "flockRookie", "fpAdp", "fc", "ffc"];
+const ALL_SOURCES: readonly RankingSource[] = [
+  "ktc",
+  "flock",
+  "flockRookie",
+  "fpAdp",
+  "fc",
+  "ffc",
+  "sleeperAdp",
+];
 
 export interface LeagueFormat {
   isSuperflex: boolean;
@@ -46,6 +55,7 @@ interface PlayerSources {
   fpAdp?: FantasyProsPlayer;
   fc?: FantasyCalcPlayer;
   ffc?: FfcAdpPlayer;
+  sleeperAdp?: number;
 }
 
 type UnrankedRow = Omit<DraftPlayerRow, "sleeperRank" | "adpDelta">;
@@ -58,6 +68,7 @@ export class PlayerNormalizationService {
   private readonly fantasyProsService = inject(FantasyProsService);
   private readonly fcService = inject(FantasyCalcService);
   private readonly ffcService = inject(FfcAdpService);
+  private readonly sleeperAdpService = inject(SleeperAdpService);
 
   isActivePlayer(source: SleeperCatalogPlayer): boolean {
     if (source.active === false) return false;
@@ -74,6 +85,7 @@ export class PlayerNormalizationService {
 
     const fcFormat = pickFcFormat(format);
     const ffcFormat = pickFfcFormat(format);
+    const sleeperAdpList = pickSleeperAdpList(format);
 
     const [
       playersById,
@@ -83,6 +95,7 @@ export class PlayerNormalizationService {
       fantasyProsPlayers,
       fcPlayers,
       ffcPlayers,
+      sleeperAdp,
     ] = await firstValueFrom(
       forkJoin([
         this.sleeperService.getAllPlayers(),
@@ -98,6 +111,9 @@ export class PlayerNormalizationService {
           : of([] as FantasyProsPlayer[]),
         wants("fc") ? this.fcService.getValues(fcFormat) : of([] as FantasyCalcPlayer[]),
         wants("ffc") && ffcFormat ? this.ffcService.getAdp(ffcFormat) : of([] as FfcAdpPlayer[]),
+        wants("sleeperAdp") && sleeperAdpList
+          ? this.sleeperAdpService.getAdp(season, sleeperAdpList)
+          : of(new Map<string, number>()),
       ]),
     );
 
@@ -133,6 +149,7 @@ export class PlayerNormalizationService {
             fpAdp: fpAdp.get(playerId),
             fc: fc.get(playerId),
             ffc: ffc.get(playerId),
+            sleeperAdp: sleeperAdp.get(playerId),
           }),
         )
         .filter((row) => row.team !== null || row.rookie),
@@ -154,6 +171,7 @@ export class PlayerNormalizationService {
       fpAdp: fpAdpPlayer,
       fc: fcPlayer,
       ffc: ffcPlayer,
+      sleeperAdp,
     } = sources;
 
     const ktcOverallTier = ktcPlayer?.overallTier ?? null;
@@ -216,6 +234,7 @@ export class PlayerNormalizationService {
       fantasyCalcTrend30Day: fcPlayer?.trend30Day ?? null,
       adpMean: ffcPlayer?.adp ?? null,
       adpStd: ffcPlayer?.stdev ?? null,
+      sleeperAdp: sleeperAdp ?? null,
       byeWeek: ffcPlayer?.bye ?? null,
       baseValue: null,
       baseValueDivergence: null,
@@ -267,12 +286,22 @@ function pickFantasyProsList({ isSuperflex, mode }: LeagueFormat): FantasyProsLi
   return isSuperflex ? "superflex" : "1qb";
 }
 
+const scoringOf = ({ receptionPoints = 0.5 }: LeagueFormat): "ppr" | "half_ppr" | "std" =>
+  receptionPoints >= 0.75 ? "ppr" : receptionPoints >= 0.25 ? "half_ppr" : "std";
+
+/** Null for rookie drafts: Sleeper's rookie list is empty, and its dynasty lists mix in veterans. */
+function pickSleeperAdpList(format: LeagueFormat): SleeperAdpList | null {
+  if (format.mode === "rookie") return null;
+  const scoring = format.isSuperflex ? "2qb" : scoringOf(format);
+  return format.mode === "redraft" ? `adp_${scoring}` : `adp_dynasty_${scoring}`;
+}
+
 /** Null when no ADP list exists for the format; the draft page then uses the ranking order. */
 function pickFfcFormat(format: LeagueFormat): FfcAdpFormat | null {
   if (format.mode === "redraft") {
     if (format.isSuperflex) return "superflex";
-    const rec = format.receptionPoints ?? 0.5;
-    return rec >= 0.75 ? "ppr" : rec >= 0.25 ? "half-ppr" : "standard";
+    const scoring = scoringOf(format);
+    return scoring === "ppr" ? "ppr" : scoring === "half_ppr" ? "half-ppr" : "standard";
   }
   // The dynasty and rookie lists are 1QB lists and would place quarterbacks far too late.
   if (format.isSuperflex) return null;

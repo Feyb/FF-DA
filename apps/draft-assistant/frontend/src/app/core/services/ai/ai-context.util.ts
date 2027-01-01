@@ -70,7 +70,7 @@ function toAiPlayer(row: DraftPlayerRow, rank: number, input: AiDraftContextInpu
     wcs: row.weightedCompositeScore,
     rank,
     pAvailAtNext: row.pAvailAtNext,
-    adp: row.adpMean,
+    adp: row.sleeperAdp ?? row.adpMean,
     injury: row.injuryStatus,
     ruleExplanation: input.explanationsByPlayer.get(row.playerId) || null,
     signals: signals ? { ...signals } : {},
