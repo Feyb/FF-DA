@@ -29,7 +29,9 @@ createServer((req, res) => {
   );
   const found = pathname.startsWith(BASE) && file.startsWith(DIST) && existsSync(file);
   if (!found || !statSync(file).isFile()) {
-    res.writeHead(404).end();
+    // A reload of a page ends here: 404.html sends the browser back to the app.
+    res.writeHead(404, { "content-type": "text/html" });
+    createReadStream(join(DIST, "404.html")).pipe(res);
     return;
   }
   res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });

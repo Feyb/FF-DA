@@ -1,0 +1,23 @@
+@if (message()) {
+  <div class="flex flex-wrap items-center gap-x-2 px-2.5 py-1 text-xs text-ink-muted">
+    <span role="status">{{ message() }}</span>
+    @if (history.status() === "failed") {
+      <button z-button zType="outline" zSize="sm" type="button" (click)="history.retry()">
+        Try again
+      </button>
+    }
+    @if (history.status() !== "deleted") {
+      <button
+        z-button
+        zType="ghost"
+        zSize="sm"
+        class="ml-auto"
+        type="button"
+        title="Remove the stored drafts of all managers from this device"
+        (click)="history.deleteHistory()"
+      >
+        Delete draft history
+      </button>
+    }
+  </div>
+}

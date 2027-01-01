@@ -76,6 +76,20 @@ The order CPU drafters go by: **Sleeper ADP**, then the mode-specific `marketKey
 redraft → redraft ADP, then redraft value rank, startup → FantasyPros dynasty rank, each with
 fallbacks. The market rank is the player's 1-based place in that order.
 
+## Draft history terms
+
+**Manager**
+A Sleeper user who owns a team in the draft.
+_Avoid_: opponent, owner
+
+**Draft history**
+A manager's finished drafts from all his leagues, without auctions and kept players. Code:
+`DraftHistoryStore`, one `HistoryDraft` per draft with the picks of everybody in it.
+
+**Draft weight**
+How much an earlier draft counts for a manager's habits: recent drafts, drafts of the same kind and
+drafts in the user's own league count more (`draftWeight()`).
+
 ## Draft ranking terms
 
 **Draft score**

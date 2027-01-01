@@ -126,6 +126,28 @@ turn, web search/news, non-English responses, a backend proxy.
 | REQ-DM-03 | The user can change the mode. The choice is stored for that draft only (`draftAssistant.draftMode.<draftId>`).                                           |
 | REQ-DM-04 | Superflex comes from the draft or the league (`SUPER_FLEX` slot or a second QB).                                                                         |
 
+## Draft history (HIST)
+
+What the managers of the opened draft did in their earlier drafts. Stored on the device, see
+[`docs/adr/0011-draft-history-stays-in-the-browser.md`](docs/adr/0011-draft-history-stays-in-the-browser.md).
+
+- **REQ-HIST-01** — Opening a draft loads the finished Sleeper drafts of all its managers, from all
+  seasons and all their leagues. A draft shared by several managers is loaded once. Auction drafts
+  and kept players are left out.
+- **REQ-HIST-02** — Each draft has a kind (startup, rookie, redraft) and a quarterback format. A
+  dynasty draft of fewer than 10 rounds is a rookie draft, even if Sleeper allowed veterans in it.
+- **REQ-HIST-03** — The weight of a draft is halved for every 2 years of age and doubled for each of
+  these: the same kind, the same quarterback format, the user's own league. Earlier seasons of that
+  league count as the same league.
+- **REQ-HIST-04** — The history loads in the background with at most 8 requests at a time. The board
+  can be used meanwhile.
+- **REQ-HIST-05** — A stored draft is never loaded again. The list of a manager's drafts is checked
+  again after 24 hours.
+- **REQ-HIST-06** — If something fails, a line under the board says so and offers "Try again". What
+  did load is kept, and the next try asks only for the rest.
+- **REQ-HIST-07** — "Delete draft history" removes all stored drafts. They load again when a draft is
+  opened.
+
 ## Draft sources (SRC)
 
 | ID         | Requirement                                                                                                                                                                                                                                                                                                                                          |

@@ -1,4 +1,4 @@
-import { computed, DestroyRef, inject } from "@angular/core";
+import { computed, DestroyRef, effect, inject, untracked } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import {
   patchState,
@@ -26,6 +26,7 @@ import { isSuperflexDraft, receptionPoints, resolveDraftMode } from "./utils/dra
 import { mapRosterAvatarIds } from "./draft-board-grid/draft-board-grid.util";
 import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
+import { DraftHistoryStore } from "../../core/services/draft-history/draft-history.store";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
 import { NflverseService } from "../../core/adapters/nflverse/nflverse.service";
@@ -126,6 +127,8 @@ interface DraftState {
   draftMode: DraftMode;
   existingRosterPlayerIds: string[];
   leagueRosters: TeamRoster[];
+  /** Sleeper user ID of each roster's owner. A roster without an owner has no entry. */
+  rosterOwnerIds: Record<number, string>;
   selectedDetailPlayerId: string | null;
 }
 
@@ -196,6 +199,7 @@ const NO_LEAGUE = {
   rosterDisplayNames: {},
   rosterAvatarIds: {},
   leagueRosters: [],
+  rosterOwnerIds: {},
   existingRosterPlayerIds: [],
 } satisfies Partial<DraftState>;
 
@@ -588,6 +592,36 @@ export const DraftStore = signalStore(
   ),
 
   withComputed((store) => {
+    /** The manager of each roster, by Sleeper user ID. Traded picks name the roster, too. */
+    const managerIdByRoster = computed((): Map<number, string> => {
+      const { draft_order, slot_to_roster_id } = store.selectedDraft() ?? {};
+      const fromDraft = Object.entries(draft_order ?? {}).flatMap(([userId, slot]) => {
+        const rosterId = slot_to_roster_id?.[String(slot)];
+        return typeof rosterId === "number" ? [[rosterId, userId] as const] : [];
+      });
+      // A roster can change hands after the draft order was set.
+      const fromLeague = Object.entries(store.rosterOwnerIds()).map(
+        ([rosterId, userId]) => [Number(rosterId), userId] as const,
+      );
+      return new Map([...fromDraft, ...fromLeague]);
+    });
+    return {
+      managerIdByRoster,
+      /** Everybody in the opened draft; empty until it has loaded. */
+      managerIds: computed(
+        (): string[] => {
+          const draft = store.selectedDraft();
+          if (!draft || store.loading()) return [];
+          const ids = [...managerIdByRoster().values(), ...Object.keys(draft.draft_order ?? {})];
+          return [...new Set(ids)].sort();
+        },
+        // Each poll brings a new draft object with the same managers.
+        { equal: (a, b) => a.join() === b.join() },
+      ),
+    };
+  }),
+
+  withComputed((store) => {
     const listedRows = computed(() => {
       const selected = new Set<string>(store.selectedPositions());
       return store
@@ -785,6 +819,9 @@ export const DraftStore = signalStore(
           rosterDisplayNames: mapRosterDisplayNames(rosters, users),
           rosterAvatarIds: mapRosterAvatarIds(rosters, users),
           leagueRosters: toTeamRosters(rosters),
+          rosterOwnerIds: Object.fromEntries(
+            rosters.flatMap((r) => (r.owner_id ? [[r.roster_id, r.owner_id]] : [])),
+          ),
           existingRosterPlayerIds:
             (userId ? rosters.find((r) => r.owner_id === userId)?.players : null) ?? [],
         };
@@ -1118,7 +1155,14 @@ export const DraftStore = signalStore(
     },
   ),
   withHooks({
-    onInit: (store) => onLeagueChange(() => void store.loadForSelectedLeague()),
+    onInit(store, history = inject(DraftHistoryStore)) {
+      onLeagueChange(() => void store.loadForSelectedLeague());
+      effect(() => {
+        const managerIds = store.managerIds();
+        if (managerIds.length === 0) return;
+        untracked(() => history.load({ managerIds, league: store.draftLeague() }));
+      });
+    },
     onDestroy: (store) => store.stopPolling(),
   }),
 );

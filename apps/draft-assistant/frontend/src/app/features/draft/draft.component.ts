@@ -23,6 +23,7 @@ import { DraftControlsCardComponent } from "./draft-controls-card/draft-controls
 import { BestAvailableCardComponent } from "./best-available-card/best-available-card.component";
 import { DraftPlayerListComponent } from "./draft-player-list/draft-player-list.component";
 import { DraftTierAlertsComponent } from "./draft-tier-alerts/draft-tier-alerts.component";
+import { DraftHistoryStatusComponent } from "./draft-history-status/draft-history-status.component";
 import { DraftSidebarComponent } from "./draft-sidebar/draft-sidebar.component";
 import { PlayerDetailDrawerComponent } from "./player-detail-drawer/player-detail-drawer.component";
 import { CompareBarComponent } from "../compare/compare-bar/compare-bar.component";
@@ -57,6 +58,7 @@ import { draftTeamsCount } from "./draft-report/draft-report-input.util";
     BestAvailableCardComponent,
     DraftPlayerListComponent,
     DraftTierAlertsComponent,
+    DraftHistoryStatusComponent,
     DraftSidebarComponent,
     PlayerDetailDrawerComponent,
     CompareBarComponent,
