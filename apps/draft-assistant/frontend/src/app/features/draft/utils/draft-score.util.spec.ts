@@ -103,7 +103,7 @@ describe("expectedPicks", () => {
   });
 });
 
-describe("Sleeper ADP (REQ-SRC-05)", () => {
+describe("Sleeper ADP (REQ-SRC-07)", () => {
   const ids = range(1, 30).map((n) => `p${n}`);
   const base = values(Object.fromEntries(ids.map((id, i) => [id, 100 - i])));
 

@@ -30,7 +30,7 @@ function superflexDraft(data: Recordings, options: DraftOptions = {}) {
   return league;
 }
 
-test("REQ-SRC-05: a superflex startup shows the live superflex ADP of Sleeper", async ({
+test("REQ-SRC-07: a superflex startup shows the live superflex ADP of Sleeper", async ({
   app,
   data,
   page,
@@ -47,7 +47,7 @@ test("REQ-SRC-05: a superflex startup shows the live superflex ADP of Sleeper", 
   expect(data.requestsTo(COPY)).toBe(0);
 });
 
-test("REQ-SRC-06: the stored copy is used when Sleeper ADP fails", async ({ app, data, page }) => {
+test("REQ-SRC-08: the stored copy is used when Sleeper ADP fails", async ({ app, data, page }) => {
   const league = superflexDraft(data);
   data.fail(LIVE);
   setAdp(data, COPY, { adp_dynasty_2qb: 9.9 });
@@ -74,7 +74,7 @@ test("REQ-SRC-04: without the copy the board says that it uses the ranking order
   await expect(page.getByText(NO_ADP)).toBeVisible();
 });
 
-test("REQ-SRC-07: a rookie draft uses the ranking order and says so", async ({
+test("REQ-SRC-09: a rookie draft uses the ranking order and says so", async ({
   app,
   data,
   page,

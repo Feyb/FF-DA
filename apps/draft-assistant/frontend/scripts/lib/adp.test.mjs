@@ -13,7 +13,7 @@ test("a list without dates is kept", () => {
   assert.equal(isCurrentAdp(null, now), true);
 });
 
-test("REQ-SRC-06: the copy of Sleeper ADP keeps only real draft positions", () => {
+test("REQ-SRC-08: the copy of Sleeper ADP keeps only real draft positions", () => {
   const copy = sleeperAdpCopy({
     9221: { adp_dynasty_2qb: 3.6, adp_ppr: 1.4, adp_std: 999, adp_rookie: 5, gp: 18, pts_ppr: 331 },
     1875: { adp_ppr: 999, gp: 18 },

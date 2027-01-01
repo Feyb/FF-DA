@@ -15,7 +15,7 @@ const answer = (adpOfFirst: number) =>
     ]),
   );
 
-describe("SleeperAdpService (REQ-SRC-05, REQ-SRC-06)", () => {
+describe("SleeperAdpService (REQ-SRC-07, REQ-SRC-08)", () => {
   let service: SleeperAdpService;
   let http: HttpTestingController;
 

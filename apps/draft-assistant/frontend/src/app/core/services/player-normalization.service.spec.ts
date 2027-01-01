@@ -105,7 +105,7 @@ describe("PlayerNormalizationService", () => {
     expect(getAdp).not.toHaveBeenCalled();
   });
 
-  it("REQ-SRC-05: loads the Sleeper ADP list that fits the draft", async () => {
+  it("REQ-SRC-07: loads the Sleeper ADP list that fits the draft", async () => {
     const lists: [LeagueFormat, string][] = [
       [{ isSuperflex: true, mode: "startup", receptionPoints: 1 }, "adp_dynasty_2qb"],
       [{ isSuperflex: false, mode: "startup", receptionPoints: 1 }, "adp_dynasty_ppr"],
@@ -124,7 +124,7 @@ describe("PlayerNormalizationService", () => {
     }
   });
 
-  it("REQ-SRC-07: loads no Sleeper ADP for a rookie draft", async () => {
+  it("REQ-SRC-09: loads no Sleeper ADP for a rookie draft", async () => {
     const rows = await load({ isSuperflex: true, mode: "rookie" });
     expect(getSleeperAdp).not.toHaveBeenCalled();
     expect(rows.every((r) => r.sleeperAdp === null)).toBeTrue();
