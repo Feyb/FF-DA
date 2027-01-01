@@ -1,18 +1,28 @@
 @if (curveEntries().length > 0) {
-  <div class="sc-list">
+  <div class="flex flex-col gap-[0.2rem]">
     @for (entry of curveEntries(); track entry.playerId) {
-      <div class="sc-row">
-        <span class="sc-pos sc-pos--{{ entry.position.toLowerCase() }}">{{ entry.position }}</span>
-        <span class="sc-name">{{ entry.name }}</span>
-        <div class="sc-bar-wrap">
+      <div
+        [attr.data-pos]="entry.position"
+        class="grid grid-cols-[2rem_1fr_auto_auto_auto] items-center gap-1 min-h-[1.4rem]"
+      >
+        <span
+          class="rounded-[0.2rem] bg-pos-soft px-1 py-0.25 text-center text-[0.6rem] font-bold tracking-[0.04em] text-pos-ink"
+          >{{ entry.position }}</span
+        >
+        <span class="text-[0.7rem] text-ink-heading min-w-0 truncate">{{ entry.name }}</span>
+        <div class="w-12 h-1.5 bg-surface-muted rounded-full overflow-hidden shrink-0">
           <div
-            class="sc-bar sc-bar--{{ entry.position.toLowerCase() }}"
+            class="h-full rounded-full bg-pos transition-[width]"
             [style.width.%]="entry.barPct"
           ></div>
         </div>
-        <span class="sc-wcs">{{ entry.wcs }}</span>
+        <span class="text-[0.65rem] font-bold text-ink-muted min-w-6 text-right shrink-0">{{
+          entry.wcs
+        }}</span>
         @if (entry.mcRate !== null) {
-          <span class="sc-mc">{{ entry.mcRate * 100 | number: "1.0-0" }}%</span>
+          <span class="text-[0.6rem] font-bold text-info-fg min-w-7 text-right shrink-0"
+            >{{ entry.mcRate * 100 | number: "1.0-0" }}%</span
+          >
         }
       </div>
     }

@@ -25,8 +25,8 @@ const TYPE_LABELS: Record<PlayerAlertType, string> = {
 
 @Component({
   selector: "app-player-alerts-card",
+  host: { class: "block" },
   templateUrl: "./player-alerts-card.component.html",
-  styleUrl: "./player-alerts-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, NgIcon, ZardButtonComponent],
 })

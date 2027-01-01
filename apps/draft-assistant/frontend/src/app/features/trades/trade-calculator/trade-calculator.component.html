@@ -1,8 +1,8 @@
 @if (!ctx() || !userTeam()) {
-  <p class="empty-copy">League values are not available yet.</p>
+  <p class="text-sm text-muted-foreground">League values are not available yet.</p>
 } @else {
-  <div class="calc-toolbar">
-    <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem] partner-field">
+  <div class="flex flex-wrap items-center gap-3">
+    <label class="w-full sm:w-64 inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
       <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
         >Trade with</span
       >
@@ -14,7 +14,7 @@
         }
       </select>
     </label>
-    <div class="toolbar-actions">
+    <div class="flex gap-2 ml-auto">
       <button z-button zType="outline" zSize="sm" type="button" (click)="copyLink()">
         <ng-icon name="lucideLink" data-icon="inline-start" />
         Copy link
@@ -33,29 +33,40 @@
     </div>
   </div>
 
-  <div class="calc-sides">
+  <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
     @for (side of sides(); track side.key) {
-      <section class="calc-side" [attr.aria-label]="side.title">
-        <header class="side-header">
-          <h3 class="side-title">{{ side.title }}</h3>
-          <span class="side-count">{{ sideAssets(side.key).length }} / {{ maxAssets }}</span>
+      <section
+        class="rounded-xl border border-border bg-card px-4 py-3 flex flex-col gap-2"
+        [attr.aria-label]="side.title"
+      >
+        <header class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {{ side.title }}
+          </h3>
+          <span class="text-xs tabular-nums text-muted-foreground"
+            >{{ sideAssets(side.key).length }} / {{ maxAssets }}</span
+          >
         </header>
 
-        <ul class="asset-list">
+        <ul class="flex flex-col gap-1">
           @for (asset of sideAssets(side.key); track asset.id) {
             <li
-              class="asset"
-              [class]="posClass(asset.position)"
-              [class.asset--pick]="asset.kind === 'pick'"
+              class="flex items-center gap-2 rounded-lg border border-border px-2 py-1 text-sm pos-tint data-pick:border-dashed"
+              [attr.data-pos]="asset.position"
+              [attr.data-pick]="asset.kind === 'pick' || null"
             >
-              <span class="asset-pos">{{ asset.kind === "pick" ? "PICK" : asset.position }}</span>
-              <span class="asset-name">
+              <span class="text-xs font-bold w-10 shrink-0">{{
+                asset.kind === "pick" ? "PICK" : asset.position
+              }}</span>
+              <span class="flex-1 truncate flex items-center gap-1">
                 {{ asset.name }}
                 @if (isHypothetical(side.key, asset)) {
                   <z-badge zType="outline" title="Not on this roster — hypothetical">Any</z-badge>
                 }
               </span>
-              <span class="asset-value">{{ asset[valueKey()] | number: "1.0-0" }}</span>
+              <span class="text-xs tabular-nums text-muted-foreground">{{
+                asset[valueKey()] | number: "1.0-0"
+              }}</span>
               <button
                 z-button
                 zType="ghost"
@@ -68,12 +79,12 @@
               </button>
             </li>
           } @empty {
-            <li class="asset-empty">No assets yet.</li>
+            <li class="text-sm text-muted-foreground">No assets yet.</li>
           }
         </ul>
 
         @if (sideAssets(side.key).length < maxAssets && side.team) {
-          <div class="search">
+          <div class="relative">
             <input
               z-input
               type="search"
@@ -88,19 +99,24 @@
             @if (openSide() === side.key) {
               @let options = matches(side.key);
               @if (options.length > 0) {
-                <ul class="search-results" role="listbox">
+                <ul
+                  class="absolute z-20 mt-1 w-full p-1 flex flex-col gap-0.5 rounded-lg border border-border bg-popover shadow-md max-h-72 overflow-y-auto"
+                  role="listbox"
+                >
                   @for (option of options; track option.id) {
                     <li
                       role="option"
                       aria-selected="false"
-                      class="search-option"
+                      class="flex items-center gap-2 rounded-lg border px-2 py-1 text-sm cursor-pointer border-transparent hover:bg-muted"
                       (mousedown)="$event.preventDefault(); add(side.key, option)"
                     >
-                      <span class="asset-pos">{{
+                      <span class="text-xs font-bold w-10 shrink-0">{{
                         option.kind === "pick" ? "PICK" : option.position
                       }}</span>
-                      <span class="asset-name">{{ option.name }}</span>
-                      <span class="asset-value">{{ option[valueKey()] | number: "1.0-0" }}</span>
+                      <span class="flex-1 truncate flex items-center gap-1">{{ option.name }}</span>
+                      <span class="text-xs tabular-nums text-muted-foreground">{{
+                        option[valueKey()] | number: "1.0-0"
+                      }}</span>
                     </li>
                   }
                 </ul>
@@ -108,7 +124,7 @@
             }
           </div>
           <z-switch
-            class="any-switch"
+            class="text-xs text-muted-foreground"
             [zChecked]="anyMode()[side.key]"
             (zCheckedChange)="setAnyMode(side.key, $event)"
           >
@@ -120,22 +136,27 @@
   </div>
 
   @if (result(); as r) {
-    <section class="calc-result" aria-label="Trade result">
-      <header class="result-header">
+    <section
+      class="rounded-xl border border-border bg-card px-4 py-3 flex flex-col gap-2"
+      aria-label="Trade result"
+    >
+      <header class="flex flex-wrap items-center gap-3">
         <span
-          class="verdict"
-          [class.verdict--fair]="r.verdict.level === 'fair'"
-          [class.verdict--slight]="r.verdict.level === 'slight'"
-          [class.verdict--strong]="r.verdict.level === 'strong'"
+          class="text-sm font-semibold rounded-full border px-3 py-0.5 data-fair:border-emerald-300 data-fair:bg-emerald-50 data-fair:text-emerald-800 data-slight:border-amber-300 data-slight:bg-amber-50 data-slight:text-amber-900 data-strong:border-rose-300 data-strong:bg-rose-50 data-strong:text-rose-800"
+          [attr.data-fair]="r.verdict.level === 'fair' || null"
+          [attr.data-slight]="r.verdict.level === 'slight' || null"
+          [attr.data-strong]="r.verdict.level === 'strong' || null"
           >{{ r.verdict.label }}</span
         >
-        <span class="fairness"
+        <span class="text-sm tabular-nums text-muted-foreground"
           >{{ r.fairnessPct > 0 ? "+" : "" }}{{ r.fairnessPct * 100 | number: "1.0-0" }} % for
           you</span
         >
       </header>
 
-      <table class="value-table">
+      <table
+        class="w-full text-right text-sm tabular-nums [&_:is(th,td)]:py-1 [&_tbody_th]:text-left [&_th]:font-medium [&_th]:text-muted-foreground [&_thead_th]:text-xs [&_thead_th]:font-semibold [&_thead_th]:tracking-wide [&_thead_th]:uppercase"
+      >
         <thead>
           <tr>
             <th scope="col"></th>
@@ -159,8 +180,12 @@
         </tbody>
       </table>
 
-      <div class="gains">
-        <span class="gain" [class.gain--up]="r.user.gain > 0" [class.gain--down]="r.user.gain < 0">
+      <div class="flex flex-wrap gap-4 text-sm">
+        <span
+          class="flex items-center gap-1 data-up:text-emerald-700 data-down:text-rose-700"
+          [attr.data-up]="r.user.gain > 0 || null"
+          [attr.data-down]="r.user.gain < 0 || null"
+        >
           <ng-icon
             aria-hidden="true"
             [name]="r.user.gain >= 0 ? 'lucideArrowUp' : 'lucideArrowDown'"
@@ -169,9 +194,9 @@
           {{ pct(r.user.gain) }}
         </span>
         <span
-          class="gain"
-          [class.gain--up]="r.partner.gain > 0"
-          [class.gain--down]="r.partner.gain < 0"
+          class="flex items-center gap-1 data-up:text-emerald-700 data-down:text-rose-700"
+          [attr.data-up]="r.partner.gain > 0 || null"
+          [attr.data-down]="r.partner.gain < 0 || null"
         >
           <ng-icon
             aria-hidden="true"
@@ -185,7 +210,10 @@
       </div>
 
       @if (r.rosterLimitExceeded.length > 0) {
-        <p class="roster-warning" role="alert">
+        <p
+          class="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+          role="alert"
+        >
           <ng-icon name="lucideTriangleAlert" />
           @for (s of r.rosterLimitExceeded; track s; let last = $last) {
             {{ s === "you" ? "Your" : partnerTeam()?.ownerName + "'s" }}{{ last ? "" : " and " }}
@@ -195,7 +223,7 @@
       }
 
       @if (r.reasons.length > 0) {
-        <ul class="reasons">
+        <ul class="pl-5 text-sm list-disc flex flex-col gap-0.5">
           @for (reason of r.reasons; track reason) {
             <li>{{ reason }}</li>
           }
@@ -203,8 +231,8 @@
       }
 
       @if (r.balance; as balance) {
-        <div class="balance">
-          <p class="balance-title">
+        <div class="flex flex-col gap-2 border-t border-border pt-2">
+          <p class="flex items-center gap-1 text-sm font-medium">
             <ng-icon name="lucideScale" />
             Balance it:
             {{
@@ -212,7 +240,7 @@
             }}
           </p>
           @if (balance.candidates.length > 0) {
-            <div class="balance-options">
+            <div class="flex flex-wrap gap-2">
               @for (c of balance.candidates; track c.id) {
                 <button
                   z-button
@@ -227,12 +255,16 @@
               }
             </div>
           } @else {
-            <p class="balance-none">No single asset brings this trade into the fair band.</p>
+            <p class="text-sm text-muted-foreground">
+              No single asset brings this trade into the fair band.
+            </p>
           }
         </div>
       }
     </section>
   } @else {
-    <p class="empty-copy">Add players or picks to either side to evaluate a trade.</p>
+    <p class="text-sm text-muted-foreground">
+      Add players or picks to either side to evaluate a trade.
+    </p>
   }
 }

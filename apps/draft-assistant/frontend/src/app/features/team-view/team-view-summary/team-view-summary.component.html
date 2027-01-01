@@ -1,59 +1,107 @@
 @if (mine(); as m) {
-  <section class="summary" aria-label="Team summary">
-    <div class="identity">
+  <section
+    class="rounded-xl px-3 py-2.5 grid gap-x-5 gap-y-2 items-center grid-cols-[minmax(0,auto)_minmax(0,1fr)_auto] border bg-panel bg-linear-120 from-primary/14 via-blue-500/8 via-60% to-transparent @max-[761px]:grid-cols-1"
+    aria-label="Team summary"
+  >
+    <div class="flex items-center gap-2.5 min-w-0">
       @if (avatarUrl(m.ownerAvatar); as url) {
-        <img class="team-avatar" [src]="url" alt="" />
+        <img class="rounded-full object-cover shrink-0 size-10" [src]="url" alt="" />
       } @else {
-        <span class="team-avatar team-avatar--fallback">{{ m.ownerDisplayName.charAt(0) }}</span>
+        <span
+          class="rounded-full object-cover shrink-0 inline-flex items-center justify-center font-bold text-white bg-linear-135 from-primary to-blue-500 size-10"
+          >{{ m.ownerDisplayName.charAt(0) }}</span
+        >
       }
-      <div class="identity-copy">
-        <h2 class="team-name">{{ m.ownerDisplayName }}</h2>
-        <div class="kpis">
-          <span class="kpi kpi--accent" title="Power rank by total KTC roster value">
-            Power <strong>#{{ m.rank }}</strong
-            ><span class="of">/{{ leagueSize() }}</span>
+      <div class="flex flex-col gap-1 min-w-0">
+        <h2 class="text-base font-bold truncate leading-tight text-foreground">
+          {{ m.ownerDisplayName }}
+        </h2>
+        <div class="flex flex-wrap gap-1">
+          <span
+            class="inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap text-foreground/65 {{
+              accentChip
+            }}"
+            title="Power rank by total KTC roster value"
+          >
+            Power <strong class="font-bold tabular-nums text-foreground">#{{ m.rank }}</strong
+            ><span class="tabular-nums text-foreground/55">/{{ leagueSize() }}</span>
           </span>
           @if (hasRecord()) {
-            <span class="kpi">
-              <strong>{{ m.wins }}-{{ m.losses }}{{ m.ties ? "-" + m.ties : "" }}</strong>
-              <span class="of">{{ m.pointsFor.toFixed(1) }} PF</span>
+            <span
+              class="inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap text-foreground/65 {{
+                chip
+              }}"
+            >
+              <strong class="font-bold tabular-nums text-foreground"
+                >{{ m.wins }}-{{ m.losses }}{{ m.ties ? "-" + m.ties : "" }}</strong
+              >
+              <span class="tabular-nums text-foreground/55">{{ m.pointsFor.toFixed(1) }} PF</span>
             </span>
           }
-          <span class="kpi" title="Total team value"
-            >Value <strong>{{ compact(m.combinedScore) }}</strong></span
+          <span
+            class="inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap text-foreground/65 {{
+              chip
+            }}"
+            title="Total team value"
+            >Value
+            <strong class="font-bold tabular-nums text-foreground">{{
+              compact(m.combinedScore)
+            }}</strong></span
           >
-          <span class="kpi" title="Average age — starters / full roster">
-            Age <strong>{{ starterAge() }}</strong
-            ><span class="of">/{{ rosterAge() }}</span>
+          <span
+            class="inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap text-foreground/65 {{
+              chip
+            }}"
+            title="Average age — starters / full roster"
+          >
+            Age <strong class="font-bold tabular-nums text-foreground">{{ starterAge() }}</strong
+            ><span class="tabular-nums text-foreground/55">/{{ rosterAge() }}</span>
           </span>
         </div>
       </div>
     </div>
 
-    <div class="tiles">
+    <div class="grid grid-cols-4 gap-2">
       @for (t of tiles(); track t.pos) {
-        <div class="tile" [class]="'tile tile--' + t.pos.toLowerCase()">
-          <div class="tile-top">
-            <span class="tile-pos">{{ t.pos }}</span>
-            <span [class]="rankClass(t.rank)">{{ ordinal(t.rank) }}</span>
+        <div
+          class="rounded-lg px-2 py-1 flex flex-col gap-0.5 min-w-0 {{ chip }}"
+          [attr.data-pos]="t.pos"
+        >
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-pos">{{ t.pos }}</span>
+            <span class="text-[11px] font-bold tabular-nums {{ rankTone(t.rank) }}">{{
+              ordinal(t.rank)
+            }}</span>
           </div>
-          <div class="bar"><span class="bar-fill" [style.width.%]="t.pct"></span></div>
-          <span class="tile-score">{{ compact(t.score) }}</span>
+          <div class="h-1 rounded-full overflow-hidden bg-foreground/10">
+            <span class="block h-full rounded-full bg-pos" [style.width.%]="t.pct"></span>
+          </div>
+          <span class="text-[10px] tabular-nums text-foreground/60">{{ compact(t.score) }}</span>
         </div>
       }
     </div>
 
-    <div class="picks" aria-label="Future draft picks">
+    <div
+      class="flex flex-col gap-1 @max-[761px]:flex-row @max-[761px]:flex-wrap @max-[761px]:gap-x-3"
+      aria-label="Future draft picks"
+    >
       @if (pickSeasons().length === 0) {
-        <span class="picks-empty">No future picks</span>
+        <span class="text-[11px] text-foreground/55">No future picks</span>
       }
       @for (s of pickSeasons(); track s.season) {
-        <div class="pick-season">
-          <span class="pick-year">'{{ s.season.slice(2) }}</span>
+        <div class="flex items-center gap-1">
+          <span class="text-[11px] font-semibold w-6 tabular-nums text-foreground/60"
+            >'{{ s.season.slice(2) }}</span
+          >
           @for (p of s.picks; track $index) {
-            <span class="pick" [class.pick--acquired]="p.acquired" [title]="p.title">{{
-              p.round
-            }}</span>
+            <span
+              class="inline-flex items-center justify-center rounded text-[10px] font-bold tabular-nums text-foreground size-4.5 data-acquired:from-primary/45 data-acquired:via-none data-acquired:to-blue-500/25 data-acquired:inset-ring-primary/60 {{
+                chip
+              }}"
+              [attr.data-acquired]="p.acquired || null"
+              [title]="p.title"
+              >{{ p.round }}</span
+            >
           }
         </div>
       }

@@ -1,21 +1,27 @@
-<div class="board-outer">
-  <div class="board" [style.grid-template-columns]="columns()">
-    <div class="corner"></div>
+<div class="w-full overflow-x-auto">
+  <div class="grid gap-0.5 min-w-[max-content]" [style.grid-template-columns]="columns()">
+    <div class="text-[0.75rem] text-ink-muted flex items-center justify-center"></div>
     @for (team of teams(); track team.slot) {
-      <div class="head" [class.head-mine]="team.isUser">{{ team.name }}</div>
+      <div
+        class="text-[0.75rem] font-semibold text-center px-1 py-1.5 truncate data-head-mine:text-primary data-head-mine:shadow-[inset_0_-3px_0_var(--primary)]"
+        [attr.data-head-mine]="team.isUser || null"
+      >
+        {{ team.name }}
+      </div>
     }
     @for (round of grid(); track $index; let r = $index) {
-      <div class="round-label">R{{ r + 1 }}</div>
+      <div class="text-[0.75rem] text-ink-muted flex items-center justify-center">R{{ r + 1 }}</div>
       @for (pick of round; track $index) {
         @let player = row(pick);
         <div
-          class="cell {{ posClass(pick) }}"
-          [class.cell-mine]="teams()[$index]?.isUser"
-          [class.cell-empty]="!pick"
+          class="flex min-h-11 min-w-0 animate-in flex-col justify-center rounded-[6px] border border-line px-1.5 py-1 pos-tint duration-180 fade-in zoom-in-92 data-empty:animate-none data-empty:border-dashed data-empty:opacity-50 data-mine:outline-2 data-mine:-outline-offset-2 data-mine:outline-primary/45 motion-reduce:animate-none"
+          [attr.data-pos]="player?.position"
+          [attr.data-empty]="!pick || null"
+          [attr.data-mine]="teams()[$index].isUser || null"
         >
           @if (pick && player) {
-            <span class="cell-name">{{ player.fullName }}</span>
-            <span class="cell-label">{{ player.position }} · {{ pick.pickNo }}</span>
+            <span class="text-[0.75rem] font-semibold truncate">{{ player.fullName }}</span>
+            <span class="text-2xs">{{ player.position }} · {{ pick.pickNo }}</span>
           }
         </div>
       }

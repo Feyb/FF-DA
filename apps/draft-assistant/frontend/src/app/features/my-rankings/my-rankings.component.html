@@ -1,10 +1,10 @@
-<section class="rankings-page">
+<section class="mx-auto flex max-w-4xl flex-col gap-3 px-3 py-4 sm:px-4 sm:py-6">
   <app-page-header
     title="My Rankings"
     subtitle="Your own cheat sheet and tiers per draft mode and format."
   />
 
-  <section class="board-bar" aria-label="Ranking board">
+  <section class="flex flex-wrap items-center gap-2" aria-label="Ranking board">
     <app-segmented-control
       ariaLabel="Draft mode"
       [options]="modeOptions"
@@ -32,18 +32,23 @@
     <app-error-state [message]="store.error()" (retry)="store.retry()" />
   }
   @if (importError(); as err) {
-    <p class="import-error" role="alert">{{ err }}</p>
+    <p
+      class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+      role="alert"
+    >
+      {{ err }}
+    </p>
   }
 
   @if (!store.board()) {
     @if (!store.loading()) {
-      <section class="empty-board">
-        <p class="empty-title">No {{ boardLabel() }} board yet</p>
-        <p class="empty-copy">
+      <section class="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+        <p class="font-semibold">No {{ boardLabel() }} board yet</p>
+        <p class="py-1 text-sm text-muted-foreground">
           Start from the consensus ranking the Draft page uses, then drag players, add tier breaks,
           notes and avoid flags.
         </p>
-        <div class="actions">
+        <div class="flex flex-wrap items-center gap-2">
           <button
             z-button
             type="button"
@@ -62,16 +67,18 @@
     }
   } @else {
     <section class="toolbar" aria-label="Board actions">
-      <span class="summary">
+      <span class="text-sm font-medium text-muted-foreground">
         {{ store.board()!.entries.length }} players · {{ store.tierCount() }} tiers
         @if (store.avoidCount() > 0) {
           · {{ store.avoidCount() }} avoid
         }
       </span>
       @if (store.lastMergeCount() > 0) {
-        <span class="merge-hint">{{ store.lastMergeCount() }} new players merged in</span>
+        <span class="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+          >{{ store.lastMergeCount() }} new players merged in</span
+        >
       }
-      <span class="toolbar-spacer"></span>
+      <span class="flex-1"></span>
       <button z-button zType="outline" zSize="sm" type="button" (click)="confirmReset()">
         <ng-icon name="lucideRotateCcw" data-icon="inline-start" />
         Reset to consensus
@@ -86,13 +93,13 @@
       </button>
     </section>
 
-    <section class="filters" aria-label="Filters">
+    <section class="flex flex-wrap items-center gap-2" aria-label="Filters">
       <div class="chip-group" role="group" aria-label="Positions">
         @for (pos of positions; track pos) {
           <button
             type="button"
-            class="chip-toggle chip-toggle--{{ pos.toLowerCase() }}"
-            [class.chip-toggle--on]="store.positions().includes(pos)"
+            class="chip-toggle"
+            [attr.data-pos]="pos"
             [attr.aria-pressed]="store.positions().includes(pos)"
             (click)="store.togglePosition(pos)"
           >
@@ -105,7 +112,7 @@
           All
         </button>
       }
-      <z-input-group class="search">
+      <z-input-group class="w-full sm:w-56">
         <input
           z-input
           [ngModel]="store.search()"
@@ -118,15 +125,17 @@
         </z-input-group-addon>
       </z-input-group>
       @if (store.isFiltered()) {
-        <span class="filter-hint">Filtered view: moves are relative to the visible players.</span>
+        <span class="text-xs text-muted-foreground"
+          >Filtered view: moves are relative to the visible players.</span
+        >
       }
     </section>
 
     @if (store.viewRows().length === 0) {
-      <p class="empty-copy">No players match the current filters.</p>
+      <p class="text-sm text-muted-foreground">No players match the current filters.</p>
     } @else {
       <ol
-        class="rank-list"
+        class="flex flex-col"
         cdkDropList
         [cdkDropListData]="store.viewRows()"
         (cdkDropListDropped)="onDrop($event)"
@@ -138,14 +147,22 @@
           let first = $first;
           let last = $last
         ) {
-          <li class="rank-item" cdkDrag [cdkDragData]="row" cdkDragLockAxis="y">
+          <li
+            class="flex flex-col in-[.cdk-drop-list-dragging]:transition-transform in-[.cdk-drop-list-dragging]:duration-200 [&.cdk-drag-animating]:transition-transform [&.cdk-drag-animating]:duration-200 [&.cdk-drag-placeholder]:opacity-40 [&.cdk-drag-placeholder]:transition-none"
+            cdkDrag
+            [cdkDragData]="row"
+            cdkDragLockAxis="y"
+          >
             @if (row.tierStart) {
-              <div class="tier-header {{ tierClass(row) }}">
-                <span class="tier-label">Tier {{ row.tier }}</span>
+              <div
+                class="mt-2 flex items-center justify-between rounded-md bg-tier-soft px-2 py-0.5 text-xs font-bold tracking-wide uppercase"
+                [attr.data-tier]="row.tier"
+              >
+                <span>Tier {{ row.tier }}</span>
                 @if (row.hasBreakAbove) {
                   <button
                     type="button"
-                    class="tier-remove"
+                    class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-black/10 hover:text-foreground"
                     (click)="store.toggleTierBreak(row.index)"
                     [attr.aria-label]="'Remove tier break above ' + row.entry.name"
                     title="Remove this tier break (merge with the tier above)"
@@ -155,25 +172,47 @@
                 }
               </div>
             }
-            <div class="rank-row" [class.rank-row--avoid]="row.entry.avoid">
-              <span class="drag-handle" cdkDragHandle aria-hidden="true" title="Drag to reorder">
+            <div
+              class="flex min-h-11 flex-wrap items-center gap-2 border-b border-border bg-background px-1 py-1"
+              [attr.data-avoid]="row.entry.avoid || null"
+            >
+              <span
+                class="flex cursor-grab touch-none items-center px-1 text-muted-foreground"
+                cdkDragHandle
+                aria-hidden="true"
+                title="Drag to reorder"
+              >
                 <ng-icon name="lucideGripVertical" />
               </span>
-              <span class="rank-num">{{ row.rank }}</span>
-              <span class="pos-badge pos-{{ row.entry.position.toLowerCase() }}">{{
-                row.entry.position
+              <span class="w-8 shrink-0 text-right text-sm font-semibold tabular-nums">{{
+                row.rank
               }}</span>
-              <span class="player-name">
+              <span
+                class="w-8 shrink-0 rounded border text-center text-2xs font-bold pos-tint"
+                [attr.data-pos]="row.entry.position"
+                >{{ row.entry.position }}</span
+              >
+              <span
+                class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm font-medium in-data-avoid:text-muted-foreground in-data-avoid:line-through in-data-avoid:decoration-destructive/60"
+              >
                 {{ row.entry.name }}
-                <span class="team">{{ row.entry.team ?? "FA" }}</span>
+                <span class="text-xs font-normal text-muted-foreground">{{
+                  row.entry.team ?? "FA"
+                }}</span>
                 @if (row.entry.avoid) {
-                  <span class="avoid-badge">Avoid</span>
+                  <span
+                    class="rounded-full bg-destructive/10 px-1.5 text-[0.6875rem] font-semibold text-destructive no-underline"
+                    >Avoid</span
+                  >
                 }
                 @if (row.entry.note && editingNoteId() !== row.entry.playerId) {
-                  <span class="note-text">{{ row.entry.note }}</span>
+                  <span
+                    class="basis-full truncate text-xs font-normal text-muted-foreground italic"
+                    >{{ row.entry.note }}</span
+                  >
                 }
               </span>
-              <span class="row-actions">
+              <span class="ml-auto flex shrink-0 items-center gap-0.5">
                 <button
                   z-button
                   zType="ghost"
@@ -200,7 +239,7 @@
                 </button>
                 <input
                   #rankInput
-                  class="rank-input"
+                  class="h-7 w-12 rounded-md border border-input px-1 text-center text-xs"
                   type="number"
                   inputmode="numeric"
                   min="1"
@@ -225,11 +264,12 @@
                   </button>
                 }
                 <button
+                  class="data-on:text-primary"
                   z-button
                   zType="ghost"
                   zSize="icon-sm"
                   type="button"
-                  [class.is-on]="!!row.entry.note"
+                  [attr.data-on]="!!row.entry.note || null"
                   (click)="toggleNote(row.entry.playerId)"
                   [attr.aria-label]="'Note for ' + row.entry.name"
                   title="Note"
@@ -237,11 +277,12 @@
                   <ng-icon name="lucideStickyNote" />
                 </button>
                 <button
+                  class="data-avoid:text-destructive"
                   z-button
                   zType="ghost"
                   zSize="icon-sm"
                   type="button"
-                  [class.is-avoid]="row.entry.avoid"
+                  [attr.data-avoid]="row.entry.avoid || null"
                   [attr.aria-pressed]="!!row.entry.avoid"
                   (click)="store.toggleAvoid(row.entry.playerId)"
                   [attr.aria-label]="'Avoid ' + row.entry.name"
@@ -252,10 +293,10 @@
               </span>
             </div>
             @if (editingNoteId() === row.entry.playerId) {
-              <div class="note-editor">
+              <div class="flex items-center gap-2 border-b border-border px-2 py-2">
                 <input
                   #noteInput
-                  class="note-input"
+                  class="h-8 min-w-0 flex-1 rounded-lg border border-input px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                   [value]="row.entry.note ?? ''"
                   [attr.maxlength]="noteMax"
                   placeholder="Note (e.g. target in round 3)"
@@ -273,7 +314,10 @@
                 </button>
               </div>
             }
-            <div *cdkDragPreview class="drag-preview">
+            <div
+              *cdkDragPreview
+              class="rounded-md border border-border bg-background px-3 py-2 text-sm font-medium shadow-lg"
+            >
               {{ row.rank }}. {{ row.entry.name }} ({{ row.entry.position }})
             </div>
           </li>

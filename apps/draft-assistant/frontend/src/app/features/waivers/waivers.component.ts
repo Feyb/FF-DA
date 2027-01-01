@@ -14,7 +14,6 @@ import { WAIVER_POSITIONS, WAIVER_WEIGHTS, WaiverPosition, WaiverSuggestion } fr
 @Component({
   selector: "app-waivers",
   templateUrl: "./waivers.component.html",
-  styleUrl: "./waivers.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [WaiversStore],
   imports: [

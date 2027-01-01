@@ -1,21 +1,58 @@
+import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from "@angular/core";
-import { NgClass } from "@angular/common";
 import { ZardSidebarImports } from "@/shared/components/sidebar";
 import { ZardTooltipImports } from "@/shared/components/tooltip";
-import { DraftStore } from "../draft.store";
+import { signed } from "../../../core/utils/format.util";
 import {
   PlayerSidebarContentDirective,
   PlayerSidebarHeaderComponent,
 } from "../../../shared/components/player-sidebar";
 import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
+import { effGradeFromScore } from "../draft-display.util";
+import { DraftStore } from "../draft.store";
+
+interface Metric {
+  label: string;
+  tip: string;
+  value: string;
+  tone: string;
+  note?: string;
+}
+
+interface MetricSection {
+  title: string;
+  rows: Metric[][];
+  note?: string;
+}
+
+type Value = number | null | undefined;
+
+const isNumber = (v: Value): v is number => v != null && isFinite(v);
+const num = (v: Value, decimals = 0): string => (isNumber(v) ? v.toFixed(decimals) : "—");
+const pct = (v: Value): string => (isNumber(v) ? `${Math.round(v * 100)}%` : "—");
+const prefixed = (prefix: string, v: Value): string => (v != null ? `${prefix}${v}` : "—");
+
+const metric = (label: string, tip: string, value: string, tone = "text-foreground"): Metric => ({
+  label,
+  tip,
+  value,
+  tone,
+});
+
+const EFF_TONES: Record<string, string> = {
+  "A+": "text-success-strong",
+  A: "text-success-strong",
+  B: "text-info-strong",
+  C: "text-warning",
+  D: "text-danger-strong",
+};
 
 @Component({
   selector: "app-player-detail-drawer",
   templateUrl: "./player-detail-drawer.component.html",
-  styleUrl: "./player-detail-drawer.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    NgClass,
+    NgTemplateOutlet,
     ZardSidebarImports,
     ZardTooltipImports,
     PlayerSidebarContentDirective,
@@ -33,57 +70,226 @@ export class PlayerDetailDrawerComponent {
 
   protected readonly detail = computed(() => {
     const id = this.shownId();
-    if (!id) return null;
-    const row = this.store.enrichedRows().find((r) => r.playerId === id) ?? null;
-    if (!row) return null;
-
-    return {
-      row,
-      nflStats: this.store.playerStatsMap().get(id) ?? null,
-      pfrStats: this.store.pfrStatsMap().get(id) ?? null,
-      ngsStats: this.store.ngsStatsMap().get(id) ?? null,
-      ffOpp: this.store.ffOppMap().get(id) ?? null,
-      nflPick: this.store.draftPicksMap().get(id) ?? null,
-      needMult: this.store.needMultiplierByPlayer().get(id) ?? null,
-      mc: this.store.mcConfidenceByPlayer().get(id) ?? null,
-      eff: this.store.effScoreByPlayer().get(id) ?? null,
-    };
+    const row = id ? this.store.enrichedRows().find((r) => r.playerId === id) : null;
+    return row ? { row, sections: this.buildSections(row) } : null;
   });
 
-  protected fmtNum(val: number | null | undefined, decimals = 0): string {
-    if (val == null || !isFinite(val)) return "—";
-    return val.toFixed(decimals);
-  }
+  private buildSections(row: ReturnType<typeof this.store.enrichedRows>[number]): MetricSection[] {
+    const id = row.playerId;
+    const nfl = this.store.playerStatsMap().get(id);
+    const pfr = this.store.pfrStatsMap().get(id);
+    const ngs = this.store.ngsStatsMap().get(id);
+    const opportunity = this.store.ffOppMap().get(id);
+    const pick = this.store.draftPicksMap().get(id);
+    const eff = this.store.effScoreByPlayer().get(id);
+    const effGrade = effGradeFromScore(eff);
+    const effTone = effGrade ? EFF_TONES[effGrade] : undefined;
+    const trend = row.fantasyCalcTrend30Day;
+    const trendTone = trend && trend > 0 ? "text-success" : trend ? "text-danger" : undefined;
+    const ffcAdp = metric(
+      "FFC ADP",
+      "FantasyFootballCalculator ADP (mean ± std dev across drafts)",
+      num(row.adpMean, 1),
+    );
 
-  protected fmtPct(val: number | null | undefined): string {
-    if (val == null || !isFinite(val)) return "—";
-    return `${Math.round(val * 100)}%`;
-  }
-
-  protected trendLabel(val: number | null | undefined): string {
-    if (val == null) return "—";
-    return val > 0 ? `+${val}` : String(val);
-  }
-
-  protected trendClass(val: number | null | undefined): string {
-    if (val == null) return "";
-    return val > 0 ? "trend-up" : val < 0 ? "trend-down" : "";
-  }
-
-  protected effGradeLabel(eff: number | null): string {
-    if (eff === null) return "—";
-    if (eff >= 1.5) return "A+";
-    if (eff >= 0.75) return "A";
-    if (eff >= 0) return "B";
-    if (eff >= -0.75) return "C";
-    return "D";
-  }
-
-  protected effGradeClass(eff: number | null): string {
-    if (eff === null) return "";
-    if (eff >= 0.75) return "eff-a";
-    if (eff >= 0) return "eff-b";
-    if (eff >= -0.75) return "eff-c";
-    return "eff-d";
+    return [
+      {
+        title: "Consensus Rankings",
+        rows: [
+          [
+            metric(
+              "KTC Value",
+              "KeepTradeCut dynasty value (higher = more valuable)",
+              num(row.ktcValue),
+            ),
+            metric("KTC Rank", "Overall rank on KeepTradeCut", prefixed("#", row.ktcRank)),
+          ],
+          [
+            metric(
+              "KTC Pos Rank",
+              "Positional rank on KeepTradeCut (e.g. WR4)",
+              prefixed(row.position, row.ktcPositionalRank),
+            ),
+            metric("KTC Tier", "Overall tier on KeepTradeCut", prefixed("T", row.overallTier)),
+          ],
+          [
+            metric(
+              "Flock Rank",
+              "Flock community consensus overall rank",
+              prefixed("#", row.averageRank),
+            ),
+            metric(
+              "Flock Tier",
+              "Flock consensus overall tier",
+              prefixed("T", row.flockAverageTier),
+            ),
+          ],
+          [
+            metric(
+              "Flock Pos Rank",
+              "Flock positional rank",
+              prefixed(row.position, row.flockAveragePositionalRank),
+            ),
+            metric(
+              "Flock Pos Tier",
+              "Flock positional tier",
+              prefixed("T", row.flockAveragePositionalTier),
+            ),
+          ],
+          [
+            metric(
+              "FantasyCalc",
+              "FantasyCalc value for this draft type",
+              num(row.fantasyCalcValue),
+            ),
+            metric(
+              "FC 30d",
+              "FantasyCalc value change over 30 days",
+              trend == null ? "—" : signed(trend),
+              trendTone,
+            ),
+          ],
+          [
+            metric(
+              "FantasyPros ADP",
+              "FantasyPros average draft position rank",
+              prefixed("#", row.fpAdpRank),
+            ),
+            isNumber(row.adpStd) ? { ...ffcAdp, note: `±${num(row.adpStd, 1)}` } : ffcAdp,
+          ],
+        ],
+      },
+      {
+        title: "Draft Score",
+        note: "Age, NFL stats and college metrics are shown for information and do not change the score.",
+        rows: [
+          [
+            metric(
+              "Tier",
+              "Overall tier. A better tier always ranks first; the score orders players inside a tier",
+              prefixed("T", row.rankingTier),
+            ),
+            metric(
+              "Final WCS",
+              "Value × need × (1 + waiting bonus)",
+              num(row.weightedCompositeScore, 1),
+              "text-primary-active",
+            ),
+          ],
+          [
+            metric(
+              "Value",
+              "Consensus of the ranking sources for this draft type, best player = 100",
+              num(row.baseValue, 1),
+            ),
+            metric(
+              "Need",
+              "Multiplier: how much your roster needs this position",
+              `×${num(this.store.needMultiplierByPlayer().get(id), 2)}`,
+            ),
+          ],
+          [
+            metric(
+              "Waiting bonus",
+              "Bonus of 0 to 15 % when the position gets worse until your next pick",
+              row.waitingBonus !== null ? `+${pct(row.waitingBonus)}` : "—",
+            ),
+            metric(
+              "Still there",
+              "Chance that this player is still available at your next pick",
+              pct(row.pAvailAtNext),
+            ),
+          ],
+          [
+            metric(
+              "Simulated",
+              "The same chance from 1 000 simulated drafts",
+              pct(this.store.mcConfidenceByPlayer().get(id)),
+            ),
+            metric(
+              "Divergence",
+              "Spread across ranking sources (high = analysts disagree)",
+              num(row.baseValueDivergence, 1),
+            ),
+          ],
+        ],
+      },
+      {
+        title: `Advanced Metrics${nfl ? ` (${nfl.season})` : ""}`,
+        rows: [
+          [
+            metric(
+              "NFL Draft",
+              "NFL draft year, round and pick",
+              pick ? `${pick.season} R${pick.round} #${pick.pick}` : "—",
+            ),
+            metric("Games", "Regular-season games played", num(nfl?.games)),
+          ],
+          [
+            metric(
+              "WOPR",
+              "Weighted Opportunity Rating: 1.5×target share + 0.7×air yards share",
+              num(nfl?.wopr, 3),
+            ),
+            metric("Air Yds%", "Share of team's total air yards", num(nfl?.air_yards_share, 3)),
+          ],
+          [
+            metric("Snap%", "Share of the team's offensive snaps", pct(nfl?.snap_pct)),
+            metric("aDOT", "Average depth of target in yards", num(pfr?.adot, 1)),
+          ],
+          [
+            metric("CPOE", "Completion % over expected (QBs only)", num(ngs?.cpoe, 1)),
+            metric(
+              "Wtd Opp",
+              "Weighted opportunity: targets + half of the rush attempts",
+              num(opportunity?.weighted_opportunity, 1),
+            ),
+          ],
+          [
+            metric(
+              "EffScore",
+              "Composite efficiency z-score (position-normalized nflverse metrics)",
+              num(eff, 2),
+              effTone,
+            ),
+            metric(
+              "Eff Grade",
+              "Letter grade derived from EffScore (A+ to D)",
+              effGrade ?? "—",
+              effTone,
+            ),
+          ],
+        ],
+      },
+      {
+        title: "College Metrics",
+        rows: [
+          [
+            metric(
+              "RAS",
+              "Relative Athletic Score (0–10): combine testing vs. historical positional peers",
+              num(row.ras, 2),
+            ),
+            metric(
+              "Dominator %",
+              "College target/rush share: % of team's total receiving/rushing production",
+              pct(row.dominatorRating),
+            ),
+          ],
+          [
+            metric(
+              "Breakout Age",
+              "Age at first season with ≥20% college dominator rating",
+              num(row.breakoutAge, 1),
+            ),
+            metric(
+              "Rookie Score",
+              "Composite: draft capital × CFBD metrics (rookies only)",
+              num(row.rookieScore, 1),
+            ),
+          ],
+        ],
+      },
+    ];
   }
 }

@@ -1,14 +1,17 @@
 @for (alert of store.tierDropAlerts(); track alert.id) {
-  <div class="tier-alert-banner" role="alert">
-    <ng-icon name="lucideTrendingDown" />
-    <span>{{ tierAlertLabel(alert) }}</span>
+  <div
+    class="flex items-center gap-2.5 px-3.5 py-2.5 bg-warning-bg border border-warning-border-strong rounded-sm text-[0.875rem] font-semibold text-warning-fg-strong animate-in fade-in slide-in-from-top-2 duration-250"
+    role="alert"
+  >
+    <ng-icon class="text-warning shrink-0" name="lucideTrendingDown" />
+    <span class="flex-1">{{ tierAlertLabel(alert) }}</span>
     <button
       type="button"
-      class="tier-alert-dismiss"
+      class="cursor-pointer text-warning-fg-strong p-0.5 rounded-full flex items-center transition-colors hover:bg-current/12"
       (click)="dismissAlert(alert.id)"
       aria-label="Dismiss"
     >
-      <ng-icon name="lucideX" />
+      <ng-icon class="text-warning shrink-0 size-4" name="lucideX" />
     </button>
   </div>
 }

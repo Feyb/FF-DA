@@ -1,17 +1,15 @@
 <button
-  class="toggle-btn"
-  [class.is-dark]="appStore.darkMode()"
-  [class.expanding]="isExpanding()"
+  class="relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full outline-offset-2 transition-colors hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-current data-expanding:animate-[toggle-bounce_0.45s_cubic-bezier(0.34,1.56,0.64,1)_both]"
+  [attr.data-expanding]="isExpanding() || null"
   (click)="onToggle()"
-  (animationend)="onAnimationEnd()"
+  (animationend)="isExpanding.set(false)"
   [attr.aria-label]="appStore.darkMode() ? 'Switch to light mode' : 'Switch to dark mode'"
   [attr.aria-pressed]="appStore.darkMode()"
   type="button"
 >
   <svg
-    class="toggle-icon"
+    class="size-5.5 overflow-visible in-aria-pressed:-rotate-25 in-aria-pressed:transition-transform in-aria-pressed:duration-500 in-aria-pressed:ease-spring"
     viewBox="0 0 24 24"
-    xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
     focusable="false"
   >
@@ -19,19 +17,26 @@
       <!-- A mask carves the crescent, so that no background colour hack is needed. -->
       <mask [id]="maskId">
         <rect width="24" height="24" fill="white" />
-        <circle class="crescent-cutout" cx="12" cy="12" r="5.25" />
+        <circle
+          class="-translate-x-5 translate-y-5 transition-[translate] duration-500 ease-spring in-aria-pressed:translate-x-[3px] in-aria-pressed:-translate-y-[3px]"
+          cx="12"
+          cy="12"
+          r="5.25"
+        />
       </mask>
     </defs>
 
-    <circle class="core" cx="12" cy="12" r="5" [attr.mask]="'url(#' + maskId + ')'" />
-
-    <line class="ray" x1="12" y1="1" x2="12" y2="3.5" />
-    <line class="ray" x1="12" y1="20.5" x2="12" y2="23" />
-    <line class="ray" x1="1" y1="12" x2="3.5" y2="12" />
-    <line class="ray" x1="20.5" y1="12" x2="23" y2="12" />
-    <line class="ray" x1="18.36" y1="3.34" x2="16.95" y2="4.76" />
-    <line class="ray" x1="5.64" y1="3.34" x2="7.05" y2="4.76" />
-    <line class="ray" x1="18.36" y1="20.66" x2="16.95" y2="19.24" />
-    <line class="ray" x1="5.64" y1="20.66" x2="7.05" y2="19.24" />
+    <circle
+      class="origin-[12px_12px] fill-current transition-transform duration-500 ease-spring in-aria-pressed:scale-120"
+      cx="12"
+      cy="12"
+      r="5"
+      [attr.mask]="'url(#' + maskId + ')'"
+    />
+    <path
+      class="origin-[12px_12px] stroke-current stroke-2 transition-[scale,opacity] duration-400 ease-spring in-aria-pressed:scale-0 in-aria-pressed:opacity-0"
+      stroke-linecap="round"
+      d="M12 1V3.5M12 20.5V23M1 12H3.5M20.5 12H23M18.36 3.34 16.95 4.76M5.64 3.34 7.05 4.76M18.36 20.66 16.95 19.24M5.64 20.66 7.05 19.24"
+    />
   </svg>
 </button>

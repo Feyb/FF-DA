@@ -1,11 +1,13 @@
-<section class="team-view-page">
+<section class="mx-auto px-3 py-3 flex flex-col gap-2.5 max-w-400 @container">
   @if (!appStore.selectedLeague()) {
     <app-page-header title="Team View" />
-    <section class="info-panel" role="status">
+    <section class="rounded-xl px-4 py-3 flex items-start gap-3 bg-panel border" role="status">
       <ng-icon name="lucideInfo" />
       <div>
-        <p class="info-panel-title">No league selected</p>
-        <p class="info-panel-copy">Select a league in Home first, then return to Team View.</p>
+        <p class="font-semibold">No league selected</p>
+        <p class="text-sm text-foreground/70">
+          Select a league in Home first, then return to Team View.
+        </p>
       </div>
     </section>
   } @else {
@@ -18,8 +20,8 @@
     }
 
     @if (store.availableRosters().length > 0 && (!store.selectedRosterId() || store.rating())) {
-      <div class="roster-picker">
-        <label class="inline-flex min-w-0 flex-col gap-1 roster-select">
+      <div class="flex items-center gap-2 flex-wrap">
+        <label class="w-56 text-[0.8125rem] inline-flex min-w-0 flex-col gap-1">
           <span class="text-xs leading-none font-medium text-muted-foreground">Roster</span>
           <select z-native-select (change)="onRosterSelect($event)">
             @if (!store.selectedRosterId()) {
@@ -44,7 +46,8 @@
           />
         }
         @if (store.ratingWarning()) {
-          <span class="warning-chip"
+          <span
+            class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] bg-warning-bg text-warning-fg"
             ><ng-icon name="lucideTriangleAlert" />{{ store.ratingWarning() }}</span
           >
         }
@@ -67,17 +70,21 @@
       />
 
       @if (store.lineupSuggestions().length > 0) {
-        <ul class="suggestions" aria-label="Lineup suggestions">
+        <ul class="flex flex-col gap-1" aria-label="Lineup suggestions">
           @for (s of store.lineupSuggestions(); track s.toStart.playerId) {
-            <li class="suggestion">
-              <ng-icon name="lucideArrowUpDown" />
-              <span class="suggestion-body">
-                <span class="suggestion-headline">
+            <li
+              class="flex items-start gap-1.5 rounded-lg px-2.5 py-1 text-xs min-w-0 bg-info-bg-soft border border-info-border/40 text-foreground"
+            >
+              <ng-icon class="text-info shrink-0 mt-0.25" name="lucideArrowUpDown" />
+              <span class="flex flex-wrap items-baseline gap-x-2 min-w-0">
+                <span class="min-w-0">
                   Wk {{ store.selectedWeek() }} · Start
                   <strong>{{ s.toStart.fullName }}</strong> over
                   <strong>{{ s.toSit.fullName }}</strong>
                 </span>
-                <span class="suggestion-reason">{{ s.reason }}</span>
+                <span class="text-[11px] min-w-0 wrap-anywhere text-foreground/65">{{
+                  s.reason
+                }}</span>
               </span>
             </li>
           }
@@ -109,12 +116,13 @@
           [startSitWeek]="store.selectedWeek()"
         />
       } @placeholder {
-        <div class="matchup-placeholder" aria-hidden="true"></div>
+        <div class="min-h-12" aria-hidden="true"></div>
       }
 
-      <div class="team-grid">
+      <div
+        class="grid gap-2.5 items-start grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(260px,300px)] @max-[1000px]:grid-cols-2 @max-[640px]:grid-cols-1"
+      >
         <app-team-view-roster-table
-          class="col-starters"
           title="Starters"
           [rows]="starterRows()"
           [showSlot]="true"
@@ -123,7 +131,7 @@
           emptyMessage="No starters set."
         />
 
-        <div class="col-depth">
+        <div class="flex flex-col gap-2.5 min-w-0">
           <app-team-view-roster-table
             title="Bench"
             [rows]="benchRows()"
@@ -136,7 +144,7 @@
         </div>
 
         <app-team-view-standings-panel
-          class="col-standings"
+          class="@max-[1000px]:col-[1/-1] @min-[1000px]:sticky @min-[1000px]:top-3"
           [standings]="store.leagueStandings()"
           [selectedRosterId]="store.selectedRosterId()"
         />

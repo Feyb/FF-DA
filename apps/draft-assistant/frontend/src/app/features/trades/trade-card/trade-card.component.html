@@ -1,13 +1,19 @@
-<article class="trade-card" [attr.aria-label]="'Trade with ' + trade().partnerName">
-  <header class="trade-header">
-    <span class="partner">
+<article
+  class="rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col gap-3 dark:border-slate-700 dark:bg-slate-900"
+  [attr.aria-label]="'Trade with ' + trade().partnerName"
+>
+  <header class="flex items-center justify-between gap-2">
+    <span class="flex items-center gap-1 font-semibold">
       <ng-icon aria-hidden="true" name="lucideArrowLeftRight" />
       {{ trade().partnerName }}
     </span>
-    <span class="fair-chip">{{ fairnessLabel() }}</span>
+    <span
+      class="text-xs font-semibold rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-emerald-800 whitespace-nowrap"
+      >{{ fairnessLabel() }}</span
+    >
   </header>
 
-  <div class="sides">
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
     @for (
       side of [
         { label: "You give", assets: trade().give },
@@ -15,18 +21,24 @@
       ];
       track side.label
     ) {
-      <section class="side">
-        <h3 class="side-title">{{ side.label }}</h3>
-        <ul class="asset-list">
+      <section>
+        <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          {{ side.label }}
+        </h3>
+        <ul class="flex flex-col gap-1">
           @for (asset of side.assets; track asset.id) {
             <li
-              class="asset"
-              [class]="posClass(asset.position)"
-              [class.asset--pick]="asset.kind === 'pick'"
+              class="flex items-center gap-2 rounded-lg border border-slate-200 px-2 py-1 text-sm pos-tint data-pick:border-dashed"
+              [attr.data-pos]="asset.position"
+              [attr.data-pick]="asset.kind === 'pick' || null"
             >
-              <span class="asset-pos">{{ asset.kind === "pick" ? "PICK" : asset.position }}</span>
-              <span class="asset-name">{{ asset.name }}</span>
-              <span class="asset-value">{{ asset[valueKey()] | number: "1.0-0" }}</span>
+              <span class="text-xs font-bold w-10 shrink-0">{{
+                asset.kind === "pick" ? "PICK" : asset.position
+              }}</span>
+              <span class="flex-1 truncate">{{ asset.name }}</span>
+              <span class="text-xs tabular-nums text-slate-500">{{
+                asset[valueKey()] | number: "1.0-0"
+              }}</span>
             </li>
           }
         </ul>
@@ -34,16 +46,24 @@
     }
   </div>
 
-  <div class="gains">
-    <span class="gain" [class.gain--up]="trade().userGain > 0">
+  <div class="flex flex-wrap gap-3 text-sm">
+    <span
+      class="flex items-center gap-1 text-rose-700 data-up:text-emerald-700"
+      [attr.data-up]="trade().userGain > 0 || null"
+    >
       <ng-icon
+        class="text-base size-4"
         aria-hidden="true"
         [name]="trade().userGain > 0 ? 'lucideArrowUp' : 'lucideArrowDown'"
       />
       You {{ pct(trade().userGain) }}
     </span>
-    <span class="gain" [class.gain--up]="trade().partnerGain > 0">
+    <span
+      class="flex items-center gap-1 text-rose-700 data-up:text-emerald-700"
+      [attr.data-up]="trade().partnerGain > 0 || null"
+    >
       <ng-icon
+        class="text-base size-4"
         aria-hidden="true"
         [name]="trade().partnerGain > 0 ? 'lucideArrowUp' : 'lucideArrowDown'"
       />
@@ -52,7 +72,7 @@
   </div>
 
   @if (trade().reasons.length > 0) {
-    <ul class="reasons">
+    <ul class="list-disc pl-5 text-sm text-slate-600 flex flex-col gap-0.5 dark:text-slate-300">
       @for (reason of trade().reasons; track reason) {
         <li>{{ reason }}</li>
       }

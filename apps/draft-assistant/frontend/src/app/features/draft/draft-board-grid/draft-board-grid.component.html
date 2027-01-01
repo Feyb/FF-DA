@@ -1,32 +1,42 @@
-<div class="board-outer p-2" [style.--board-teams]="teamCount()">
+<div
+  data-board
+  class="w-full max-h-[var(--board-max-height,none)] overflow-auto overscroll-contain p-2"
+  [style.--board-teams]="teamCount()"
+>
   @if (isLoading() || teamCount() === 0) {
     <div
-      class="board-skeleton"
-      [ngStyle]="{
-        'grid-template-columns': 'repeat(' + skeletonColumns.length + ', minmax(0, 1fr))',
-      }"
+      class="grid gap-0.5 max-md:min-w-[calc(var(--board-teams,12)_*_4.75rem)]"
+      [style.grid-template-columns]="'repeat(' + skeletonColumns.length + ', minmax(0, 1fr))'"
     >
       @for (col of skeletonColumns; track col) {
-        <div class="skeleton-header"></div>
+        <div class="h-10 rounded-[6px] bg-accent animate-pulse"></div>
       }
       @for (row of skeletonRows; track row) {
         @for (col of skeletonColumns; track col) {
-          <div class="skeleton-cell"></div>
+          <div class="h-10.5 rounded bg-muted animate-pulse odd:[animation-delay:0.15s]"></div>
         }
       }
     </div>
   } @else {
-    <div class="board-headers" [ngStyle]="{ 'grid-template-columns': gridColumnsStyle() }">
+    <div
+      data-headers
+      class="grid gap-0.5 sticky top-0 z-10 bg-background pb-0.5 border-b max-md:min-w-[calc(var(--board-teams,12)_*_4.75rem)]"
+      [style.grid-template-columns]="gridColumnsStyle()"
+    >
       @for (header of headers(); track header.slot) {
-        <div class="header-cell" [class.header-mine]="header.isMyTeam">
+        <div
+          class="flex flex-col items-center gap-0.5 px-0.5 pt-1 pb-0.75 rounded-[6px_6px_0_0] text-center overflow-hidden min-w-0 data-header-mine:bg-primary/8 data-header-mine:shadow-[inset_0_-3px_0_var(--primary)]"
+          [attr.data-header-mine]="header.isMyTeam || null"
+        >
           <img
-            class="header-avatar"
-            [src]="avatarUrl(header.avatarId) || fallbackAvatar"
+            class="border-2 border-transparent size-5.5 in-data-header-mine:border-primary"
+            [appAvatar]="header.avatarId"
             [alt]="header.displayName"
-            loading="lazy"
-            (error)="onImgError($event)"
           />
-          <span class="header-name" [attr.title]="header.displayName">
+          <span
+            class="text-3xs font-semibold w-full text-center truncate"
+            [attr.title]="header.displayName"
+          >
             {{ header.displayName }}
           </span>
         </div>
@@ -34,40 +44,49 @@
     </div>
 
     @for (row of gridRows(); track row.round) {
-      <div class="board-row" [ngStyle]="{ 'grid-template-columns': gridColumnsStyle() }">
+      <div
+        class="grid gap-0.5 mb-0.5 max-md:min-w-[calc(var(--board-teams,12)_*_4.75rem)]"
+        [style.grid-template-columns]="gridColumnsStyle()"
+      >
         @for (cell of row.cells; track cell.pickNo) {
           <div
-            class="board-cell"
-            [class.cell-current]="cell.isCurrentPick"
-            [class.cell-mine-empty]="cell.isMyTeam && !cell.pick && !cell.isCurrentPick"
-            [class.cell-picked]="!!cell.pick"
-            [class.cell-traded]="cell.isTraded"
-            [ngClass]="cell.pick ? positionClass(cell.position) : ''"
+            class="relative min-h-10.5 px-1 py-0.75 bg-muted border rounded flex flex-col gap-0.5 overflow-hidden min-w-0 pos-tint data-cell-current:bg-info-border-strong/10! data-cell-current:shadow-[0_0_0_2px_var(--color-info-border-strong)] data-cell-current:border-info-border-strong data-cell-mine-empty:border-2 data-cell-mine-empty:border-primary data-cell-mine-empty:bg-primary/6 not-data-pos:data-cell-traded:border-warning-border data-cell-traded:shadow-[inset_3px_0_0_var(--color-warning-border)]"
+            [attr.data-cell-current]="cell.isCurrentPick || null"
+            [attr.data-cell-mine-empty]="
+              (cell.isMyTeam && !cell.pick && !cell.isCurrentPick) || null
+            "
+            [attr.data-cell-traded]="cell.isTraded || null"
+            [attr.data-pos]="cell.position"
             [attr.aria-label]="
               cell.pick
                 ? (cell.playerLastName ?? 'Pick') + ' ' + (cell.position ?? '')
                 : 'Empty pick ' + cell.pickLabel
             "
           >
-            <span class="cell-label">{{ cell.pickLabel }}</span>
+            <span
+              class="text-[0.62rem] font-bold text-foreground/50 leading-none tracking-[0.01em]"
+              >{{ cell.pickLabel }}</span
+            >
 
             @if (cell.pick) {
-              <div class="cell-content">
+              <div class="flex items-center gap-1 mt-0.5 min-w-0">
                 <img
-                  class="cell-thumb"
-                  [src]="playerHeadshotUrl(cell.playerId!)"
+                  class="size-5"
+                  [appHeadshot]="cell.playerId"
                   [alt]="cell.playerLastName ?? ''"
-                  loading="lazy"
-                  (error)="onImgError($event)"
                 />
-                <div class="cell-player-info">
-                  <span class="cell-last-name">{{ cell.playerLastName }}</span>
-                  <span class="cell-position">{{ cell.position }}</span>
+                <div class="min-w-0 flex-1 flex flex-col">
+                  <span class="font-bold text-[0.68rem] leading-[1.2] truncate">{{
+                    cell.playerLastName
+                  }}</span>
+                  <span class="text-[0.6rem] font-semibold opacity-65 leading-none uppercase">{{
+                    cell.position
+                  }}</span>
                 </div>
                 @if (cell.overallTier !== null) {
                   <span
-                    class="cell-tier-badge"
-                    [ngClass]="tierClass(cell.overallTier)"
+                    class="absolute top-0.75 right-0.75 text-[0.55rem] font-extrabold px-0.75 py-0.25 rounded-[3px] opacity-85 leading-[1.2] border-2 border-tier bg-tier-soft"
+                    [attr.data-tier]="cell.overallTier"
                     [attr.aria-label]="'Tier ' + cell.overallTier"
                     >T{{ cell.overallTier }}</span
                   >
@@ -75,7 +94,7 @@
                 @let fpAdpRank = fpAdpRankByPlayerId().get(cell.playerId ?? "");
                 @if (fpAdpRank !== undefined && fpAdpRank !== null) {
                   <span
-                    class="cell-fp-adp-badge"
+                    class="absolute bottom-0.75 right-0.75 text-[0.55rem] font-semibold px-0.75 py-0.25 rounded-[3px] bg-foreground/8 text-foreground/55 leading-[1.2]"
                     [attr.aria-label]="'FP ADP #' + fpAdpRank"
                     title="FantasyPros ADP"
                     >#{{ fpAdpRank }}</span
@@ -83,13 +102,13 @@
                 }
               </div>
             } @else {
-              <span class="cell-arrow" aria-hidden="true">
+              <span class="text-[0.75rem] text-foreground/30 self-end mt-auto" aria-hidden="true">
                 {{ row.flowRight ? "→" : "←" }}
               </span>
             }
             @if (cell.tradedToDisplayName) {
               <span
-                class="cell-traded-to"
+                class="mt-auto text-[0.58rem] font-bold text-warning-fg truncate"
                 [attr.title]="'Now owned by ' + cell.tradedToDisplayName"
               >
                 {{ cell.tradedToDisplayName }}

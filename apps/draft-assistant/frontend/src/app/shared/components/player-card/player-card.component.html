@@ -1,117 +1,138 @@
+<ng-template #badges>
+  @if (!isDrafted()) {
+    @if (isRookie()) {
+      <span
+        class="{{
+          badge
+        }} border-warning-border-strong bg-warning-bg-soft px-1 text-warning-fg-strong"
+        title="Current-year rookie"
+        >R</span
+      >
+    }
+    @if (avoided()) {
+      <span
+        class="{{ badge }} border-destructive/50 px-1 text-destructive uppercase"
+        title="On your avoid list (My Rankings)"
+        >Avoid</span
+      >
+    }
+    @if (injury(); as injury) {
+      <span class="{{ badge }} px-1.25 {{ injury.tone }}" [title]="injuryStatus()">{{
+        injury.label
+      }}</span>
+    }
+    @if ((trendingAdds() ?? 0) > 0) {
+      <span
+        class="ml-1 shrink-0 text-[0.6rem] font-bold text-success"
+        title="Trending up on FantasyCalc"
+        >↑</span
+      >
+    }
+    @if (isGoingSoon()) {
+      <span
+        class="ml-1.25 shrink-0 animate-pulse rounded-full border border-warning-border bg-warning-bg px-1.25 text-[0.6rem] font-bold text-warning-fg"
+        title="Expected to be picked very soon"
+        >Soon</span
+      >
+    }
+    @if (availabilityRisk() === "at-risk") {
+      <span
+        class="shrink-0 rounded-full bg-danger-bg px-1.5 py-0.5 text-[0.7rem] font-semibold text-danger-fg"
+        >Risk</span
+      >
+    }
+  }
+  <app-player-news-button [playerId]="player().playerId" [playerName]="player().fullName" />
+</ng-template>
+
 @if (dense()) {
   <div
-    class="dense-row player-dense-cols"
-    [class.dense-row--drafted]="isDrafted()"
-    [class.dense-row--clickable]="clickable()"
+    class="{{
+      seasonLine() === undefined ? 'player-cols' : 'player-cols-stats'
+    }} min-h-9.5 border-b border-border/60 bg-panel pr-2 text-right text-[0.75rem] whitespace-nowrap text-foreground/78 tabular-nums hover:bg-[color-mix(in_srgb,var(--foreground)_5%,var(--color-panel))] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary data-clickable:cursor-pointer data-drafted:opacity-45"
+    [attr.data-drafted]="isDrafted() || null"
+    [attr.data-clickable]="clickable() || null"
     [attr.role]="clickable() ? 'button' : null"
     [attr.tabindex]="clickable() ? 0 : null"
     [attr.title]="denseTitle() || null"
     (click)="onCardClick()"
     (keydown)="onCardKeydown($event)"
   >
-    <span class="d-player">
-      <span class="pos-accent" [ngClass]="positionClass()" aria-hidden="true"></span>
-      <img
-        class="d-avatar"
-        [src]="playerHeadshotUrl(player().playerId)"
-        alt=""
-        loading="lazy"
-        (error)="onImageError($event)"
-      />
-      <span class="d-name-block">
-        <span class="d-name-line">
-          <span class="d-name" [class.player-name--drafted]="isDrafted()">{{
-            player().fullName
-          }}</span>
-          @if (isRookie() && !isDrafted()) {
-            <span class="rookie-badge" title="Current-year rookie">R</span>
-          }
-          @if (avoided() && !isDrafted()) {
-            <span class="avoid-badge" title="On your avoid list (My Rankings)">Avoid</span>
-          }
-          @if (!isDrafted() && injuryBadgeLabel()) {
-            <span
-              class="injury-badge"
-              [ngClass]="injuryBadgeClass()"
-              [title]="injuryStatus() ?? ''"
-              >{{ injuryBadgeLabel() }}</span
-            >
-          }
-          @if (!isDrafted() && trendingAdds() !== null && trendingAdds()! > 0) {
-            <span class="trending-badge" title="Trending up on FantasyCalc">↑</span>
-          }
-          @if (!isDrafted() && isGoingSoon()) {
-            <span class="going-soon-badge" title="Expected to be picked very soon">Soon</span>
-          }
-          @if (!isDrafted() && availabilityRisk() === "at-risk") {
-            <span class="availability-badge at-risk">Risk</span>
-          }
-          @if (showNews()) {
-            <app-player-news-button
-              [playerId]="player().playerId"
-              [playerName]="player().fullName"
-            />
-          }
+    <span
+      class="flex min-w-0 items-center gap-2 self-stretch text-left text-[0.8125rem] text-foreground normal-nums"
+      [attr.data-pos]="player().position"
+    >
+      <span class="w-0.75 shrink-0 self-stretch bg-pos" aria-hidden="true"></span>
+      <img class="size-6.5" [appHeadshot]="player().playerId" />
+      <span class="flex min-w-0 flex-col leading-[1.2]">
+        <span class="flex min-w-0 items-center gap-1">
+          <span
+            class="truncate font-semibold in-data-drafted:text-ink-disabled in-data-drafted:line-through"
+            >{{ player().fullName }}</span
+          >
+          <ng-container [ngTemplateOutlet]="badges" />
         </span>
-        <span class="d-meta">
-          <span class="pos-badge pos-badge--{{ player().position.toLowerCase() }}">{{
-            player().position
-          }}</span>
+        <span class="flex items-center gap-1 text-2xs text-ink-faint">
+          <span
+            class="rounded bg-pos-soft px-1 text-[0.5625rem] font-bold tracking-wider text-pos-ink"
+            >{{ player().position }}</span
+          >
           {{ player().team ?? "FA" }}
           @if (player().age !== null) {
             · {{ player().age }}y
           }
-          @if (effGrade(); as eff) {
+          @if (effGrade(); as grade) {
             ·
-            <span class="d-eff" [ngClass]="effGradePillClass()" title="Efficiency grade">{{
-              eff
-            }}</span>
+            <span class="font-bold {{ effTone() }}" title="Efficiency grade">{{ grade }}</span>
           }
         </span>
       </span>
     </span>
 
     @if (seasonLine() !== undefined) {
-      <span class="d-num d-strong d-stat" [title]="seasonCells().gpTitle">{{
+      <span class="font-bold text-foreground" [title]="seasonCells().gpTitle">{{
         seasonCells().ppg
       }}</span>
-      <span class="d-num d-stat d-pts">{{ seasonCells().points }}</span>
-      <span class="d-num d-stat">{{ seasonCells().finish }}</span>
+      <span>{{ seasonCells().points }}</span>
+      <span>{{ seasonCells().finish }}</span>
     }
-    <span class="d-num d-wcs">
-      @if (wcsDisplay()) {
-        <span class="wcs-badge" [ngClass]="wcsColorClass()" title="Weighted Composite Score">{{
-          wcsDisplay()
-        }}</span>
+    <span>
+      @if (wcsScore() !== null) {
+        <span
+          class="rounded-[0.3rem] px-[0.3rem] text-2xs font-bold {{ wcsTone() }}"
+          title="Weighted Composite Score"
+          >{{ wcsScore() | number: "1.0-0" }}</span
+        >
       } @else {
         —
       }
     </span>
-    <span class="d-num d-strong" [title]="rankLabel() || 'Rank'">{{
+    <span class="font-bold text-foreground" [title]="rankLabel() || 'Rank'">{{
       shownRank() !== null ? "#" + shownRank() : "—"
     }}</span>
-    @if (posTierLabel(); as ptl) {
+    @if (posTierLabel(); as label) {
       <span
-        class="d-num d-postier"
-        [class.d-postier--last]="posTierLast()"
+        class="text-2xs font-semibold data-last:text-caution-border"
+        [attr.data-last]="posTierLast() || null"
         [title]="
           posTierLast()
             ? 'Last ' + player().position + ' in this tier — positional tier drop after this pick'
-            : ptl
+            : label
         "
-        >{{ ptl }}
+        >{{ label }}
         @if (posTierLast()) {
-          <span class="d-postier-mark" aria-label="last in tier">!</span>
+          <span class="ml-[0.15rem] font-extrabold" aria-label="last in tier">!</span>
         }
       </span>
     } @else {
-      <span class="d-num">{{
+      <span>{{
         shownPositionRank() !== null ? player().position + shownPositionRank() : "—"
       }}</span>
     }
-    <span class="d-num d-tier">
+    <span>
       <span
-        [class]="tierChipClass()"
+        class="inline-flex h-4.5 min-w-5 items-center justify-center rounded border text-2xs font-bold text-foreground data-tier:border-tier data-tier:bg-tier-soft"
+        [attr.data-tier]="isDrafted() ? null : (tier() ?? positionalTier())"
         [title]="
           'Overall tier ' +
           (tier() ?? '—') +
@@ -123,30 +144,33 @@
         >{{ tier() ?? positionalTier() ?? "—" }}</span
       >
     </span>
-    <span class="d-num d-adp" [ngClass]="adpDeltaClass()" title="ADP delta (+ = value)">{{
-      adpDeltaLabel() || "—"
+    <span title="ADP delta (+ = value)">{{
+      adpDelta() === null ? "—" : (adpDelta()! > 0 ? "+" : "") + adpDelta()
     }}</span>
-    <span class="d-actions">
+    <span class="flex items-center justify-end gap-0.5">
       @if (showCompare()) {
         <button
           type="button"
-          class="d-compare"
-          [class.d-compare--active]="compared()"
+          class="inline-flex cursor-pointer items-center p-0.5 text-ink-faint aria-pressed:text-primary-active"
           (click)="onCompareClick($event)"
           (keydown)="$event.stopPropagation()"
           [attr.aria-pressed]="compared()"
-          [attr.aria-label]="compared() ? 'Remove from comparison' : 'Add to comparison'"
-          [title]="compared() ? 'Remove from comparison' : 'Add to comparison'"
+          [attr.aria-label]="compareLabel()"
+          [title]="compareLabel()"
         >
-          <ng-icon [name]="compared() ? 'lucideSquareCheck' : 'lucideArrowLeftRight'" />
+          <ng-icon
+            class="size-4"
+            [name]="compared() ? 'lucideSquareCheck' : 'lucideArrowLeftRight'"
+          />
         </button>
       }
       @if (showStar() && !isDrafted()) {
         <button
           type="button"
-          class="d-star"
-          [class.d-star--active]="starred()"
+          class="cursor-pointer p-0.5 text-[1rem] leading-none text-ink-faint aria-pressed:text-star"
           (click)="onStarClick($event)"
+          (keydown)="$event.stopPropagation()"
+          [attr.aria-pressed]="starred()"
           [attr.aria-label]="starred() ? 'Unstar player' : 'Star player'"
         >
           {{ starred() ? "★" : "☆" }}
@@ -156,185 +180,42 @@
   </div>
 } @else {
   <div
-    class="player-card"
-    [class.player-card--drafted]="isDrafted()"
-    [class.player-card--clickable]="clickable()"
-    [ngClass]="tierColorClass()"
-    [attr.role]="clickable() ? 'button' : null"
-    [attr.tabindex]="clickable() ? 0 : null"
-    (click)="onCardClick()"
-    (keydown)="onCardKeydown($event)"
+    class="flex overflow-hidden rounded-md border-2 border-line bg-card transition-shadow hover:shadow-sm"
+    [attr.data-pos]="player().position"
   >
-    <span class="pos-accent" [ngClass]="positionClass()" aria-hidden="true"></span>
-
-    <div class="card-inner">
-      <div class="card-header">
-        <img
-          class="player-avatar"
-          [src]="playerHeadshotUrl(player().playerId)"
-          [alt]="player().fullName"
-          loading="lazy"
-          (error)="onImageError($event)"
-        />
-
-        <div class="player-meta">
-          <span class="player-name" [class.player-name--drafted]="isDrafted()">
+    <span class="w-1 shrink-0 bg-pos" aria-hidden="true"></span>
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2 p-2">
+        <img class="size-9" [appHeadshot]="player().playerId" [alt]="player().fullName" />
+        <div class="flex min-w-0 flex-col gap-0.5">
+          <span class="truncate text-[0.875rem] font-semibold">
             {{ player().fullName }}
-            @if (isRookie() && !isDrafted()) {
-              <span class="rookie-badge" title="Current-year rookie">R</span>
-            }
-            @if (avoided() && !isDrafted()) {
-              <span class="avoid-badge" title="On your avoid list (My Rankings)">Avoid</span>
-            }
-            @if (!isDrafted() && injuryBadgeLabel()) {
-              <span
-                class="injury-badge"
-                [ngClass]="injuryBadgeClass()"
-                [title]="injuryStatus() ?? ''"
-                >{{ injuryBadgeLabel() }}</span
-              >
-            }
-            @if (!isDrafted() && trendingAdds() !== null && trendingAdds()! > 0) {
-              <span
-                class="trending-badge"
-                title="Trending up on FantasyCalc"
-                role="img"
-                aria-label="Trending up on FantasyCalc"
-                >↑</span
-              >
-            }
-            @if (!isDrafted() && isGoingSoon()) {
-              <span class="going-soon-badge" title="Expected to be picked very soon"
-                >⚠ Going Soon</span
-              >
-            }
-            @if (showNews()) {
-              <app-player-news-button
-                [playerId]="player().playerId"
-                [playerName]="player().fullName"
-              />
-            }
+            <ng-container [ngTemplateOutlet]="badges" />
           </span>
-          <span class="player-sub">
-            <span class="pos-badge pos-badge--{{ player().position.toLowerCase() }}">
-              {{ player().position }}
-            </span>
-            @if (shownPositionRank() !== null) {
-              <span class="pos-rank">{{ player().position }}{{ shownPositionRank() }}</span>
-            }
-            <span class="sub-sep">·</span>
+          <span class="flex flex-wrap items-center gap-1 text-[0.75rem] text-ink-faint">
+            <span
+              class="rounded bg-pos-soft px-1.25 py-0.25 text-[0.65rem] font-bold tracking-wider text-pos-ink"
+              >{{ player().position }}</span
+            >
+            <span class="text-line">·</span>
             {{ player().team ?? "FA" }}
             @if (player().age !== null) {
-              <span class="sub-sep">·</span>
+              <span class="text-line">·</span>
               {{ player().age }}y
             }
           </span>
         </div>
-
-        <div class="card-badges">
-          @if (wcsDisplay()) {
-            <span class="wcs-badge" [ngClass]="wcsColorClass()" title="Weighted Composite Score">
-              {{ wcsDisplay() }}
-            </span>
-          }
-        </div>
-
-        <div class="card-actions">
-          @if (!isDrafted() && availabilityRisk() === "at-risk") {
-            <span class="availability-badge at-risk">At Risk</span>
-          }
-          @if (showCompare()) {
-            <button
-              type="button"
-              z-button
-              zType="ghost"
-              zSize="icon"
-              class="compare-btn"
-              [class.compare-btn--active]="compared()"
-              (click)="onCompareClick($event)"
-              (keydown)="$event.stopPropagation()"
-              [attr.aria-pressed]="compared()"
-              [attr.aria-label]="compared() ? 'Remove from comparison' : 'Add to comparison'"
-            >
-              <ng-icon [name]="compared() ? 'lucideSquareCheck' : 'lucideArrowLeftRight'" />
-            </button>
-          }
-          @if (showStar() && !isDrafted()) {
-            <button
-              type="button"
-              z-button
-              zType="ghost"
-              zSize="icon"
-              class="star-btn"
-              [class.star-btn--active]="starred()"
-              (click)="onStarClick($event)"
-              [attr.aria-label]="starred() ? 'Unstar player' : 'Star player'"
-            >
-              <ng-icon name="lucideStar" [class.icon-filled]="starred()" />
-            </button>
-          }
-        </div>
       </div>
-
-      @if (
-        shownRank() !== null ||
-        shownPositionRank() !== null ||
-        tier() !== null ||
-        positionalTier() !== null ||
-        effGrade() !== null ||
-        adpDeltaLabel()
-      ) {
-        <div class="pills-row">
-          @if (shownRank() !== null) {
-            <span class="meta-pill">
-              <span class="pill-label">{{ rankLabel() || "Rank" }}</span>
-              <span class="pill-val">#{{ shownRank() }}</span>
-            </span>
-          }
-          @if (shownPositionRank() !== null) {
-            <span class="meta-pill">
-              <span class="pill-label">Pos</span>
-              <span class="pill-val">{{ player().position }}{{ shownPositionRank() }}</span>
-            </span>
-          }
-          @if (positionalTier() !== null) {
-            <span class="meta-pill">
-              <span class="pill-label">{{ player().position }} Tier</span>
-              <span class="pill-val">T{{ positionalTier() }}</span>
-            </span>
-          }
-          @if (tier() !== null) {
-            <span class="meta-pill">
-              <span class="pill-label">OvTier</span>
-              <span class="pill-val">T{{ tier() }}</span>
-            </span>
-          }
-          @if (effGrade() !== null) {
-            <span class="meta-pill eff-pill" [ngClass]="effGradePillClass()">
-              <span class="pill-label">Eff</span>
-              <span class="pill-val">{{ effGrade() }}</span>
-            </span>
-          }
-          @if (adpDeltaLabel()) {
-            <span class="adp-delta" [ngClass]="adpDeltaClass()" title="ADP Delta">
-              {{ adpDeltaLabel() }}
-            </span>
-          }
-        </div>
-      }
-
-      @if (!isDrafted() && explanation()) {
-        <p class="player-explanation">{{ explanation() }}</p>
-      }
-
-      @if (statChips().length > 0) {
-        <div class="stats-row" [class.stats-row--drafted]="isDrafted()">
-          @for (chip of statChips(); track chip.label) {
-            <span class="stat-chip">
-              <span class="stat-value">{{ chip.value }}</span>
-              <span class="stat-label">{{ chip.label }}</span>
-            </span>
-          }
+      @if (shownRank() !== null) {
+        <div class="flex border-t border-line-subtle px-2 pt-0.75 pb-1.5 max-sm:hidden">
+          <span
+            class="inline-flex min-w-8 flex-col items-center rounded-[0.3rem] bg-surface-muted px-1.5 py-0.25 leading-[1.2]"
+          >
+            <span class="text-[0.55rem] font-semibold tracking-wider text-ink-faint uppercase">{{
+              rankLabel() || "Rank"
+            }}</span>
+            <span class="text-[0.7rem] font-bold text-ink-heading">#{{ shownRank() }}</span>
+          </span>
         </div>
       }
     </div>

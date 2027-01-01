@@ -5,29 +5,31 @@ import { AiSegment, parsePlayerRefs } from "../../../core/services/ai/ai-player-
 
 @Component({
   selector: "app-ai-message-text",
+  host: { class: "wrap-break-word" },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, ZardTooltipImports],
-  styleUrl: "./ai-message-text.component.scss",
   template: `@for (segment of segments(); track $index) {
     @if (segment.kind === "text") {
-      <span class="ai-text">{{ segment.text }}</span>
+      <span class="whitespace-pre-wrap">{{ segment.text }}</span>
     } @else if (segment.known) {
       <button
         type="button"
-        class="ai-player-chip"
+        class="inline-flex items-center gap-1 px-1.5 py-0 mx-0.25 my-0 border rounded-full bg-panel text-inherit font-semibold leading-[1.4] cursor-pointer align-baseline hover:border-primary focus-visible:border-primary"
         (click)="playerSelected.emit(segment.id)"
         [attr.aria-label]="'Open details for ' + segment.name"
       >
-        <span class="ai-player-chip-name">{{ segment.name }}</span>
+        {{ segment.name }}
         @if (positionById().get(segment.id); as pos) {
-          <span class="ai-player-chip-pos pos-{{ pos.toLowerCase() }}">{{ pos }}</span>
+          <span class="text-2xs font-bold opacity-75">{{ pos }}</span>
         }
       </button>
     } @else {
-      <span class="ai-player-unknown" zTooltip="Not in FF-DA data — verify"
+      <span
+        class="inline-flex items-center gap-0.5 [text-decoration:underline_dotted]"
+        zTooltip="Not in FF-DA data — verify"
         >{{ segment.name
         }}<ng-icon
-          class="ai-player-unknown-icon"
+          class="size-3.5 text-warning"
           name="lucideTriangleAlert"
           aria-label="Not in FF-DA data — verify"
       /></span>

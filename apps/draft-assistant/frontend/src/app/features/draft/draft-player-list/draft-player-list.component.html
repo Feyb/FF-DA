@@ -1,10 +1,10 @@
 <section class="dense-card" aria-label="All players">
-  <header class="dense-card-head list-head">
+  <header class="flex-wrap gap-y-1.5 dense-card-head">
     <h2>All Players</h2>
     <span class="dense-card-hint"
-      >{{ store.allPlayerRows().length }} · {{ sortSourceRankLabel() }}</span
+      >{{ store.allPlayerRows().length }} · {{ sortSourceRankLabel(store.sortSource()) }}</span
     >
-    <z-input-group class="dense-field--search">
+    <z-input-group class="ml-auto min-w-36 flex-[1_1_10rem]">
       <input
         z-input
         [ngModel]="store.searchQuery()"
@@ -31,10 +31,9 @@
     </z-input-group>
     <button
       type="button"
-      class="chip-toggle chip-toggle--pill"
-      [class.chip-toggle--on]="store.neededPositionsOnly()"
+      class="chip-toggle chip-pill"
       [attr.aria-pressed]="store.neededPositionsOnly()"
-      (click)="toggleNeededPositionsOnly()"
+      (click)="store.toggleNeededPositionsOnly()"
     >
       Needs only
     </button>
@@ -47,15 +46,19 @@
   }
 
   @if (store.allPlayerRows().length === 0 && store.searchQuery()) {
-    <p class="empty-copy">No players found for "{{ store.searchQuery() }}".</p>
+    <p class="p-3 text-[0.8125rem] text-foreground/60">
+      No players found for "{{ store.searchQuery() }}".
+    </p>
   } @else if (store.allPlayerRows().length === 0) {
-    <p class="empty-copy">No players match your current filters.</p>
+    <p class="p-3 text-[0.8125rem] text-foreground/60">No players match your current filters.</p>
   } @else {
-    <div class="players-list player-dense-list">
-      <div class="player-dense-cols player-dense-head" aria-hidden="true">
+    <div
+      class="max-h-168 overflow-y-auto overscroll-contain [--dense-actions-width:3rem] @container"
+    >
+      <div class="sticky top-0 z-1 bg-panel player-cols player-cols-head" aria-hidden="true">
         <span>Player</span>
         <span title="Weighted Composite Score">WCS</span>
-        <span>{{ sortSourceShortLabel() }}</span>
+        <span>{{ sortSourceShortLabel(store.sortSource()) }}</span>
         <span>Pos</span>
         <span>Tier</span>
         <span title="ADP delta">ADP</span>
@@ -65,8 +68,10 @@
         @let undraftedIdx = undraftedIndexMap().get(player.playerId) ?? -1;
 
         @if (!player.isDrafted && shouldShowNextPickDivider(visibleUndraftedRows(), undraftedIdx)) {
-          <div class="next-pick-divider-row">
-            <span class="next-pick-divider-label">{{ nextPickDividerLabel() }}</span>
+          <div
+            class="px-3 py-0.5 text-3xs font-bold uppercase tracking-[0.06em] border-t-2 border-t-info-border bg-info-bg-soft text-info-strong"
+          >
+            <span>{{ nextPickDividerLabel() }}</span>
           </div>
         }
 
@@ -75,8 +80,10 @@
           undraftedIdx >= 0 &&
           shouldShowTierDivider(visibleUndraftedRows(), undraftedIdx)
         ) {
-          <div class="tier-divider-row">
-            <span class="tier-divider-label">{{ tierDividerLabel(player) }}</span>
+          <div
+            class="px-3 py-0.5 text-3xs font-bold uppercase tracking-[0.06em] bg-foreground/4 text-foreground/60"
+          >
+            <span>{{ tierDividerLabel(player) }}</span>
           </div>
         }
 
@@ -84,9 +91,8 @@
           [dense]="true"
           [player]="player"
           [stats]="statsMap().get(player.playerId) ?? null"
-          [tierColorClass]="tierColorClass(player)"
           [rank]="rowRank(player)"
-          [rankLabel]="sortSourceShortLabel()"
+          [rankLabel]="sortSourceShortLabel(store.sortSource())"
           [tier]="player.isDrafted ? rowOverallTier(player) : rowBoardTier(player)"
           [positionalTier]="rowResolvedTier(player)"
           [posTierLabel]="player.isDrafted ? null : rowPosTierLabel(player)"
@@ -103,14 +109,13 @@
           [availabilityRisk]="player.availabilityRisk"
           [isGoingSoon]="player.isGoingSoon"
           [adpDelta]="player.adpDelta"
-          [valueGap]="player.valueGap"
           [showStar]="true"
           [starred]="isStarred(player.playerId)"
           [showCompare]="true"
           [compared]="compareStore.selectedIds().has(player.playerId)"
           (compareToggle)="toggleCompare(player)"
           [clickable]="true"
-          (starToggle)="toggleStar($event)"
+          (starToggle)="store.toggleStar($event)"
           (cardClick)="store.selectDetailPlayer($event)"
         />
       }

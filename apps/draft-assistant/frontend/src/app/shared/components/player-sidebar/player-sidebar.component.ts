@@ -25,19 +25,12 @@ import { PlayerSidebarService } from "./player-sidebar.service";
       zVariant="inset"
       zCollapsible="offcanvas"
       [zModal]="false"
-      class="z-40 max-md:w-[min(28rem,calc(100vw-3rem))] md:z-30 max-xl:[&_[data-slot=sidebar-inner]]:rounded-xl max-xl:[&_[data-slot=sidebar-inner]]:shadow-lg max-xl:[&_[data-slot=sidebar-inner]]:ring-1 max-xl:[&_[data-slot=sidebar-inner]]:ring-sidebar-border"
+      class="z-40 max-md:w-[min(28rem,calc(100vw-3rem))] max-xl:[&_[data-slot=sidebar-gap]]:hidden md:z-30 max-xl:[&_[data-slot=sidebar-inner]]:rounded-xl max-xl:[&_[data-slot=sidebar-inner]]:shadow-lg max-xl:[&_[data-slot=sidebar-inner]]:ring-1 max-xl:[&_[data-slot=sidebar-inner]]:ring-sidebar-border"
     >
       <div class="flex min-h-0 flex-1 flex-col" [attr.inert]="sidebar.open() ? null : ''">
         <ng-container [ngTemplateOutlet]="sidebar.template()" />
       </div>
     </z-sidebar>
-  `,
-  styles: `
-    @media (max-width: 1279.98px) {
-      :host ::ng-deep [data-slot="sidebar-gap"] {
-        display: none;
-      }
-    }
   `,
 })
 export class PlayerSidebarComponent {

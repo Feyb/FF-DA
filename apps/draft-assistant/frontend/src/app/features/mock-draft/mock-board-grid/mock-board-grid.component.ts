@@ -5,8 +5,8 @@ import { MockTeamRoster } from "../mock-draft.store";
 
 @Component({
   selector: "app-mock-board-grid",
+  host: { class: "block w-full" },
   templateUrl: "./mock-board-grid.component.html",
-  styleUrl: "./mock-board-grid.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MockBoardGridComponent {
@@ -17,11 +17,6 @@ export class MockBoardGridComponent {
 
   protected row(pick: MockPick | null): DraftPlayerRow | null {
     return pick ? (this.rowById().get(pick.playerId) ?? null) : null;
-  }
-
-  protected posClass(pick: MockPick | null): string {
-    const r = this.row(pick);
-    return r ? `pos-${r.position.toLowerCase()}` : "";
   }
 
   protected columns(): string {

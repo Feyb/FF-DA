@@ -7,8 +7,8 @@ import { ComparePlayerSnapshot } from "../compare.util";
 
 @Component({
   selector: "app-compare-bar",
+  host: { class: "block sticky bottom-3 z-5 pointer-events-none" },
   templateUrl: "./compare-bar.component.html",
-  styleUrl: "./compare-bar.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ZardButtonComponent, NgIcon],
 })

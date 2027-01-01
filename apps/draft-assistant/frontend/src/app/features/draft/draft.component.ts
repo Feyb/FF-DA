@@ -40,7 +40,6 @@ import { draftTeamsCount } from "./draft-report/draft-report-input.util";
 @Component({
   selector: "app-draft",
   templateUrl: "./draft.component.html",
-  styleUrl: "./draft.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [DraftStore, AiAssistantStore],
   imports: [

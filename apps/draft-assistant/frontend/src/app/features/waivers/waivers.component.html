@@ -1,15 +1,18 @@
-<section class="waivers-page">
+<section class="max-w-4xl mx-auto px-4 py-6 flex flex-col gap-4">
   <app-page-header
     title="Waivers"
     subtitle="Best free agents for your league, with a suggested drop and FAAB bid."
   />
 
   @if (!appStore.selectedLeague()) {
-    <section class="info-panel" role="status">
+    <section
+      class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-start gap-3"
+      role="status"
+    >
       <ng-icon name="lucideInfo" />
       <div>
-        <p class="info-panel-title">No league selected</p>
-        <p class="info-panel-copy">Select a league in Home first, then return to Waivers.</p>
+        <p class="font-semibold">No league selected</p>
+        <p class="text-sm text-slate-600">Select a league in Home first, then return to Waivers.</p>
       </div>
     </section>
   } @else {
@@ -22,31 +25,47 @@
     }
 
     @if (!store.loading() && !store.error()) {
-      <section class="summary" aria-label="Waiver summary">
-        <span class="summary-pill">
+      <section class="flex flex-wrap gap-2" aria-label="Waiver summary">
+        <span
+          class="text-xs font-semibold rounded-full border border-slate-300 bg-slate-100 px-2 py-1 text-slate-700"
+        >
           {{ store.valueMode() === "dynasty" ? "Dynasty values" : "Redraft values" }}
         </span>
         @if (store.budget(); as budget) {
           @if (budget.mode === "faab") {
-            <span class="summary-pill">FAAB ${{ budget.remaining }} / ${{ budget.budget }}</span>
+            <span
+              class="text-xs font-semibold rounded-full border border-slate-300 bg-slate-100 px-2 py-1 text-slate-700"
+              >FAAB ${{ budget.remaining }} / ${{ budget.budget }}</span
+            >
           } @else {
-            <span class="summary-pill">Waiver priority #{{ budget.priority ?? "—" }}</span>
+            <span
+              class="text-xs font-semibold rounded-full border border-slate-300 bg-slate-100 px-2 py-1 text-slate-700"
+              >Waiver priority #{{ budget.priority ?? "—" }}</span
+            >
           }
         }
         @if (needs().length > 0) {
-          <span class="summary-pill summary-pill--need">Needs: {{ needs().join(", ") }}</span>
+          <span
+            class="text-xs font-semibold rounded-full border px-2 py-1 border-amber-300 bg-amber-50 text-amber-800"
+            >Needs: {{ needs().join(", ") }}</span
+          >
         }
         @if (dropLabel(); as label) {
-          <span class="summary-pill">{{ label }}</span>
+          <span
+            class="text-xs font-semibold rounded-full border border-slate-300 bg-slate-100 px-2 py-1 text-slate-700"
+            >{{ label }}</span
+          >
         }
         @if (!store.hasUserRoster()) {
-          <span class="summary-pill summary-pill--warn">
+          <span
+            class="text-xs font-semibold rounded-full border px-2 py-1 border-red-200 bg-red-50 text-red-700"
+          >
             No roster for your user in this league — need, drop and bid hints are off.
           </span>
         }
       </section>
 
-      <section class="filters" aria-label="Filters">
+      <section class="flex flex-wrap items-center gap-3" aria-label="Filters">
         <div class="inline-flex flex-wrap gap-1.5" role="group" aria-label="Positions">
           @for (pos of positions; track pos) {
             <button
@@ -73,9 +92,9 @@
       @if (store.displayed().length === 0) {
         <p class="empty-copy">No free agents match the current filters.</p>
       } @else {
-        <ol class="suggestions">
+        <ol class="flex flex-col gap-3">
           @for (s of store.displayed(); track s.playerId; let i = $index) {
-            <li class="suggestion">
+            <li class="flex flex-col gap-1">
               <app-player-card
                 [player]="cardData(s)"
                 [rank]="i + 1"
@@ -83,10 +102,10 @@
                 [isRookie]="s.rookie"
                 [injuryStatus]="s.injuryStatus"
               />
-              <div class="suggestion-meta">
-                <span class="meta" title="Score = value + trending + need">
+              <div class="flex flex-wrap gap-x-3 gap-y-1 px-2 text-xs text-slate-600">
+                <span title="Score = value + trending + need">
                   Score <strong>{{ s.score | number: "1.0-0" }}</strong>
-                  <span class="meta-sub">
+                  <span class="text-slate-400">
                     ({{ s.valuePart | number: "1.0-0" }} val
                     @if (s.trendingPart > 0) {
                       + {{ s.trendingPart | number: "1.0-0" }} trend
@@ -97,20 +116,20 @@
                     )
                   </span>
                 </span>
-                <span class="meta">Bye {{ s.byeWeek ?? "—" }}</span>
+                <span>Bye {{ s.byeWeek ?? "—" }}</span>
                 @if (s.trendingAdds > 0) {
-                  <span class="meta meta--trend">↑ {{ s.trendingAdds | number }} adds 24h</span>
+                  <span class="text-emerald-700">↑ {{ s.trendingAdds | number }} adds 24h</span>
                 }
                 @if (s.bid; as bid) {
-                  <span class="meta meta--bid" [title]="bid.tier.label">
+                  <span class="font-semibold text-indigo-700" [title]="bid.tier.label">
                     Bid ${{ bid.amount }} ({{ bid.tier.pct * 100 | number: "1.0-0" }}%)
                   </span>
                 }
                 @if (store.drop()?.kind === "drop" && s.netGain !== null) {
                   <span
-                    class="meta"
-                    [class.meta--gain]="s.netGain > 0"
-                    [class.meta--loss]="s.netGain <= 0"
+                    class="data-gain:text-emerald-700 data-loss:text-red-600"
+                    [attr.data-gain]="s.netGain > 0 || null"
+                    [attr.data-loss]="s.netGain <= 0 || null"
                   >
                     Drop {{ store.dropName() ?? "bench player" }} · net {{ s.netGain > 0 ? "+" : ""
                     }}{{ s.netGain | number: "1.0-0" }}

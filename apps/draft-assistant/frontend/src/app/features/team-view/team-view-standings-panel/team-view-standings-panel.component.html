@@ -1,36 +1,48 @@
 @if (standings().length > 0) {
-  <aside class="panel" aria-label="Power rankings">
-    <header class="panel-head">
-      <h2 class="panel-title">Power Rankings</h2>
-      <span class="legend" aria-hidden="true">
+  <aside class="rounded-xl overflow-hidden bg-panel border" aria-label="Power rankings">
+    <header class="flex items-center justify-between px-3 py-1.5 gap-2 border-b">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Power Rankings</h2>
+      <span class="flex gap-1.5 text-[9px] font-semibold text-foreground/60" aria-hidden="true">
         @for (pos of positions; track pos) {
-          <span class="legend-item"
-            ><i [class]="'dot dot--' + pos.toLowerCase()"></i>{{ pos }}</span
+          <span class="inline-flex items-center gap-0.5"
+            ><i class="size-1.5 rounded-full bg-pos" [attr.data-pos]="pos"></i>{{ pos }}</span
           >
         }
       </span>
     </header>
-    <ol class="list">
+    <ol>
       @for (e of standings(); track e.rosterId) {
-        <li class="entry" [class.entry--mine]="e.rosterId === selectedRosterId()">
-          <span class="rank">{{ e.rank }}</span>
+        <li
+          class="grid items-center gap-2 px-3 py-1 grid-cols-[1rem_1.5rem_minmax(0,1fr)] not-first:border-t not-first:border-t-border/60 data-mine:bg-primary/16 data-mine:shadow-[inset_3px_0_0_var(--primary)]"
+          [attr.data-mine]="e.rosterId === selectedRosterId() || null"
+        >
+          <span class="text-xs font-bold tabular-nums text-right text-foreground/60">{{
+            e.rank
+          }}</span>
           @if (avatarUrl(e.ownerAvatar); as url) {
-            <img class="avatar" [src]="url" alt="" loading="lazy" />
+            <img class="rounded-full object-cover size-6" [src]="url" alt="" loading="lazy" />
           } @else {
-            <span class="avatar avatar--fallback">{{ e.ownerDisplayName.charAt(0) }}</span>
+            <span
+              class="rounded-full object-cover inline-flex items-center justify-center text-[10px] font-bold text-white bg-linear-135 from-primary to-blue-500 size-6"
+              >{{ e.ownerDisplayName.charAt(0) }}</span
+            >
           }
-          <span class="body">
-            <span class="top">
-              <span class="name">{{ e.ownerDisplayName }}</span>
+          <span class="flex flex-col gap-0.5 min-w-0">
+            <span class="flex items-baseline gap-1.5 min-w-0">
+              <span class="text-[13px] font-semibold truncate flex-1 min-w-0 text-foreground">{{
+                e.ownerDisplayName
+              }}</span>
               @if (hasRecords()) {
-                <span class="record"
+                <span class="text-[11px] tabular-nums text-foreground/60"
                   >{{ e.wins }}-{{ e.losses }}{{ e.ties ? "-" + e.ties : "" }}</span
                 >
               }
-              <span class="score">{{ compact(e.combinedScore) }}</span>
+              <span class="text-xs font-bold tabular-nums text-foreground">{{
+                compact(e.combinedScore)
+              }}</span>
             </span>
             <span
-              class="stack"
+              class="flex h-1.5 rounded-full overflow-hidden bg-foreground/8"
               [title]="
                 'QB ' +
                 compact(e.positionScores.QB) +
@@ -43,10 +55,7 @@
               "
             >
               @for (pos of positions; track pos) {
-                <span
-                  [class]="'seg seg--' + pos.toLowerCase()"
-                  [style.width.%]="segment(e, pos)"
-                ></span>
+                <span class="bg-pos" [attr.data-pos]="pos" [style.width.%]="segment(e, pos)"></span>
               }
             </span>
           </span>

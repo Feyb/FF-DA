@@ -36,7 +36,6 @@ const toPositionRows = (players: TeamViewPlayer[]): RosterTableRow[] =>
 @Component({
   selector: "app-team-view",
   templateUrl: "./team-view.component.html",
-  styleUrl: "./team-view.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [TeamViewStore],
   imports: [

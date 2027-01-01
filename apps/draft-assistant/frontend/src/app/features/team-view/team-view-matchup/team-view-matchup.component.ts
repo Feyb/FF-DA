@@ -24,6 +24,7 @@ import {
   SleeperWeeklyProjection,
 } from "../../../core/models";
 import { StartSitScoreSource } from "../../../core/services/lineup-suggestion.service";
+import { avatarUrl } from "../../../shared/directives/sleeper-image.directive";
 import { AppStore } from "../../../core/state/app.store";
 import {
   EdgeGroupSummary,
@@ -67,8 +68,8 @@ type EmptyReason = "offseason" | "no-opponent" | "error" | null;
 
 @Component({
   selector: "app-team-view-matchup",
+  host: { class: "block min-w-0" },
   templateUrl: "./team-view-matchup.component.html",
-  styleUrl: "./team-view-matchup.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, NgTemplateOutlet, ZardNativeSelectDirective],
 })
@@ -301,9 +302,7 @@ export class TeamViewMatchupComponent {
     return {
       rosterId: entry.roster_id,
       name: standing?.ownerDisplayName ?? `Roster ${entry.roster_id}`,
-      avatarUrl: standing?.ownerAvatar
-        ? `https://sleepercdn.com/avatars/thumbs/${standing.ownerAvatar}`
-        : null,
+      avatarUrl: avatarUrl(standing?.ownerAvatar),
       totals,
     };
   }

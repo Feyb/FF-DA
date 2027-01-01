@@ -24,8 +24,8 @@ const readNumber = (event: Event): number | null => {
 
 @Component({
   selector: "app-team-view-keepers",
+  host: { class: "block min-w-0" },
   templateUrl: "./team-view-keepers.component.html",
-  styleUrl: "./team-view-keepers.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [KeepersStore],
   imports: [

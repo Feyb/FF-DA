@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
-import { NgClass } from "@angular/common";
-import { ZardButtonComponent } from "@/shared/components/button";
+import { DecimalPipe, NgTemplateOutlet } from "@angular/common";
 import { NgIcon } from "@ng-icons/core";
-import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
 import { PlayerCardData, SleeperPlayerStats } from "../../../core/models";
+import { SleeperImageDirective } from "../../directives/sleeper-image.directive";
+import { injuryBadge, scoreTone } from "../../utils/tones";
 import { PlayerNewsButtonComponent } from "../player-news/player-news-button.component";
 
 interface StatChip {
@@ -20,20 +20,23 @@ export interface PlayerSeasonLine {
 
 @Component({
   selector: "app-player-card",
+  host: { class: "block" },
   templateUrl: "./player-card.component.html",
-  styleUrl: "./player-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, ZardButtonComponent, NgIcon, PlayerNewsButtonComponent],
+  imports: [
+    DecimalPipe,
+    NgTemplateOutlet,
+    NgIcon,
+    PlayerNewsButtonComponent,
+    SleeperImageDirective,
+  ],
 })
 export class PlayerCardComponent {
   readonly player = input.required<PlayerCardData>();
 
   readonly stats = input<SleeperPlayerStats | null>(null);
 
-  /**
-   * The parent list needs `.player-dense-list--stats`, so that the grid has room for these
-   * columns.
-   */
+  /** Setting it adds the season columns, which need `player-cols-stats` on the list header. */
   readonly seasonLine = input<PlayerSeasonLine | null | undefined>(undefined);
 
   protected readonly seasonCells = computed(() => {
@@ -46,7 +49,6 @@ export class PlayerCardComponent {
     };
   });
 
-  readonly tierColorClass = input<string>("");
   readonly rank = input<number | null>(null);
   readonly rankLabel = input<string>("");
   readonly tier = input<number | null>(null);
@@ -56,7 +58,6 @@ export class PlayerCardComponent {
   readonly availabilityRisk = input<"safe" | "at-risk" | "gone">("safe");
   readonly isGoingSoon = input<boolean>(false);
   readonly adpDelta = input<number | null>(null);
-  readonly valueGap = input<number | null>(null);
 
   readonly wcsScore = input<number | null>(null);
   readonly positionRank = input<number | null>(null);
@@ -68,8 +69,6 @@ export class PlayerCardComponent {
   readonly trendingAdds = input<number | null>(null);
   readonly effGrade = input<string | null>(null);
   readonly explanation = input<string | null>(null);
-
-  readonly showNews = input<boolean>(true);
 
   readonly showStar = input<boolean>(false);
   readonly starred = input<boolean>(false);
@@ -85,7 +84,8 @@ export class PlayerCardComponent {
   readonly compareToggle = output<string>();
   readonly cardClick = output<string>();
 
-  protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
+  protected readonly badge =
+    "ml-1 inline-flex shrink-0 items-center rounded-full border text-[0.55rem] align-middle font-extrabold tracking-[0.04em]";
 
   /** Ranks ≤ 0 are "unranked" placeholders from some sources; show them as "—". */
   protected readonly shownRank = computed(() => {
@@ -96,11 +96,6 @@ export class PlayerCardComponent {
   protected readonly shownPositionRank = computed(() => {
     const r = this.positionRank();
     return r !== null && r > 0 ? r : null;
-  });
-
-  protected readonly positionClass = computed(() => {
-    const pos = this.player().position?.toLowerCase() ?? "";
-    return pos ? `pos-accent-${pos}` : "";
   });
 
   protected readonly statChips = computed((): StatChip[] => {
@@ -135,69 +130,17 @@ export class PlayerCardComponent {
     ];
   });
 
-  protected readonly adpDeltaLabel = computed((): string => {
-    const delta = this.adpDelta();
-    if (delta === null) return "";
-    if (delta > 0) return `+${delta}`;
-    return String(delta);
-  });
+  protected readonly wcsTone = computed(() => scoreTone(this.wcsScore()));
+  protected readonly injury = computed(() => injuryBadge(this.injuryStatus()));
+  protected readonly compareLabel = computed(() =>
+    this.compared() ? "Remove from comparison" : "Add to comparison",
+  );
 
-  protected readonly adpDeltaClass = computed((): string => {
-    const delta = this.adpDelta();
-    if (delta === null) return "";
-    if (delta > 1) return "adp-value";
-    if (delta < -1) return "adp-reach";
-    return "adp-neutral";
-  });
-
-  protected readonly wcsDisplay = computed((): string | null => {
-    const s = this.wcsScore();
-    return s !== null ? String(Math.round(s)) : null;
-  });
-
-  protected readonly wcsColorClass = computed((): string => {
-    const s = this.wcsScore();
-    if (s === null) return "";
-    if (s >= 90) return "wcs-high";
-    if (s >= 55) return "wcs-mid";
-    return "wcs-low";
-  });
-
-  protected readonly effGradePillClass = computed((): string => {
-    const g = this.effGrade();
-    if (!g) return "";
-    if (g === "A+" || g === "A") return "eff-high";
-    if (g === "B") return "eff-mid";
-    if (g === "C") return "eff-neutral";
-    return "eff-low";
-  });
-
-  protected readonly injuryBadgeLabel = computed((): string | null => {
-    const s = this.injuryStatus();
-    if (!s) return null;
-    const u = s.toUpperCase();
-    if (u === "IR") return "IR";
-    if (u === "PUP") return "PUP";
-    if (u === "OUT" || u === "O") return "Out";
-    if (u === "DOUBTFUL" || u === "D") return "Dbt";
-    if (u === "QUESTIONABLE" || u === "Q") return "Q";
-    return null;
-  });
-
-  protected readonly injuryBadgeClass = computed((): string => {
-    const u = (this.injuryStatus() ?? "").toUpperCase();
-    if (u === "IR" || u === "PUP" || u === "OUT" || u === "O") return "injury-out";
-    if (u === "DOUBTFUL" || u === "D") return "injury-doubtful";
-    if (u === "QUESTIONABLE" || u === "Q") return "injury-questionable";
-    return "";
-  });
-
-  protected readonly valueGapClass = computed((): string => {
-    const gap = this.valueGap();
-    if (gap === null) return "vg-none";
-    if (gap === 0) return "vg-consensus";
-    if (gap === 1) return "vg-minor";
-    return "vg-high";
+  protected readonly effTone = computed((): string => {
+    const grade = this.effGrade()?.[0];
+    if (grade === "A") return "text-success";
+    if (grade === "B") return "text-caution-border";
+    return grade === "C" ? "" : "text-danger";
   });
 
   protected readonly denseTitle = computed((): string => {
@@ -208,22 +151,6 @@ export class PlayerCardComponent {
     if (chips.length > 0) parts.push(chips.map((c) => `${c.label} ${c.value}`).join(" · "));
     return parts.join("\n");
   });
-
-  protected readonly tierChipClass = computed((): string => {
-    const t = this.tier() ?? this.positionalTier();
-    if (t === null) return "tier-chip";
-    return `tier-chip tier-${Math.max(1, Math.min(t, 10))}`;
-  });
-
-  protected playerHeadshotUrl(playerId: string): string {
-    return `https://sleepercdn.com/content/nfl/players/thumb/${playerId}.jpg`;
-  }
-
-  protected onImageError(event: Event): void {
-    const img = event.target as HTMLImageElement | null;
-    if (!img || img.src === this.fallbackImage) return;
-    img.src = this.fallbackImage;
-  }
 
   protected onStarClick(event: Event): void {
     event.stopPropagation();

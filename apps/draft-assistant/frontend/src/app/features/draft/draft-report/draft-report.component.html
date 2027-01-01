@@ -1,8 +1,8 @@
-<section class="report" aria-labelledby="draft-report-title">
-  <header class="report-header">
+<section class="mx-auto max-w-256 p-4" aria-labelledby="draft-report-title">
+  <header class="mb-4 flex items-start justify-between gap-2">
     <div>
-      <h1 id="draft-report-title">Draft report</h1>
-      <p class="report-subtitle">
+      <h1 class="text-[1.25rem]" id="draft-report-title">Draft report</h1>
+      <p class="text-[0.8125rem] text-ink-muted">
         {{ isComplete() ? "Final grades" : "Live grades — draft in progress" }}
         @if (!isRookieDraft()) {
           · score = 60% lineup strength + 40% total value (league z-scores)
@@ -24,11 +24,11 @@
     </button>
   </header>
 
-  @if (isRookieDraft()) {
-    @if (rookieGrades().length === 0) {
-      <p class="report-empty">No picks to grade yet.</p>
-    } @else {
-      <p class="report-subtitle report-subtitle--mode">
+  @if (teams().length === 0) {
+    <p class="text-[0.8125rem] text-ink-muted">No picks to grade yet.</p>
+  } @else {
+    @if (isRookieDraft()) {
+      <p class="-mt-2 mb-3 text-[0.8125rem] text-ink-muted">
         Rookie draft · score =
         @if (hasLeagueRosters()) {
           50% value for the pick slot + 50% roster need fit (league z-scores). Ranks show each
@@ -37,156 +37,73 @@
           value for the pick slot (league rosters unavailable, need fit skipped).
         }
       </p>
-      <ol class="team-list">
-        @for (team of rookieGrades(); track team.teamKey; let i = $index) {
-          <li class="team-card" [class.team-card--user]="team.isUser">
-            <div class="team-head">
-              <span class="team-rank">{{ i + 1 }}</span>
-              <span class="team-grade" [class]="gradeClass(team.grade)">{{ team.grade }}</span>
-              <div class="team-title">
-                <span class="team-name">
-                  {{ team.name }}
-                  @if (team.isUser) {
-                    <span class="you-badge">You</span>
-                  }
-                </span>
-                <span class="team-summary">{{ team.summary }}</span>
-              </div>
-              <span class="team-score" title="Overall score (weighted z)">{{
-                team.score | number: "1.2-2"
-              }}</span>
-            </div>
-
-            <dl class="team-stats">
-              <div>
-                <dt>Slot value</dt>
-                <dd title="Σ value above what the pick slot is worth">
-                  {{ team.slotSurplus > 0 ? "+" : "" }}{{ team.slotSurplus | number: "1.0-0" }}
-                </dd>
-              </div>
-              @if (hasLeagueRosters()) {
-                <div>
-                  <dt>Need fit</dt>
-                  <dd title="Strength added, need positions count fully">
-                    {{ team.needFit > 0 ? "+" : "" }}{{ team.needFit | number: "1.0-0" }}
-                  </dd>
-                </div>
-              }
-              @if (team.positionRanks.length > 0) {
-                <div>
-                  <dt>League rank</dt>
-                  <dd class="balance">
-                    @for (r of team.positionRanks; track r.position) {
-                      <span
-                        [class]="rankChipClass(r)"
-                        [title]="
-                          r.position +
-                          ': ' +
-                          ordinal(r.before) +
-                          ' → ' +
-                          ordinal(r.after) +
-                          ' of ' +
-                          r.teams +
-                          (r.wasNeed ? ' (was a need)' : '')
-                        "
-                      >
-                        {{ r.position }}
-                        @if (r.after !== r.before) {
-                          {{ ordinal(r.before) }}→{{ ordinal(r.after) }}
-                        } @else {
-                          {{ ordinal(r.after) }}
-                        }
-                      </span>
-                    }
-                  </dd>
-                </div>
-              }
-            </dl>
-
-            <div class="team-picks">
-              @if (team.picks.length > 0) {
-                <span class="pick-list">
-                  @for (p of team.picks; track p.playerId; let last = $last) {
-                    {{ p.pickLabel }} {{ p.fullName }} ({{ p.position }}){{ last ? "" : " · " }}
-                  }
-                </span>
-              }
-              @if (team.bestValue; as best) {
-                <span class="pick-note pick-note--value">
-                  <ng-icon name="lucideTrendingUp" />
-                  Best value: {{ best.fullName }} ({{ best.position }}) at {{ best.pickLabel }},
-                  rookie rank {{ best.consensusRank }}
-                </span>
-              }
-              @if (team.biggestReach; as reach) {
-                <span class="pick-note pick-note--reach">
-                  <ng-icon name="lucideTrendingDown" />
-                  Biggest reach: {{ reach.fullName }} ({{ reach.position }}) at
-                  {{ reach.pickLabel }}, rookie rank {{ reach.consensusRank }}
-                </span>
-              }
-            </div>
-          </li>
-        }
-      </ol>
     }
-  } @else if (grades().length === 0) {
-    <p class="report-empty">No picks to grade yet.</p>
-  } @else {
-    <ol class="team-list">
-      @for (team of grades(); track team.teamKey; let i = $index) {
-        <li class="team-card" [class.team-card--user]="team.isUser">
-          <div class="team-head">
-            <span class="team-rank">{{ i + 1 }}</span>
-            <span class="team-grade" [class]="gradeClass(team.grade)">{{ team.grade }}</span>
-            <div class="team-title">
-              <span class="team-name">
+    <ol class="flex flex-col gap-3">
+      @for (team of teams(); track team.teamKey; let i = $index) {
+        <li
+          class="rounded-md border bg-panel p-3 data-user:border-primary data-user:bg-[color-mix(in_srgb,var(--primary)_10%,var(--color-panel))]"
+          [attr.data-user]="team.isUser || null"
+        >
+          <div class="flex items-center gap-3">
+            <span class="min-w-5 text-[0.75rem] text-ink-faint">{{ i + 1 }}</span>
+            <span
+              class="grid size-11 flex-none place-items-center rounded-full text-[1.1rem] font-bold text-white {{
+                gradeColors[team.grade.charAt(0)]
+              }}"
+              >{{ team.grade }}</span
+            >
+            <div class="flex min-w-0 flex-auto flex-col">
+              <span class="overflow-hidden font-semibold text-ellipsis">
                 {{ team.name }}
                 @if (team.isUser) {
-                  <span class="you-badge">You</span>
+                  <span class="ml-1.5 rounded bg-primary px-1.5 text-2xs text-white">You</span>
                 }
               </span>
-              <span class="team-summary">{{ team.summary }}</span>
+              <span class="text-[0.8125rem] text-ink-muted">{{ team.summary }}</span>
             </div>
-            <span class="team-score" title="Overall score (weighted z)">{{
-              team.score | number: "1.2-2"
+            <span class="font-semibold tabular-nums" title="Overall score (weighted z)">{{
+              team.score.toFixed(2)
             }}</span>
           </div>
 
-          <dl class="team-stats">
-            <div>
-              <dt>Lineup</dt>
-              <dd>{{ team.lineupStrength | number: "1.0-0" }}</dd>
-            </div>
-            <div>
-              <dt>Total value</dt>
-              <dd>{{ team.totalValue | number: "1.0-0" }}</dd>
-            </div>
-            <div>
-              <dt>Starters</dt>
-              <dd class="balance">
-                @for (b of team.balance; track b.slot) {
-                  <span class="balance-chip" [class.balance-chip--short]="b.filled < b.needed">
-                    {{ b.slot }} {{ b.filled }}/{{ b.needed }}
-                  </span>
-                }
-              </dd>
-            </div>
+          <dl class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_3fr]">
+            @for (fact of team.facts; track fact.label) {
+              <div class="last:col-span-full sm:last:col-auto">
+                <dt class="text-2xs text-ink-faint uppercase">{{ fact.label }}</dt>
+                <dd class="flex flex-wrap gap-1 tabular-nums" [attr.title]="fact.title">
+                  {{ fact.value }}
+                  @for (chip of fact.chips; track chip.label) {
+                    <span
+                      class="rounded border px-1.5 text-[0.75rem] whitespace-nowrap {{ chip.tone }}"
+                      [attr.title]="chip.title"
+                      >{{ chip.label }}</span
+                    >
+                  }
+                </dd>
+              </div>
+            }
           </dl>
 
-          <div class="team-picks">
+          <div class="mt-2 flex flex-col gap-1">
+            @if (isRookieDraft() && team.picks.length > 0) {
+              <span class="text-[0.75rem] text-ink-muted">
+                @for (p of team.picks; track p.playerId; let last = $last) {
+                  {{ p.pickLabel }} {{ p.fullName }} ({{ p.position }}){{ last ? "" : " · " }}
+                }
+              </span>
+            }
             @if (team.bestValue; as best) {
-              <span class="pick-note pick-note--value">
-                <ng-icon name="lucideTrendingUp" />
-                Best value: {{ best.fullName }} ({{ best.position }}) at {{ best.pickLabel }}, rank
-                {{ best.consensusRank }}
+              <span class="flex items-center gap-1.5 text-[0.8125rem]">
+                <ng-icon class="size-4 text-green-700" name="lucideTrendingUp" />
+                Best value: {{ best.fullName }} ({{ best.position }}) at {{ best.pickLabel }},
+                {{ rankWord() }} {{ best.consensusRank }}
               </span>
             }
             @if (team.biggestReach; as reach) {
-              <span class="pick-note pick-note--reach">
-                <ng-icon name="lucideTrendingDown" />
+              <span class="flex items-center gap-1.5 text-[0.8125rem]">
+                <ng-icon class="size-4 text-red-700" name="lucideTrendingDown" />
                 Biggest reach: {{ reach.fullName }} ({{ reach.position }}) at {{ reach.pickLabel }},
-                rank {{ reach.consensusRank }}
+                {{ rankWord() }} {{ reach.consensusRank }}
               </span>
             }
           </div>

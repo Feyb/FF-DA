@@ -7,13 +7,7 @@ import { AiAssistantPanelComponent } from "./ai-assistant-panel.component";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AiAssistantPanelComponent],
   template: `<app-ai-assistant-panel [showTitle]="true" (playerSelected)="close()" />`,
-  styles: `
-    :host {
-      display: block;
-      padding: 0.5rem 0.75rem 0.75rem;
-      overflow-y: auto;
-    }
-  `,
+  host: { class: "block overflow-y-auto px-3 pt-2 pb-3" },
 })
 export class AiAssistantSheetComponent {
   protected readonly close = injectOverlayClose();

@@ -34,7 +34,6 @@ import { AppStore } from "../../core/state/app.store";
 import { ErrorStateComponent } from "../../shared/components/error-state";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { PageHeaderComponent } from "../../shared/components/page-header";
-import { getTierColorClass } from "../../shared/pipes/tier-color.pipe";
 import type { DraftMode } from "../draft/config/mode-weights";
 import { MyRankingsRepository } from "./my-rankings.repository";
 import { MyRankingsPosition, MyRankingsStore, MyRankingViewRow } from "./my-rankings.store";
@@ -50,7 +49,6 @@ interface PendingConfirm {
 @Component({
   selector: "app-my-rankings",
   templateUrl: "./my-rankings.component.html",
-  styleUrl: "./my-rankings.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MyRankingsStore],
   // Page-only icons are registered here (not in app-icons.ts) so they stay in
@@ -123,14 +121,6 @@ export class MyRankingsComponent {
 
   protected setFormat(superflex: boolean): void {
     this.store.selectBoard({ mode: this.store.mode(), superflex });
-  }
-
-  protected tierClass(row: MyRankingViewRow): string {
-    return getTierColorClass(row.tier);
-  }
-
-  protected trackRow(_: number, row: MyRankingViewRow): string {
-    return row.entry.playerId;
   }
 
   protected onDrop(event: CdkDragDrop<MyRankingViewRow[]>): void {

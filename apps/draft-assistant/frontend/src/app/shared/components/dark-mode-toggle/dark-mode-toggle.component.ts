@@ -4,7 +4,6 @@ import { AppStore } from "../../../core/state/app.store";
 @Component({
   selector: "app-dark-mode-toggle",
   templateUrl: "./dark-mode-toggle.component.html",
-  styleUrl: "./dark-mode-toggle.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DarkModeToggleComponent {
@@ -21,9 +20,5 @@ export class DarkModeToggleComponent {
     queueMicrotask(() => {
       this.isExpanding.set(true);
     });
-  }
-
-  protected onAnimationEnd(): void {
-    this.isExpanding.set(false);
   }
 }

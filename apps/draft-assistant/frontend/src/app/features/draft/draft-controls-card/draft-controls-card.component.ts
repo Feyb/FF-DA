@@ -55,8 +55,8 @@ interface SavedDirectUrlView {
 
 @Component({
   selector: "app-draft-controls-card",
+  host: { class: "block" },
   templateUrl: "./draft-controls-card.component.html",
-  styleUrl: "./draft-controls-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
@@ -260,8 +260,17 @@ export class DraftControlsCardComponent implements OnInit {
   }
 
   protected draftOptionStatusClass(draft: SleeperDraft): string {
-    const status = draft.status?.toLowerCase() ?? "unknown";
-    return `draft-option-status-${status.replace(/[^a-z0-9]+/g, "-")}`;
+    switch (draft.status?.toLowerCase()) {
+      case "drafting":
+        return "bg-success-soft-bg text-success-strong";
+      case "pre_draft":
+      case "scheduled":
+        return "bg-caution-bg text-caution-fg-strong";
+      case "complete":
+        return "bg-surface-muted text-ink-muted";
+      default:
+        return "bg-line-subtle text-ink-secondary";
+    }
   }
 
   protected draftOptionTrackBy(option: DraftOptionView | SavedDirectUrlView): string {

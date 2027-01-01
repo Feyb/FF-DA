@@ -8,14 +8,17 @@ import { openAiSettingsDialog } from "../../../shared/components/ai-settings-dia
   selector: "app-ai-setup-card",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ZardButtonComponent, NgIcon],
-  styleUrl: "./ai-setup-card.component.scss",
   template: `
-    <div class="ai-setup" role="region" aria-label="Set up AI">
-      <ng-icon class="ai-setup-icon" aria-hidden="true" name="lucideSparkles" />
-      <p class="ai-setup-copy">
+    <div
+      class="flex items-center gap-2 flex-wrap px-3 py-2 border border-dashed rounded-md"
+      role="region"
+      aria-label="Set up AI"
+    >
+      <ng-icon class="text-primary shrink-0" aria-hidden="true" name="lucideSparkles" />
+      <p class="flex-[1_1_12rem] text-[0.8125rem] text-ink-muted">
         Get natural-language pick explanations and a draft chat with your own Anthropic API key.
       </p>
-      <div class="ai-setup-actions">
+      <div class="flex items-center gap-1">
         <button z-button zType="outline" zSize="sm" type="button" (click)="openSettings()">
           Set up AI
         </button>

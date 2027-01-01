@@ -13,7 +13,6 @@ import {
   sortSourceShortLabel,
   effGradeFromScore,
 } from "../draft-display.util";
-import { getTierColorClass } from "../../../shared/pipes/tier-color.pipe";
 import { openPicksBefore } from "../utils/pick-order.util";
 import { resolveDraftTier } from "../draft-ranking.util";
 import { resolveTier } from "../../../core/utils/tier-resolution.util";
@@ -26,7 +25,6 @@ import { toCompareSnapshot } from "../../compare/compare.util";
 @Component({
   selector: "app-draft-player-list",
   templateUrl: "./draft-player-list.component.html",
-  styleUrl: "./draft-player-list.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, ZardInputComponent, ZardInputGroupImports, NgIcon, PlayerCardComponent],
 })
@@ -35,6 +33,8 @@ export class DraftPlayerListComponent {
   private readonly appStore = inject(AppStore);
   private readonly statsService = inject(SleeperStatsService);
   protected readonly compareStore = inject(CompareStore);
+  protected readonly sortSourceRankLabel = sortSourceRankLabel;
+  protected readonly sortSourceShortLabel = sortSourceShortLabel;
   protected static readonly MAX_VISIBLE_PLAYERS = 120;
 
   private readonly seasonYear = computed(() => {
@@ -108,19 +108,6 @@ export class DraftPlayerListComponent {
     return effGradeFromScore(this.store.effScoreByPlayer().get(row.playerId));
   }
 
-  protected tierColorClass(row: DraftPlayerDisplayRow): string {
-    if (row.isDrafted) return "";
-    return getTierColorClass(this.rowBoardTier(row));
-  }
-
-  protected sortSourceRankLabel(): string {
-    return sortSourceRankLabel(this.store.sortSource());
-  }
-
-  protected sortSourceShortLabel(): string {
-    return sortSourceShortLabel(this.store.sortSource());
-  }
-
   protected shouldShowTierDivider(
     undraftedRows: DraftPlayerDisplayRow[],
     undraftedIndex: number,
@@ -171,15 +158,7 @@ export class DraftPlayerListComponent {
     return this.store.myRanking()?.avoidIds.has(playerId) ?? false;
   }
 
-  protected toggleStar(playerId: string): void {
-    this.store.toggleStar(playerId);
-  }
-
   protected isStarred(playerId: string): boolean {
     return this.store.starredPlayerIds().includes(playerId);
-  }
-
-  protected toggleNeededPositionsOnly(): void {
-    this.store.toggleNeededPositionsOnly();
   }
 }

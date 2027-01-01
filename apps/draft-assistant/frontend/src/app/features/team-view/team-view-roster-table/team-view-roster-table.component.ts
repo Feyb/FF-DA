@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from "@angular/core";
 
-import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
+import { SleeperImageDirective } from "../../../shared/directives/sleeper-image.directive";
 import { PlayerMatchup, TeamViewPlayer } from "../../../core/models";
 import { PlayerStatsDrawerService } from "../../../shared/components/player-stats-drawer/player-stats-drawer.service";
 
@@ -23,6 +23,29 @@ const SLOT_LABELS: Record<string, string> = {
   DEF: "DEF",
 };
 
+const POSITION_TONE = "bg-pos-soft text-pos-ink";
+const FLEX_TONE =
+  "bg-[linear-gradient(135deg,var(--color-green-100)_0_33%,var(--color-blue-100)_33%_66%,var(--color-orange-100)_66%)] text-foreground/85 dark:bg-[linear-gradient(135deg,var(--color-green-900)_0_33%,var(--color-blue-900)_33%_66%,var(--color-orange-950)_66%)]";
+const SLOT_TONES: Record<string, string> = {
+  QB: POSITION_TONE,
+  RB: POSITION_TONE,
+  WR: POSITION_TONE,
+  TE: POSITION_TONE,
+  SUPER_FLEX:
+    "bg-[linear-gradient(135deg,var(--color-red-100)_0_50%,var(--color-blue-100)_50%)] text-foreground/85 dark:bg-[linear-gradient(135deg,var(--color-red-900)_0_50%,var(--color-blue-900)_50%)]",
+  FLEX: FLEX_TONE,
+  REC_FLEX: FLEX_TONE,
+  WRRB_FLEX: FLEX_TONE,
+};
+
+const GRADE_TONES: Record<string, string> = {
+  A: "bg-success-soft-bg text-success-strong",
+  B: "bg-success/18 text-success-strong",
+  C: "bg-caution-bg text-caution-fg",
+  D: "bg-warning-bg text-warning-fg",
+  F: "bg-danger-bg text-danger-fg",
+};
+
 const INJURY_ABBR: Record<string, string> = {
   Questionable: "Q",
   Doubtful: "D",
@@ -37,9 +60,10 @@ const INJURY_ABBR: Record<string, string> = {
 
 @Component({
   selector: "app-team-view-roster-table",
+  host: { class: "block" },
   templateUrl: "./team-view-roster-table.component.html",
-  styleUrl: "./team-view-roster-table.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SleeperImageDirective],
 })
 export class TeamViewRosterTableComponent {
   readonly title = input.required<string>();
@@ -50,7 +74,6 @@ export class TeamViewRosterTableComponent {
   readonly emptyMessage = input<string>("No players.");
   readonly hideWhenEmpty = input<boolean>(false);
 
-  protected readonly playerFallbackImage = PLAYER_FALLBACK_IMAGE;
   private readonly drawer = inject(PlayerStatsDrawerService);
 
   protected readonly totalValue = computed(() =>
@@ -66,33 +89,16 @@ export class TeamViewRosterTableComponent {
   }
 
   protected slotLabel(row: RosterTableRow): string {
-    const slot = row.slot ?? row.player?.position ?? "—";
+    const slot = this.slot(row) || "—";
     return SLOT_LABELS[slot] ?? slot;
   }
 
-  protected slotClass(row: RosterTableRow): string {
-    const slot = row.slot ?? row.player?.position ?? "";
-    switch (slot) {
-      case "QB":
-      case "RB":
-      case "WR":
-      case "TE":
-        return `slot slot--${slot.toLowerCase()}`;
-      case "SUPER_FLEX":
-        return "slot slot--sf";
-      case "FLEX":
-      case "REC_FLEX":
-      case "WRRB_FLEX":
-        return "slot slot--flex";
-      default:
-        return "slot";
-    }
+  protected slot(row: RosterTableRow): string {
+    return row.slot ?? row.player?.position ?? "";
   }
 
-  protected tierClass(player: TeamViewPlayer): string {
-    const tier = this.posTier(player);
-    if (tier === null) return "avatar-ring";
-    return `avatar-ring tier-${Math.max(1, Math.min(tier, 10))}`;
+  protected slotTone(row: RosterTableRow): string {
+    return SLOT_TONES[this.slot(row)] ?? "bg-muted text-foreground/75";
   }
 
   protected posTier(player: TeamViewPlayer): number | null {
@@ -127,21 +133,9 @@ export class TeamViewRosterTableComponent {
     return m.opponentTeam ?? "—";
   }
 
-  protected gradeClass(player: TeamViewPlayer): string {
+  protected gradeTone(player: TeamViewPlayer): string {
     const m = this.matchup(player);
-    if (!m || m.onBye || !m.grade) return "grade grade--none";
-    return `grade grade--${m.grade.toLowerCase()}`;
-  }
-
-  protected headshotUrl(playerId: string): string {
-    return `https://sleepercdn.com/content/nfl/players/thumb/${playerId}.jpg`;
-  }
-
-  protected onImageError(event: Event): void {
-    const img = event.target as HTMLImageElement | null;
-    if (img && img.src !== this.playerFallbackImage) {
-      img.src = this.playerFallbackImage;
-    }
+    return m?.grade && !m.onBye ? `size-4 ${GRADE_TONES[m.grade]}` : "";
   }
 
   protected details(player: TeamViewPlayer): DetailPair[] {

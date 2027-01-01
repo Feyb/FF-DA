@@ -1,88 +1,154 @@
 @if (!(hideWhenEmpty() && rows().length === 0)) {
-  <section class="roster-table" [attr.aria-label]="title()">
-    <header class="table-head">
-      <h2 class="table-title">
-        {{ title() }} <span class="table-count">{{ rows().length }}</span>
+  <section
+    class="rounded-xl overflow-hidden @container bg-panel border"
+    [attr.aria-label]="title()"
+  >
+    <header class="flex items-center justify-between px-3 py-1.5 border-b">
+      <h2
+        class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-foreground"
+      >
+        {{ title() }}
+        <span class="text-[10px] font-semibold rounded-full px-1.5 bg-muted text-foreground/70">{{
+          rows().length
+        }}</span>
       </h2>
       @if (totalValue() > 0) {
-        <span class="table-total" title="Total KTC value">{{ valueLabel(totalValue()) }}</span>
+        <span
+          class="text-xs font-semibold tabular-nums text-foreground/70"
+          title="Total KTC value"
+          >{{ valueLabel(totalValue()) }}</span
+        >
       }
     </header>
 
     @if (rows().length === 0) {
-      <p class="table-empty">{{ emptyMessage() }}</p>
+      <p class="px-3 py-2 text-xs text-foreground/60">{{ emptyMessage() }}</p>
     } @else {
-      <div class="cols" [class.cols--matchups]="showMatchups()" aria-hidden="true">
+      <div
+        class="grid grid-cols-[2.25rem_minmax(0,1fr)_1.75rem_2.75rem_2.75rem] gap-x-2 items-center px-3 text-[10px] font-semibold uppercase tracking-wider py-1 text-foreground/55 data-matchups:grid-cols-[2.25rem_minmax(0,1fr)_3.5rem_1.75rem_2.75rem_2.75rem] @max-[401px]:grid-cols-[2rem_minmax(0,1fr)_2.5rem_2.75rem] @max-[401px]:gap-x-1.5 @max-[401px]:px-2 @max-[401px]:py-0 @max-[401px]:data-matchups:grid-cols-[2rem_minmax(0,1fr)_3.25rem_2.5rem_2.75rem]"
+        [attr.data-matchups]="showMatchups() || null"
+        aria-hidden="true"
+      >
         <span></span>
         <span>Player</span>
         @if (showMatchups()) {
           <span
-            class="num"
+            class="text-right tabular-nums text-xs whitespace-nowrap text-foreground/78"
             title="Opponent & matchup grade (A = easiest, F = hardest; PPR pts allowed to position)"
             >Opp</span
           >
         }
-        <span class="num age">Age</span>
-        <span class="num" title="KTC dynasty value">Val</span>
-        <span class="num" title="KTC positional rank">Rk</span>
+        <span
+          class="text-right tabular-nums text-xs whitespace-nowrap text-foreground/78 @max-[401px]:hidden"
+          >Age</span
+        >
+        <span
+          class="text-right tabular-nums text-xs whitespace-nowrap text-foreground/78"
+          title="KTC dynasty value"
+          >Val</span
+        >
+        <span
+          class="text-right tabular-nums text-xs whitespace-nowrap text-foreground/78"
+          title="KTC positional rank"
+          >Rk</span
+        >
       </div>
 
-      <ul class="rows" role="list">
+      <ul role="list">
         @for (row of rows(); track $index) {
           @if (row.player; as p) {
-            <li class="row-wrap" [class.row-wrap--open]="isOpen(p.playerId)">
+            <li
+              class="not-first:border-t not-first:border-t-border/60"
+              [attr.data-open]="isOpen(p.playerId) || null"
+            >
               <button
                 type="button"
-                class="row"
-                [class.row--matchups]="showMatchups()"
+                class="grid grid-cols-[2.25rem_minmax(0,1fr)_1.75rem_2.75rem_2.75rem] gap-x-2 items-center px-3 py-0 w-full text-left cursor-pointer text-sm min-h-9 text-foreground data-matchups:grid-cols-[2.25rem_minmax(0,1fr)_3.5rem_1.75rem_2.75rem_2.75rem] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:-outline-offset-2 in-data-open:bg-foreground/6 @max-[401px]:grid-cols-[2rem_minmax(0,1fr)_2.5rem_2.75rem] @max-[401px]:gap-x-1.5 @max-[401px]:px-2 @max-[401px]:py-0 @max-[401px]:data-matchups:grid-cols-[2rem_minmax(0,1fr)_3.25rem_2.5rem_2.75rem]"
+                [attr.data-matchups]="showMatchups() || null"
                 (click)="openStats(p)"
                 [attr.aria-label]="p.fullName + ' stats'"
               >
-                <span [class]="slotClass(row)">{{ slotLabel(row) }}</span>
+                <span
+                  class="inline-flex h-5.5 items-center justify-center rounded-md text-[10px] font-bold {{
+                    slotTone(row)
+                  }}"
+                  [attr.data-pos]="slot(row)"
+                  >{{ slotLabel(row) }}</span
+                >
 
-                <span class="player">
+                <span class="flex items-center gap-2 min-w-0 py-0.5">
                   <span
-                    [class]="tierClass(p)"
+                    class="inline-flex shrink-0 rounded-full border-2 border-tier"
+                    [attr.data-tier]="posTier(p)"
                     [title]="posTier(p) ? 'Pos tier ' + posTier(p) : 'Unranked'"
                   >
-                    <img
-                      class="avatar"
-                      [src]="headshotUrl(p.playerId)"
-                      alt=""
-                      loading="lazy"
-                      (error)="onImageError($event)"
-                    />
+                    <img class="size-6.5 @max-[401px]:size-5.5" [appHeadshot]="p.playerId" />
                   </span>
-                  <span class="name-block">
-                    <span class="name-line">
-                      <span class="name">{{ p.fullName }}</span>
+                  <span class="flex flex-col min-w-0 leading-tight">
+                    <span class="flex items-center gap-1 min-w-0">
+                      <span class="font-semibold truncate text-[13px]">{{ p.fullName }}</span>
                       @if (injuryAbbr(p); as inj) {
-                        <span class="inj" [title]="p.injuryStatus">{{ inj }}</span>
+                        <span
+                          class="shrink-0 text-[9px] font-bold rounded px-1 leading-4 bg-danger-bg text-danger-fg"
+                          [title]="p.injuryStatus"
+                          >{{ inj }}</span
+                        >
                       }
                       @if (p.rookie) {
-                        <span class="rookie" title="Rookie">R</span>
+                        <span
+                          class="shrink-0 text-[9px] font-bold rounded px-1 leading-4 bg-info-bg text-info-fg"
+                          title="Rookie"
+                          >R</span
+                        >
                       }
                     </span>
-                    <span class="meta">{{ p.position }} · {{ p.team ?? "FA" }}</span>
+                    <span class="text-[11px] text-foreground/58"
+                      >{{ p.position }} · {{ p.team ?? "FA" }}</span
+                    >
                   </span>
                 </span>
 
                 @if (showMatchups()) {
-                  <span class="num opp">
-                    <span class="opp-team">{{ oppLabel(p) }}</span>
-                    <span [class]="gradeClass(p)">{{ matchup(p)?.grade ?? "" }}</span>
+                  <span
+                    class="text-right tabular-nums text-xs whitespace-nowrap text-foreground/78 inline-flex items-center justify-end gap-1"
+                  >
+                    <span class="text-[11px]">{{ oppLabel(p) }}</span>
+                    <span
+                      class="inline-flex items-center justify-center rounded text-[10px] font-bold {{
+                        gradeTone(p)
+                      }}"
+                      >{{ matchup(p)?.grade ?? "" }}</span
+                    >
                   </span>
                 }
-                <span class="num age">{{ p.age ?? "—" }}</span>
-                <span class="num strong">{{ valueLabel(p.ktcValue) }}</span>
-                <span class="num">{{ posRank(p) }}</span>
+                <span
+                  class="text-right tabular-nums text-xs whitespace-nowrap text-foreground/78 @max-[401px]:hidden"
+                  >{{ p.age ?? "—" }}</span
+                >
+                <span
+                  class="text-right tabular-nums text-xs whitespace-nowrap font-semibold text-foreground"
+                  >{{ valueLabel(p.ktcValue) }}</span
+                >
+                <span
+                  class="text-right tabular-nums text-xs whitespace-nowrap text-foreground/78"
+                  >{{ posRank(p) }}</span
+                >
               </button>
             </li>
           } @else {
-            <li class="row-wrap">
-              <div class="row row--empty" [class.row--matchups]="showMatchups()">
-                <span [class]="slotClass(row)">{{ slotLabel(row) }}</span>
-                <span class="empty-slot">Empty</span>
+            <li class="not-first:border-t not-first:border-t-border/60">
+              <div
+                class="grid grid-cols-[2.25rem_minmax(0,1fr)_1.75rem_2.75rem_2.75rem] gap-x-2 items-center px-3 py-0 w-full text-left text-sm min-h-9 text-foreground cursor-default data-matchups:grid-cols-[2.25rem_minmax(0,1fr)_3.5rem_1.75rem_2.75rem_2.75rem] hover:bg-transparent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:-outline-offset-2 @max-[401px]:grid-cols-[2rem_minmax(0,1fr)_2.5rem_2.75rem] @max-[401px]:gap-x-1.5 @max-[401px]:px-2 @max-[401px]:py-0 @max-[401px]:data-matchups:grid-cols-[2rem_minmax(0,1fr)_3.25rem_2.5rem_2.75rem]"
+                [attr.data-matchups]="showMatchups() || null"
+              >
+                <span
+                  class="inline-flex h-5.5 items-center justify-center rounded-md text-[10px] font-bold {{
+                    slotTone(row)
+                  }}"
+                  [attr.data-pos]="slot(row)"
+                  >{{ slotLabel(row) }}</span
+                >
+                <span class="text-xs italic col-[2/-1] text-foreground/45">Empty</span>
               </div>
             </li>
           }

@@ -1,6 +1,6 @@
 @if (message()) {
-  <z-card class="error-card" role="alert">
-    <p class="error-message">{{ message() }}</p>
+  <z-card class="flex flex-col gap-3 p-4" role="alert">
+    <p class="text-destructive">{{ message() }}</p>
     <button z-button type="button" class="self-start" (click)="retry.emit()">
       {{ retryLabel() }}
     </button>

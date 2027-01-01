@@ -12,13 +12,13 @@ import { League } from "../../core/models";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { PlayerAlertsStore } from "../../core/state/player-alerts.store";
 import { PlayerAlertsCardComponent } from "./player-alerts-card/player-alerts-card.component";
+import { avatarUrl } from "../../shared/directives/sleeper-image.directive";
 
 const HOME_USERNAME_STORAGE_KEY = "draftAssistant.sleeperUsername";
 
 @Component({
   selector: "app-home",
   templateUrl: "./home.component.html",
-  styleUrl: "./home.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [HomeStore],
   imports: [
@@ -33,6 +33,7 @@ const HOME_USERNAME_STORAGE_KEY = "draftAssistant.sleeperUsername";
   ],
 })
 export class HomeComponent {
+  protected readonly avatarUrl = avatarUrl;
   protected readonly store = inject(HomeStore);
   protected readonly appStore = inject(AppStore);
   protected readonly alertsStore = inject(PlayerAlertsStore);
@@ -80,10 +81,6 @@ export class HomeComponent {
     void this.router.navigateByUrl(route);
   }
 
-  protected leagueAvatarUrl(league: League): string | null {
-    return league.avatar ? `https://sleepercdn.com/avatars/thumbs/${league.avatar}` : null;
-  }
-
   /** Sleeper `settings.type`: 0 redraft, 1 keeper, 2 dynasty. */
   protected leagueFormat(league: League): string {
     const type = Number(league.settings?.["type"] ?? 0);
@@ -107,10 +104,11 @@ export class HomeComponent {
     }
   }
 
-  protected statusTone(league: League): "draft" | "live" | "done" {
-    if (league.status === "pre_draft" || league.status === "drafting") return "draft";
-    if (league.status === "in_season") return "live";
-    return "done";
+  protected statusTone(league: League): string {
+    if (this.hasActiveDraft(league)) return "bg-info-bg text-info-fg";
+    return league.status === "in_season"
+      ? "bg-success-soft-bg text-success"
+      : "bg-muted text-foreground/70";
   }
 
   private hasActiveDraft(league: League): boolean {

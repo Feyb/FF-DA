@@ -28,7 +28,7 @@ export class CompareLauncherService {
         zWidth: "min(960px, 95vw)",
         zHideFooter: true,
         zClosable: false,
-        zCustomClasses: "max-h-[90vh] overflow-y-auto",
+        zCustomClasses: "max-h-[90vh] overflow-y-auto sm:max-w-none",
       });
     }
   }

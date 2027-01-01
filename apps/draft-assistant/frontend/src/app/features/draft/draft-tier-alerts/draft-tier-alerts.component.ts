@@ -5,7 +5,6 @@ import { DraftStore, TierDropAlert } from "../draft.store";
 @Component({
   selector: "app-draft-tier-alerts",
   templateUrl: "./draft-tier-alerts.component.html",
-  styleUrl: "./draft-tier-alerts.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
 })

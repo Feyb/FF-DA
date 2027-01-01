@@ -24,7 +24,7 @@ import { navTitleForUrl } from "../../nav-links.constant";
           zOrientation="vertical"
           class="mx-2 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center"
         />
-        <h1 class="text-base font-medium">{{ title() }}</h1>
+        <h1 class="text-base">{{ title() }}</h1>
 
         <div class="ms-auto flex items-center gap-2">
           @if (alerts.unreadCount() > 0) {

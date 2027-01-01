@@ -1,14 +1,17 @@
 @if (clauses().length > 0) {
-  <div class="pick-explanation">
+  <div class="flex flex-col gap-1">
     @if (showDivergenceBar()) {
       <div
-        class="divergence-bar"
+        class="h-0.75 rounded-[1.5px] bg-[linear-gradient(90deg,var(--primary-container),var(--primary))] opacity-70"
         title="Rankers disagree significantly on this player's value"
       ></div>
     }
-    <div class="pe-clauses">
+    <div class="flex flex-wrap gap-x-1.5 gap-y-1 items-center">
       @for (clause of clauses(); track clause) {
-        <span class="pe-clause">{{ clause }}</span>
+        <span
+          class="inline-flex items-center gap-[0.2rem] text-[0.72rem] leading-[1.3] px-[0.45rem] py-[0.15rem] rounded-[0.75rem] bg-line-subtle/60 text-ink-muted border border-line/50 whitespace-nowrap italic"
+          >{{ clause }}</span
+        >
       }
     </div>
   </div>

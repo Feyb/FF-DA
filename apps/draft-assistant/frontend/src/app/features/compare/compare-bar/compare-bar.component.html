@@ -1,6 +1,14 @@
 @if (store.canCompare()) {
-  <div class="compare-bar" role="region" aria-label="Player comparison selection">
-    <span class="compare-bar__names" [title]="names()">{{ names() }}</span>
+  <div
+    class="flex items-center gap-2 mx-auto mt-3 mb-0 max-w-160 pr-2 pl-4 py-1.5 rounded-full bg-muted border shadow-[0_4px_12px_rgba(0,0,0,0.18)] [pointer-events:auto] max-md:mx-2 max-md:justify-end"
+    role="region"
+    aria-label="Player comparison selection"
+  >
+    <span
+      class="flex-1 min-w-0 text-[0.8125rem] text-ink-secondary truncate max-md:hidden"
+      [title]="names()"
+      >{{ names() }}</span
+    >
     <button type="button" z-button zType="ghost" (click)="store.clear()">Clear</button>
     <button type="button" z-button (click)="open()">
       <ng-icon name="lucideArrowLeftRight" />

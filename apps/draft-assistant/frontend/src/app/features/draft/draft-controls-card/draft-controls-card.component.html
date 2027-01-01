@@ -1,4 +1,4 @@
-<div class="toolbar controls-toolbar" role="toolbar" aria-label="Draft controls">
+<div class="toolbar" role="toolbar" aria-label="Draft controls">
   <h1 class="page-compact-title">Draft</h1>
 
   <div class="chip-group" role="group" aria-label="Draft source mode">
@@ -6,7 +6,6 @@
       <button
         type="button"
         class="chip-toggle"
-        [class.chip-toggle--on]="activeSourceMode() === source"
         [attr.aria-pressed]="activeSourceMode() === source"
         (click)="onSourceModeChange(source)"
       >
@@ -20,7 +19,7 @@
     z-button
     zType="outline"
     zSize="sm"
-    class="draft-field justify-start font-normal"
+    class="w-52 justify-start font-normal"
     z-dropdown
     [zDropdownMenu]="draftMenu"
     [attr.aria-label]="activeSourceMode() === 'direct' ? 'Saved drafts' : 'Draft'"
@@ -41,19 +40,26 @@
           [attr.data-selected]="option.draftId === store.selectedDraftId() ? '' : null"
           (click)="onDraftChange(option.draftId)"
         >
-          <div class="draft-option-content">
-            <div class="draft-option-header">
-              <span class="draft-option-title">{{ option.title }}</span>
-              <span class="draft-option-status" [class]="draftOptionStatusClass(option.draft)">
+          <div class="flex flex-col gap-1 px-0 py-0.5">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-semibold text-foreground">{{ option.title }}</span>
+              <span
+                class="inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-bold tracking-[0.04em] uppercase whitespace-nowrap {{
+                  draftOptionStatusClass(option.draft)
+                }}"
+              >
                 {{ draftStatusLabel(option.draft) }}
               </span>
             </div>
-            <div class="draft-option-meta-row">
+            <div class="flex flex-wrap gap-1.5">
               @for (entry of option.meta; track entry) {
-                <span class="draft-option-meta-pill">{{ entry }}</span>
+                <span
+                  class="rounded-full bg-surface-muted px-2 py-0.5 text-[0.75rem] text-ink-secondary"
+                  >{{ entry }}</span
+                >
               }
             </div>
-            <div class="draft-option-subtitle">{{ option.subtitle }}</div>
+            <div class="text-[0.75rem] text-ink-faint">{{ option.subtitle }}</div>
           </div>
         </z-dropdown-menu-item>
       } @empty {
@@ -67,19 +73,25 @@
           [attr.data-selected]="option.draftId === store.selectedDraftId() ? '' : null"
           (click)="onDraftChange(option.draftId)"
         >
-          <div class="draft-option-content draft-option-content-direct">
-            <div class="draft-option-header">
-              <span class="draft-option-title">{{ option.title }}</span>
-              <span class="draft-option-status draft-option-status-direct">Direct URL</span>
+          <div class="flex flex-col px-0 py-0.5 gap-0.5">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-semibold text-foreground">{{ option.title }}</span>
+              <span
+                class="inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-bold tracking-[0.04em] uppercase whitespace-nowrap bg-info-bg text-info-strong"
+                >Direct URL</span
+              >
             </div>
             @if (option.meta.length > 0) {
-              <div class="draft-option-meta-row">
+              <div class="flex flex-wrap gap-1.5">
                 @for (entry of option.meta; track entry) {
-                  <span class="draft-option-meta-pill">{{ entry }}</span>
+                  <span
+                    class="rounded-full bg-surface-muted px-2 py-0.5 text-[0.75rem] text-ink-secondary"
+                    >{{ entry }}</span
+                  >
                 }
               </div>
             }
-            <div class="draft-option-subtitle">{{ option.subtitle }}</div>
+            <div class="text-[0.75rem] text-ink-faint">{{ option.subtitle }}</div>
           </div>
         </z-dropdown-menu-item>
       } @empty {
@@ -92,8 +104,8 @@
     @for (position of positions; track position) {
       <button
         type="button"
-        class="chip-toggle chip-toggle--{{ position.toLowerCase() }}"
-        [class.chip-toggle--on]="store.selectedPositions().includes(position)"
+        class="chip-toggle"
+        [attr.data-pos]="position"
         [attr.aria-pressed]="store.selectedPositions().includes(position)"
         (click)="togglePosition(position)"
       >
@@ -104,8 +116,7 @@
 
   <button
     type="button"
-    class="chip-toggle chip-toggle--pill"
-    [class.chip-toggle--on]="store.rookiesOnly()"
+    class="chip-toggle chip-pill"
     [attr.aria-pressed]="store.rookiesOnly()"
     (click)="store.setRookiesOnly(!store.rookiesOnly())"
   >
@@ -174,41 +185,43 @@
     </select>
   </label>
 
-  <span class="toolbar-spacer"></span>
+  <span class="flex-1"></span>
 
   @if (store.lastUpdatedAt()) {
-    <span class="updated-at">{{ store.lastUpdatedAt()! | date: "HH:mm:ss" }}</span>
+    <span class="text-2xs tabular-nums text-ink-muted">{{
+      store.lastUpdatedAt()! | date: "HH:mm:ss"
+    }}</span>
   }
   <button
     type="button"
     z-button
     zType="ghost"
     zSize="icon"
-    class="icon-btn"
+    class="p-1 size-8"
     (click)="refreshDraft()"
     aria-label="Refresh draft"
     title="Refresh draft"
   >
-    <ng-icon name="lucideRefreshCw" />
+    <ng-icon class="size-4.5" name="lucideRefreshCw" />
   </button>
   <button
     type="button"
     z-button
     zType="ghost"
     zSize="icon"
-    class="icon-btn icon-btn--warn"
+    class="p-1 text-danger size-8"
     (click)="resetSession()"
     aria-label="Reset session"
     title="Reset session (clear draft session data)"
   >
-    <ng-icon name="lucideRotateCcw" />
+    <ng-icon class="size-4.5" name="lucideRotateCcw" />
   </button>
 
   @if (activeSourceMode() === "direct") {
-    <div class="mock-draft-row">
+    <div class="flex gap-2 items-center [flex-basis:100%] max-[720px]:flex-col">
       <input
         z-input
-        class="mock-draft-field"
+        class="flex-1 max-[720px]:w-full"
         aria-label="Mock draft URL or draft id"
         [ngModel]="mockDraftUrl"
         (ngModelChange)="mockDraftUrl = $event"
@@ -226,6 +239,6 @@
   }
 
   @if (mockDraftUrlError) {
-    <p class="mock-draft-error">{{ mockDraftUrlError }}</p>
+    <p class="mt-1 text-[0.8125rem] text-danger-strong">{{ mockDraftUrlError }}</p>
   }
 </div>

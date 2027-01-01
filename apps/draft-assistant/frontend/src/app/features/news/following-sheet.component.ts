@@ -26,7 +26,7 @@ interface RosterRow extends CatalogPlayerInfo {
   template: `
     <header class="flex items-start gap-3 border-b border-border px-4 pt-4 pb-3">
       <div class="min-w-0 flex-1">
-        <h2 class="text-base font-semibold">Following</h2>
+        <h2 class="text-base">Following</h2>
         <p class="text-xs text-muted-foreground">
           {{ follow.followedPlayerIds().size }} players · {{ follow.leagues().length }}
           {{ follow.leagues().length === 1 ? "league" : "leagues" }} ·
@@ -42,7 +42,7 @@ interface RosterRow extends CatalogPlayerInfo {
     <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
       @if (follow.leagues().length > 0) {
         <section class="flex flex-col gap-2" aria-label="Leagues">
-          <h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h3 class="text-xs tracking-wide text-muted-foreground uppercase">
             Your leagues
           </h3>
           @for (league of leagueRows(); track league.id) {
@@ -69,7 +69,7 @@ interface RosterRow extends CatalogPlayerInfo {
 
       <section class="flex flex-col gap-2" aria-label="My players">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h3 class="text-xs tracking-wide text-muted-foreground uppercase">
             My players
           </h3>
           @if (follow.excluded().length > 0) {
@@ -118,7 +118,7 @@ interface RosterRow extends CatalogPlayerInfo {
       </section>
 
       <section class="flex flex-col gap-2" aria-label="Starred players">
-        <h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        <h3 class="text-xs tracking-wide text-muted-foreground uppercase">
           Other players
         </h3>
         <div class="relative">
@@ -183,7 +183,7 @@ interface RosterRow extends CatalogPlayerInfo {
       </section>
 
       <section class="flex flex-col gap-2" aria-label="Teams">
-        <h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        <h3 class="text-xs tracking-wide text-muted-foreground uppercase">
           NFL teams
         </h3>
         <div class="grid grid-cols-4 gap-1.5 sm:grid-cols-6">

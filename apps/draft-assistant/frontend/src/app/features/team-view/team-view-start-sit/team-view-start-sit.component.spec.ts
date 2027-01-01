@@ -34,7 +34,7 @@ describe("TeamViewStartSitComponent", () => {
 
   it("shows no change when the same players start", () => {
     const el = render([player("late", "WR", 9, MON), player("early", "WR", 12, SUN)]);
-    expect(el.querySelectorAll(".slot-changed").length).toBe(0);
+    expect(el.querySelectorAll("[data-slot-changed]").length).toBe(0);
     expect(el.textContent).toContain("Your lineup is already optimal");
   });
 
@@ -44,8 +44,8 @@ describe("TeamViewStartSitComponent", () => {
       player("early", "WR", 12, SUN),
       player("bench", "RB", 6, MON),
     ]);
-    expect(el.querySelectorAll(".slot-changed").length).toBe(2);
-    expect(el.querySelector(".order-change")?.textContent).toContain("Move P late to FLEX");
+    expect(el.querySelectorAll("[data-slot-changed]").length).toBe(2);
+    expect(el.textContent).toContain("Move P late to FLEX");
     expect(el.textContent).toContain("P bench (RB, 6.0 pts) can still step in");
     expect(el.textContent).not.toContain("already optimal");
   });

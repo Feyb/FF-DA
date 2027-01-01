@@ -21,7 +21,6 @@ type TradesTab = "suggestions" | "calculator";
 @Component({
   selector: "app-trades",
   templateUrl: "./trades.component.html",
-  styleUrl: "./trades.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [TradesStore],
   imports: [

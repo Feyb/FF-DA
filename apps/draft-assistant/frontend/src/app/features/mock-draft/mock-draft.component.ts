@@ -29,7 +29,6 @@ import {
 @Component({
   selector: "app-mock-draft",
   templateUrl: "./mock-draft.component.html",
-  styleUrl: "./mock-draft.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MockDraftStore],
   imports: [

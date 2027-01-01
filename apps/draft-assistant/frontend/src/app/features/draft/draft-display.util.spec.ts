@@ -1,6 +1,6 @@
 /// <reference types="jasmine" />
 
-import { adpDeltaClass, adpDeltaLabel, sortSourceRankLabel } from "./draft-display.util";
+import { adpDeltaLabel, sortSourceRankLabel } from "./draft-display.util";
 
 describe("draft-display.util", () => {
   it("maps sort sources to the expected display labels", () => {
@@ -19,13 +19,5 @@ describe("draft-display.util", () => {
     expect(adpDeltaLabel(3)).toBe("+3");
     expect(adpDeltaLabel(-2)).toBe("-2");
     expect(adpDeltaLabel(0)).toBe("0");
-  });
-
-  it("returns adp delta classes by threshold", () => {
-    expect(adpDeltaClass(null)).toBe("");
-    expect(adpDeltaClass(2)).toBe("adp-value");
-    expect(adpDeltaClass(-2)).toBe("adp-reach");
-    expect(adpDeltaClass(1)).toBe("adp-neutral");
-    expect(adpDeltaClass(0)).toBe("adp-neutral");
   });
 });

@@ -1,17 +1,20 @@
-<section class="trades-page">
+<section class="max-w-4xl mx-auto px-4 py-8 flex flex-col gap-4">
   <app-page-header
     title="Trades"
     subtitle="Fair trades that improve your team — and theirs — or build and check your own."
   />
 
   @if (!appStore.selectedLeague()) {
-    <section class="info-panel" role="status">
+    <section
+      class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-start gap-3 text-sm"
+      role="status"
+    >
       <ng-icon name="lucideInfo" />
       <p>Select a league in Home first, then return to Trades.</p>
     </section>
   } @else {
-    <div class="controls">
-      <span class="league-name">{{ store.leagueName() }}</span>
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="font-semibold mr-auto">{{ store.leagueName() }}</span>
       <app-segmented-control
         ariaLabel="Trades view"
         [options]="tabOptions"
@@ -27,7 +30,7 @@
         />
       }
       @if (tab() === "suggestions") {
-        <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem] partner-field">
+        <label class="w-full sm:w-56 inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
           <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
             >Partner</span
           >
@@ -47,7 +50,10 @@
     </div>
 
     @if (store.deadlinePassed()) {
-      <section class="info-panel info-panel--warn" role="status">
+      <section
+        class="rounded-xl border px-4 py-3 flex items-start gap-3 text-sm border-amber-300 bg-amber-50 text-amber-900"
+        role="status"
+      >
         <ng-icon name="lucideCalendarX" />
         <p>The league's trade deadline has passed — suggestions are for planning only.</p>
       </section>
@@ -58,7 +64,10 @@
     } @else if (store.error()) {
       <app-error-state [message]="store.error()" (retry)="store.retry()" />
     } @else if (!store.hasUserRoster()) {
-      <section class="info-panel" role="status">
+      <section
+        class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-start gap-3 text-sm"
+        role="status"
+      >
         <ng-icon name="lucideUserX" />
         <p>No roster in this league belongs to the selected Sleeper user.</p>
       </section>
@@ -69,14 +78,14 @@
         <app-loading-state message="Loading calculator…" />
       }
     } @else if (store.running()) {
-      <div class="progress" role="status">
+      <div class="flex flex-col gap-2 text-sm" role="status">
         <p>Scanning teams… {{ store.progress().done }} / {{ store.progress().total }}</p>
         <z-progress [value]="progressPct()" />
       </div>
     } @else if (store.visibleTrades().length === 0) {
       <p class="empty-copy">No fair trades improve both teams right now.</p>
     } @else {
-      <div class="trade-list">
+      <div class="flex flex-col gap-3">
         @for (trade of store.visibleTrades(); track trade.id) {
           <app-trade-card [trade]="trade" [valueKey]="valueKey()" />
         }

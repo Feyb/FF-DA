@@ -1,11 +1,29 @@
-<section class="stats-panel" aria-label="Player stats">
-  <header class="panel-head">
-    <div class="season-chips" role="group" aria-label="Season">
+<ng-template #tile let-m let-big="big">
+  <div
+    class="flex min-w-0 flex-col gap-px rounded-md bg-muted px-1.75 py-1.25"
+    [attr.title]="big ? null : m.hint"
+  >
+    <span class="truncate text-3xs font-semibold tracking-[0.04em] text-foreground/58 uppercase">{{
+      m.label
+    }}</span>
+    <span
+      class="text-[0.8125rem] font-bold leading-[1.15] tabular-nums data-big:text-[1rem]"
+      [attr.data-big]="big || null"
+      >{{ m.value }}</span
+    >
+    @if (big && m.hint && m.hint !== "—") {
+      <span class="text-3xs font-semibold text-foreground/60">{{ m.hint }}</span>
+    }
+  </div>
+</ng-template>
+
+<section class="flex flex-col gap-2" aria-label="Player stats">
+  <header class="flex items-center justify-between gap-2 flex-wrap">
+    <div class="chip-group" role="group" aria-label="Season">
       @for (s of stats.seasons(); track s) {
         <button
           type="button"
-          class="season-chip"
-          [class.season-chip--on]="season() === s"
+          class="chip-toggle px-2 py-1 disabled:opacity-35"
           [attr.aria-pressed]="season() === s"
           [disabled]="!loading() && !activeSeasons().includes(s)"
           (click)="selectSeason(s)"
@@ -14,39 +32,38 @@
         </button>
       }
     </div>
-    <span class="scoring" title="Fantasy points use the selected league's scoring settings">{{
-      stats.scoringLabel()
-    }}</span>
+    <span
+      class="text-2xs text-foreground/60"
+      title="Fantasy points use the selected league's scoring settings"
+      >{{ stats.scoringLabel() }}</span
+    >
   </header>
 
   @if (loading()) {
-    <p class="muted">Loading stats…</p>
+    <p class="text-[0.75rem] text-foreground/55">Loading stats…</p>
   } @else if (activeSeasons().length === 0) {
-    <p class="muted">
+    <p class="text-[0.75rem] text-foreground/55">
       No NFL regular-season games in {{ stats.seasons().at(-1) }}–{{ stats.seasons()[0] }}.
     </p>
   } @else {
-    <div class="cols">
-      <div class="col">
-        <div class="metric-grid metric-grid--headline">
+    <div class="grid grid-cols-1 gap-x-4 gap-y-2 @min-[820px]:grid-cols-2">
+      <div class="flex flex-col gap-2 min-w-0">
+        <div class="grid grid-cols-4 gap-1">
           @for (m of headline(); track m.label) {
-            <div class="metric">
-              <span class="metric-label">{{ m.label }}</span>
-              <span class="metric-value">{{ m.value }}</span>
-              @if (m.hint && m.hint !== "—") {
-                <span class="metric-hint">{{ m.hint }}</span>
-              }
-            </div>
+            <ng-container
+              [ngTemplateOutlet]="tile"
+              [ngTemplateOutletContext]="{ $implicit: m, big: true }"
+            />
           }
         </div>
 
-        <h4 class="section-title">
+        <h4 class="{{ title }}">
           Weekly points
-          <span class="section-note">
+          <span class="{{ note }}">
             @if (hoverEntry(); as h) {
               Wk {{ h.week }} · {{ h.opponent ? (h.isAway ? "@" : "vs") + " " + h.opponent : "" }} ·
               @if (h.played) {
-                <strong>{{ fmt(h.points) }}</strong
+                <strong class="text-foreground">{{ fmt(h.points) }}</strong
                 >{{ h.weeklyRank ? " · " + pos() + h.weeklyRank : "" }}
               } @else {
                 did not play
@@ -56,10 +73,10 @@
             }
           </span>
         </h4>
-        <div class="chart-wrap">
+        <div class="overflow-x-auto">
           <svg
-            class="chart"
-            [class]="'chart chart--' + pos().toLowerCase()"
+            class="block"
+            [attr.data-pos]="pos()"
             [attr.viewBox]="'0 0 ' + chart().width + ' ' + chartHeight"
             [attr.width]="chart().width"
             [attr.height]="chartHeight"
@@ -69,8 +86,8 @@
           >
             @for (b of chart().bars; track b.week) {
               <g
-                class="bar-g"
-                [class.bar-g--active]="hoverWeek() === b.week"
+                class="cursor-default outline-none"
+                [attr.data-active]="hoverWeek() === b.week || null"
                 (mouseenter)="hoverWeek.set(b.week)"
                 (focus)="hoverWeek.set(b.week)"
                 (blur)="hoverWeek.set(null)"
@@ -80,7 +97,7 @@
               >
                 <title>{{ b.label }}</title>
                 <rect
-                  class="hit"
+                  class="fill-transparent"
                   [attr.x]="b.x - 2"
                   y="0"
                   [attr.width]="chart().barWidth + 4"
@@ -88,7 +105,7 @@
                 />
                 @if (b.played) {
                   <rect
-                    class="bar"
+                    class="fill-pos opacity-85 in-data-active:stroke-foreground in-data-active:stroke-[1.5] in-data-active:opacity-100"
                     [attr.x]="b.x"
                     [attr.y]="b.y"
                     [attr.width]="chart().barWidth"
@@ -97,21 +114,25 @@
                   />
                 } @else {
                   <line
-                    class="dnp"
+                    class="stroke-foreground/35 stroke-2 [stroke-linecap:round]"
                     [attr.x1]="b.x + 3"
                     [attr.x2]="b.x + chart().barWidth - 3"
                     [attr.y1]="chartHeight - 14"
                     [attr.y2]="chartHeight - 14"
                   />
                 }
-                <text class="wk" [attr.x]="b.x + chart().barWidth / 2" [attr.y]="chartHeight - 2">
+                <text
+                  class="text-[8px] fill-foreground/55 [text-anchor:middle]"
+                  [attr.x]="b.x + chart().barWidth / 2"
+                  [attr.y]="chartHeight - 2"
+                >
                   {{ b.week }}
                 </text>
               </g>
             }
             @if (chart().medianY !== null) {
               <line
-                class="median"
+                class="stroke-foreground/55 stroke-1 pointer-events-none [stroke-dasharray:3_3]"
                 x1="0"
                 [attr.x2]="chart().width"
                 [attr.y1]="chart().medianY"
@@ -121,69 +142,72 @@
           </svg>
         </div>
 
-        <h4 class="section-title">
-          Usage &amp; efficiency <span class="section-note">{{ season() }} season</span>
+        <h4 class="{{ title }}">
+          Usage &amp; efficiency <span class="{{ note }}">{{ season() }} season</span>
         </h4>
-        <div class="metric-grid">
+        <div class="grid grid-cols-4 gap-1">
           @for (m of usage(); track m.label) {
-            <div class="metric metric--small">
-              <span class="metric-label">{{ m.label }}</span>
-              <span class="metric-value">{{ m.value }}</span>
-            </div>
+            <ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: m }" />
           }
         </div>
 
         @if (advancedMetrics(); as adv) {
-          <h4 class="section-title">
-            Advanced <span class="section-note">nflverse · {{ adv.season }}</span>
+          <h4 class="{{ title }}">
+            Advanced <span class="{{ note }}">nflverse · {{ adv.season }}</span>
           </h4>
-          <div class="metric-grid">
+          <div class="grid grid-cols-4 gap-1">
             @for (m of adv.metrics; track m.label) {
-              <div class="metric metric--small" [title]="m.hint ?? ''">
-                <span class="metric-label">{{ m.label }}</span>
-                <span class="metric-value">{{ m.value }}</span>
-              </div>
+              <ng-container
+                [ngTemplateOutlet]="tile"
+                [ngTemplateOutletContext]="{ $implicit: m }"
+              />
             }
           </div>
         }
       </div>
-      <div class="col">
-        <h4 class="section-title">
-          Game log <span class="section-note">{{ season() }}</span>
+      <div class="flex flex-col gap-2 min-w-0">
+        <h4 class="{{ title }}">
+          Game log <span class="{{ note }}">{{ season() }}</span>
         </h4>
-        <div class="table-scroll">
-          <table class="log">
+        <div class="overflow-x-auto">
+          <table class="{{ table }}">
             <thead>
               <tr>
-                <th>Wk</th>
-                <th>Opp</th>
-                <th class="num">Pts</th>
-                <th class="num" title="Weekly positional finish">Rk</th>
+                <th class="text-left">Wk</th>
+                <th class="text-left">Opp</th>
+                <th class="text-right">Pts</th>
+                <th class="text-right" title="Weekly positional finish">Rk</th>
                 @for (c of logColumns(); track c.label) {
-                  <th class="num">{{ c.label }}</th>
+                  <th class="text-right">{{ c.label }}</th>
                 }
               </tr>
             </thead>
             <tbody>
               @for (g of log(); track g.week) {
                 <tr
-                  [class.dnp-row]="!g.played"
-                  [class.row-active]="hoverWeek() === g.week"
+                  class="data-active:bg-primary/12 data-dnp:text-foreground/45"
+                  [attr.data-dnp]="!g.played || null"
+                  [attr.data-active]="hoverWeek() === g.week || null"
                   (mouseenter)="hoverWeek.set(g.week)"
                   (mouseleave)="hoverWeek.set(null)"
                 >
                   <td>{{ g.week }}</td>
                   <td>{{ g.opponent ? (g.isAway ? "@" : "") + g.opponent : "—" }}</td>
                   @if (g.played) {
-                    <td class="num strong">{{ fmt(g.points) }}</td>
-                    <td class="num">
-                      <span [class]="rankClass(g.weeklyRank)">{{ g.weeklyRank ?? "—" }}</span>
+                    <td class="text-right font-bold text-foreground">{{ fmt(g.points) }}</td>
+                    <td class="text-right">
+                      <span
+                        class="inline-block min-w-6 rounded text-center font-semibold {{
+                          rankTone(g.weeklyRank)
+                        }}"
+                        >{{ g.weeklyRank ?? "—" }}</span
+                      >
                     </td>
                     @for (c of logColumns(); track c.label) {
-                      <td class="num">{{ c.value(g.stats) }}</td>
+                      <td class="text-right">{{ c.value(g.stats) }}</td>
                     }
                   } @else {
-                    <td class="num muted" [attr.colspan]="logColumns().length + 2">DNP</td>
+                    <td class="text-right" [attr.colspan]="logColumns().length + 2">DNP</td>
                   }
                 </tr>
               }
@@ -191,32 +215,38 @@
           </table>
         </div>
 
-        <h4 class="section-title">By season</h4>
-        <div class="table-scroll">
-          <table class="log career">
+        <h4 class="{{ title }}">By season</h4>
+        <div class="overflow-x-auto">
+          <table class="{{ table }}">
             <thead>
               <tr>
-                <th>Season</th>
-                <th>Team</th>
-                <th class="num">GP</th>
-                <th class="num">Pts</th>
-                <th class="num">PPG</th>
-                <th class="num" title="Finish by total points">Finish</th>
-                <th class="num" title="Rank by points per game">PPG rk</th>
+                <th class="text-left">Season</th>
+                <th class="text-left">Team</th>
+                <th class="text-right">GP</th>
+                <th class="text-right">Pts</th>
+                <th class="text-right">PPG</th>
+                <th class="text-right" title="Finish by total points">Finish</th>
+                <th class="text-right" title="Rank by points per game">PPG rk</th>
               </tr>
             </thead>
             <tbody>
               @for (r of career(); track r.season) {
-                <tr [class.row-active]="r.season === season()" (click)="selectSeason(r.season)">
+                <tr
+                  class="cursor-pointer data-active:bg-primary/12"
+                  [attr.data-active]="r.season === season() || null"
+                  (click)="selectSeason(r.season)"
+                >
                   <td>{{ r.season }}</td>
                   <td>{{ r.team ?? "—" }}</td>
-                  <td class="num">{{ r.summary?.gp ?? "—" }}</td>
-                  <td class="num">{{ fmt(r.summary?.points) }}</td>
-                  <td class="num strong">{{ fmt(r.summary?.ppg) }}</td>
-                  <td class="num">
+                  <td class="text-right">{{ r.summary?.gp ?? "—" }}</td>
+                  <td class="text-right">{{ fmt(r.summary?.points) }}</td>
+                  <td class="text-right font-bold text-foreground">{{ fmt(r.summary?.ppg) }}</td>
+                  <td class="text-right">
                     {{ r.summary?.posFinish ? pos() + r.summary?.posFinish : "—" }}
                   </td>
-                  <td class="num">{{ r.summary?.ppgRank ? pos() + r.summary?.ppgRank : "—" }}</td>
+                  <td class="text-right">
+                    {{ r.summary?.ppgRank ? pos() + r.summary?.ppgRank : "—" }}
+                  </td>
                 </tr>
               }
             </tbody>

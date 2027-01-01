@@ -1,4 +1,4 @@
-<div class="page-compact home-page">
+<div class="max-w-192 page-compact">
   <div class="toolbar" role="toolbar" aria-label="Find leagues">
     <h1 class="page-compact-title">Leagues</h1>
 
@@ -6,7 +6,6 @@
       <button
         type="button"
         class="chip-toggle"
-        [class.chip-toggle--on]="mode() === 'username'"
         [attr.aria-pressed]="mode() === 'username'"
         (click)="mode.set('username')"
       >
@@ -15,7 +14,6 @@
       <button
         type="button"
         class="chip-toggle"
-        [class.chip-toggle--on]="mode() === 'leagueId'"
         [attr.aria-pressed]="mode() === 'leagueId'"
         (click)="mode.set('leagueId')"
       >
@@ -24,7 +22,7 @@
     </div>
 
     @if (mode() === "username") {
-      <z-input-group class="dense-field--search">
+      <z-input-group class="min-w-36 flex-[1_1_10rem]">
         <input
           z-input
           [formControl]="usernameControl"
@@ -55,14 +53,14 @@
 
       <button
         type="button"
-        class="load-button"
+        class="cursor-pointer text-[0.8125rem] font-bold px-4 py-2 rounded-full text-white bg-linear-135 from-primary to-blue-500 disabled:cursor-default disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:outline-offset-2"
         (click)="searchByUsername()"
         [disabled]="store.loading()"
       >
         Load
       </button>
     } @else {
-      <z-input-group class="dense-field--search">
+      <z-input-group class="min-w-36 flex-[1_1_10rem]">
         <input
           z-input
           [formControl]="leagueIdControl"
@@ -76,7 +74,7 @@
       </z-input-group>
       <button
         type="button"
-        class="load-button"
+        class="cursor-pointer text-[0.8125rem] font-bold px-4 py-2 rounded-full text-white bg-linear-135 from-primary to-blue-500 disabled:cursor-default disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:outline-offset-2"
         (click)="searchByLeagueId()"
         [disabled]="store.loading()"
       >
@@ -101,7 +99,7 @@
   }
 
   @if (store.error()) {
-    <p class="error-message" role="alert">{{ store.error() }}</p>
+    <p class="text-[0.8125rem] text-danger" role="alert">{{ store.error() }}</p>
   }
 
   @if (store.hasLeagues()) {
@@ -110,36 +108,49 @@
         <h2>Your Leagues</h2>
         <span class="dense-card-hint">{{ store.leagues().length }} · tap to open</span>
       </header>
-      <ul class="league-list" role="list">
+      <ul role="list">
         @for (league of store.leagues(); track league.league_id) {
           @let selected = appStore.selectedLeague()?.league_id === league.league_id;
-          <li>
+          <li class="not-first:border-t not-first:border-t-border/60">
             <button
               type="button"
-              class="league-row"
-              [class.league-row--selected]="selected"
+              class="flex items-center gap-2.5 w-full px-3 py-1.5 cursor-pointer text-left text-foreground hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:-outline-offset-2 data-selected:bg-primary/14 data-selected:shadow-[inset_3px_0_0_var(--primary)]"
+              [attr.data-selected]="selected || null"
               [attr.aria-current]="selected ? 'true' : null"
               (click)="selectLeague(league)"
             >
-              @if (leagueAvatarUrl(league); as url) {
-                <img class="league-avatar" [src]="url" alt="" loading="lazy" />
+              @if (avatarUrl(league.avatar); as url) {
+                <img
+                  class="shrink-0 rounded-md object-cover size-8"
+                  [src]="url"
+                  alt=""
+                  loading="lazy"
+                />
               } @else {
-                <span class="league-avatar league-avatar--fallback">{{
-                  league.name.charAt(0)
-                }}</span>
+                <span
+                  class="shrink-0 rounded-md object-cover inline-flex items-center justify-center font-bold text-white bg-linear-135 from-primary to-blue-500 size-8"
+                  >{{ league.name.charAt(0) }}</span
+                >
               }
-              <span class="league-body">
-                <span class="league-name">{{ league.name }}</span>
-                <span class="league-meta">
+              <span class="flex flex-col min-w-0 flex-1 leading-tight">
+                <span class="text-[0.875rem] font-semibold truncate">{{ league.name }}</span>
+                <span class="text-2xs text-foreground/58">
                   {{ league.season }} · {{ league.total_rosters }} teams ·
                   {{ leagueFormat(league) }}
                 </span>
               </span>
-              <span [class]="'status status--' + statusTone(league)">{{
-                statusLabel(league)
-              }}</span>
+              <span
+                class="shrink-0 rounded px-1.5 py-0.5 text-3xs font-bold tracking-[0.04em] uppercase {{
+                  statusTone(league)
+                }}"
+                >{{ statusLabel(league) }}</span
+              >
               @if (selected) {
-                <ng-icon class="league-check" aria-label="Selected" name="lucideCircleCheck" />
+                <ng-icon
+                  class="shrink-0 text-[1.125rem] text-primary size-4.5"
+                  aria-label="Selected"
+                  name="lucideCircleCheck"
+                />
               }
             </button>
           </li>
@@ -147,6 +158,8 @@
       </ul>
     </section>
   } @else if (!store.loading() && !store.error()) {
-    <p class="hint">Enter your Sleeper username to list your leagues, or paste a league ID.</p>
+    <p class="text-[0.8125rem] text-foreground/60">
+      Enter your Sleeper username to list your leagues, or paste a league ID.
+    </p>
   }
 </div>

@@ -1,55 +1,41 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  linkedSignal,
-} from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, input } from "@angular/core";
 import { NgIcon } from "@ng-icons/core";
 
 import { ZardBadgeComponent } from "@/shared/components/badge";
 import { ZardButtonComponent } from "@/shared/components/button";
 import { ZardSidebarImports } from "@/shared/components/sidebar";
 
-import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
+import { SleeperImageDirective } from "../../directives/sleeper-image.directive";
+import { injuryBadge } from "../../utils/tones";
 import { PlayerSidebarService } from "./player-sidebar.service";
-
-const POSITION_CLASSES: Record<string, string> = {
-  QB: "bg-(--pos-qb-bg) text-(--pos-qb-fg)",
-  RB: "bg-(--pos-rb-bg) text-(--pos-rb-fg)",
-  WR: "bg-(--pos-wr-bg) text-(--pos-wr-fg)",
-  TE: "bg-(--pos-te-bg) text-(--pos-te-fg)",
-};
-
-const INJURY_CLASSES: Record<string, string> = {
-  out: "bg-(--danger-bg) text-(--danger-fg)",
-  ir: "bg-(--danger-bg) text-(--danger-fg)",
-  doubtful: "bg-(--warning-bg) text-(--warning-fg)",
-  questionable: "bg-(--caution-bg) text-(--caution-fg)",
-};
 
 @Component({
   selector: "app-player-sidebar-header",
-  imports: [NgIcon, ZardBadgeComponent, ZardButtonComponent, ZardSidebarImports],
+  imports: [
+    NgIcon,
+    ZardBadgeComponent,
+    ZardButtonComponent,
+    ZardSidebarImports,
+    SleeperImageDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "block shrink-0" },
   template: `
     <div z-sidebar-header>
       <div class="flex items-center gap-3 p-2">
-        <img
-          class="size-12 shrink-0 rounded-full bg-sidebar-accent object-cover"
-          [src]="photo()"
-          alt=""
-          (error)="photo.set(fallbackImage)"
-        />
+        <img class="size-12" [appHeadshot]="playerId()" />
         <div class="min-w-0 flex-1">
-          <h2 class="truncate text-base leading-tight font-semibold">{{ name() }}</h2>
+          <h2 class="truncate text-base leading-tight">{{ name() }}</h2>
           <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <z-badge zType="secondary" [class]="positionClass()">{{ position() ?? "—" }}</z-badge>
+            <z-badge
+              zType="secondary"
+              class="bg-pos-soft text-pos-ink"
+              [attr.data-pos]="position()"
+              >{{ position() ?? "—" }}</z-badge
+            >
             <span>{{ facts() }}</span>
             @if (injury(); as status) {
-              <z-badge zType="secondary" [class]="injuryClass()">{{ status }}</z-badge>
+              <z-badge zType="secondary" [class]="injuryTone()">{{ status }}</z-badge>
             }
           </div>
         </div>
@@ -71,7 +57,6 @@ const INJURY_CLASSES: Record<string, string> = {
 })
 export class PlayerSidebarHeaderComponent {
   protected readonly sidebar = inject(PlayerSidebarService);
-  protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
 
   readonly playerId = input.required<string>();
   readonly name = input.required<string>();
@@ -81,10 +66,6 @@ export class PlayerSidebarHeaderComponent {
   readonly yearsExp = input<number | null>(null);
   readonly college = input<string | null>(null);
   readonly injury = input<string | null>(null);
-
-  protected readonly photo = linkedSignal(
-    () => `https://sleepercdn.com/content/nfl/players/thumb/${this.playerId()}.jpg`,
-  );
 
   protected readonly facts = computed(() => {
     const age = this.age();
@@ -99,8 +80,5 @@ export class PlayerSidebarHeaderComponent {
       .join(" · ");
   });
 
-  protected readonly positionClass = computed(() => POSITION_CLASSES[this.position() ?? ""] ?? "");
-  protected readonly injuryClass = computed(
-    () => INJURY_CLASSES[this.injury()?.toLowerCase() ?? ""] ?? "",
-  );
+  protected readonly injuryTone = computed(() => injuryBadge(this.injury())?.tone ?? "");
 }

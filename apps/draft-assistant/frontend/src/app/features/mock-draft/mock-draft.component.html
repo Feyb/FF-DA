@@ -1,4 +1,4 @@
-<section class="mock-page">
+<section class="max-w-336 mx-auto my-0 px-4 py-8 flex flex-col gap-4">
   <app-page-header
     title="Mock Draft"
     subtitle="Practice against CPU drafters — fully offline, nothing is sent to Sleeper."
@@ -10,9 +10,9 @@
 
   @switch (store.phase()) {
     @case ("setup") {
-      <z-card class="setup-card">
-        <h2 class="card-title">Setup</h2>
-        <div class="setup-grid">
+      <z-card class="p-4">
+        <h2 class="text-[1rem] font-semibold mb-3">Setup</h2>
+        <div class="grid gap-x-4 gap-y-0 grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
           <label class="inline-flex min-w-0 flex-col gap-1">
             <span class="text-xs leading-none font-medium text-muted-foreground">Teams</span>
             <select
@@ -68,8 +68,8 @@
           </label>
         </div>
 
-        <div class="toggle-row">
-          <span class="toggle-label">Format</span>
+        <div class="flex items-center flex-wrap gap-3 mb-3">
+          <span class="text-[0.875rem] min-w-20">Format</span>
           <app-segmented-control
             ariaLabel="League format"
             [options]="formatOptions"
@@ -78,8 +78,8 @@
           />
         </div>
 
-        <div class="toggle-row">
-          <span class="toggle-label">CPU speed</span>
+        <div class="flex items-center flex-wrap gap-3 mb-3">
+          <span class="text-[0.875rem] min-w-20">CPU speed</span>
           <app-segmented-control
             ariaLabel="CPU pick speed"
             [options]="speedOptions"
@@ -88,12 +88,12 @@
           />
         </div>
 
-        <p class="hint">
+        <p class="text-ink-muted text-[0.8125rem]">
           {{ store.snake() ? "Snake order" : "Linear order (rookie draft)" }} ·
           {{ store.totalPicks() }} picks
         </p>
 
-        <button z-button class="start-btn" (click)="start()">
+        <button z-button class="mt-2 self-start" (click)="start()">
           <ng-icon name="lucidePlay" />
           Start mock draft
         </button>
@@ -105,12 +105,15 @@
     }
 
     @case ("drafting") {
-      <div class="status-bar" [class.status-mine]="store.isUserTurn()" aria-live="polite">
+      <div
+        class="flex items-center flex-wrap gap-x-3 gap-y-2 px-4 py-3 rounded-[12px] border border-line sticky top-0 z-5 bg-background data-status-mine:border-primary data-status-mine:bg-[color-mix(in_srgb,var(--primary)_8%,var(--background))]"
+        [attr.data-status-mine]="store.isUserTurn() || null"
+        aria-live="polite"
+      >
         <ng-icon [name]="store.isUserTurn() ? 'lucideVolleyball' : 'lucideHourglass'" />
-        <span class="status-label">{{ statusLabel() }}</span>
-        <span class="status-actions">
+        <span class="font-semibold flex-[1_1_12rem]">{{ statusLabel() }}</span>
+        <span class="flex flex-wrap gap-2 items-center">
           <app-segmented-control
-            class="speed-toggle"
             ariaLabel="CPU pick speed"
             [options]="speedOptions"
             [value]="store.settings().speed"
@@ -127,21 +130,26 @@
         </span>
       </div>
 
-      <div class="draft-layout">
-        <div class="draft-main">
+      <div
+        class="grid gap-4 grid-cols-[1fr] lg:grid-cols-[minmax(0,1.75fr)_minmax(280px,1fr)] lg:items-start"
+      >
+        <div class="flex flex-col gap-4 min-w-0">
           @if (store.isUserTurn()) {
-            <z-card class="recs-card">
-              <h2 class="card-title">Best available</h2>
-              <ol class="recs">
+            <z-card class="p-4">
+              <h2 class="text-[1rem] font-semibold mb-3">Best available</h2>
+              <ol class="flex flex-col gap-2">
                 @for (rec of store.recommendations(); track rec.row.playerId) {
-                  <li class="rec pos-{{ rec.row.position.toLowerCase() }}">
-                    <div class="rec-head">
-                      <span class="rec-name">{{ rec.row.fullName }}</span>
-                      <span class="rec-meta"
+                  <li
+                    class="rounded-[10px] border border-line px-3 py-2 pos-tint"
+                    [attr.data-pos]="rec.row.position"
+                  >
+                    <div class="flex items-center flex-wrap gap-x-3 gap-y-1">
+                      <span class="font-semibold">{{ rec.row.fullName }}</span>
+                      <span class="text-[0.8125rem] flex-auto"
                         >{{ rec.row.position }} · {{ rec.row.team ?? "FA" }} · ADP
                         {{ rec.row.adpMean }}</span
                       >
-                      <span class="rec-wcs" title="Weighted Composite Score">{{
+                      <span class="tabular-nums font-semibold" title="Weighted Composite Score">{{
                         rec.wcs | number: "1.0-0"
                       }}</span>
                       <button z-button (click)="store.draftPlayer(rec.row.playerId)">Draft</button>
@@ -156,11 +164,11 @@
             </z-card>
           }
 
-          <z-card class="list-card">
-            <div class="list-controls">
+          <z-card class="p-4">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
               <input
                 z-input
-                class="search-field"
+                class="flex-[1_1_12rem]"
                 placeholder="Search players"
                 aria-label="Search players"
                 [value]="store.searchQuery()"
@@ -173,16 +181,24 @@
                 (valueChange)="store.setPositionFilter($event)"
               />
             </div>
-            <ul class="player-list">
+            <ul class="max-h-128 overflow-y-auto">
               @for (item of store.playerList(); track item.row.playerId) {
-                <li class="player-row">
-                  <span class="pos-pill pos-{{ item.row.position.toLowerCase() }}">{{
-                    item.row.position
+                <li
+                  class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto_auto_2.5rem_auto] items-center gap-2 px-0 py-1 border-b border-b-line text-[0.875rem] max-[599px]:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem_auto]"
+                >
+                  <span
+                    class="inline-flex justify-center rounded-[6px] border border-transparent px-1 py-0.5 text-2xs font-bold pos-tint"
+                    [attr.data-pos]="item.row.position"
+                    >{{ item.row.position }}</span
+                  >
+                  <span class="truncate">{{ item.row.fullName }}</span>
+                  <span class="text-ink-muted text-[0.8125rem] max-[599px]:hidden">{{
+                    item.row.team ?? "FA"
                   }}</span>
-                  <span class="player-name">{{ item.row.fullName }}</span>
-                  <span class="player-meta">{{ item.row.team ?? "FA" }}</span>
-                  <span class="player-meta">ADP {{ item.row.adpMean }}</span>
-                  <span class="player-wcs">{{
+                  <span class="text-ink-muted text-[0.8125rem] max-[599px]:hidden"
+                    >ADP {{ item.row.adpMean }}</span
+                  >
+                  <span class="tabular-nums font-semibold">{{
                     item.wcs !== null ? (item.wcs | number: "1.0-0") : "—"
                   }}</span>
                   <button
@@ -195,48 +211,55 @@
                   </button>
                 </li>
               } @empty {
-                <li class="empty">No players match.</li>
+                <li class="px-0 py-4 text-ink-muted">No players match.</li>
               }
             </ul>
           </z-card>
         </div>
 
-        <aside class="draft-side">
-          <z-card>
-            <h2 class="card-title">Your roster</h2>
+        <aside class="flex flex-col gap-4 min-w-0">
+          <z-card class="p-4">
+            <h2 class="text-[1rem] font-semibold mb-3">Your roster</h2>
             @for (group of store.userRosterByPosition(); track group.position) {
-              <div class="roster-group">
-                <span class="pos-pill pos-{{ group.position.toLowerCase() }}">{{
-                  group.position
-                }}</span>
-                <span class="roster-names">
+              <div class="flex gap-2 items-start px-0 py-1">
+                <span
+                  class="inline-flex justify-center rounded-[6px] border border-transparent px-1 py-0.5 text-2xs font-bold pos-tint"
+                  [attr.data-pos]="group.position"
+                  >{{ group.position }}</span
+                >
+                <span class="flex flex-wrap gap-x-3 gap-y-1 text-[0.875rem]">
                   @for (r of group.rows; track r.playerId) {
                     <span>{{ r.fullName }}</span>
                   } @empty {
-                    <span class="muted">—</span>
+                    <span class="text-ink-muted text-[0.8125rem]">—</span>
                   }
                 </span>
               </div>
             }
           </z-card>
-          <z-card>
-            <h2 class="card-title">Recent picks</h2>
-            <ul class="recent">
+          <z-card class="p-4">
+            <h2 class="text-[1rem] font-semibold mb-3">Recent picks</h2>
+            <ul>
               @for (p of recentPicks(); track p.pickNo) {
-                <li [class.mine]="p.isUser">
-                  <span class="muted">#{{ p.pickNo }}</span>
+                <li
+                  class="text-[0.8125rem] px-0 py-0.5 data-mine:font-semibold"
+                  [attr.data-mine]="p.isUser || null"
+                >
+                  <span class="text-ink-muted text-[0.8125rem]">#{{ p.pickNo }}</span>
                   {{ playerName(p.playerId) }}
-                  <span class="muted">{{ playerPos(p.playerId) }} · {{ teamName(p.slot) }}</span>
+                  <span class="text-ink-muted text-[0.8125rem]"
+                    >{{ playerPos(p.playerId) }} · {{ teamName(p.slot) }}</span
+                  >
                 </li>
               } @empty {
-                <li class="muted">No picks yet.</li>
+                <li class="text-ink-muted text-[0.8125rem] px-0 py-0.5">No picks yet.</li>
               }
             </ul>
           </z-card>
         </aside>
       </div>
 
-      <z-card class="board-card">
+      <z-card class="p-4">
         <app-mock-board-grid
           [grid]="store.boardGrid()"
           [teams]="store.teamRosters()"
@@ -246,15 +269,17 @@
     }
 
     @case ("complete") {
-      <div class="status-bar">
+      <div
+        class="flex items-center flex-wrap gap-x-3 gap-y-2 px-4 py-3 rounded-[12px] border border-line sticky top-0 z-5 bg-background"
+      >
         <ng-icon name="lucideTrophy" />
-        <span class="status-label">
+        <span class="font-semibold flex-[1_1_12rem]">
           Draft complete
           @if (userGrade(); as g) {
             — your grade: <strong>{{ g.grade }}</strong> ({{ g.summary }})
           }
         </span>
-        <span class="status-actions">
+        <span class="flex flex-wrap gap-2 items-center">
           <button z-button zType="outline" (click)="store.undo()" [disabled]="!hasUserPick()">
             <ng-icon name="lucideUndo2" />
             Undo last pick
@@ -266,62 +291,68 @@
         </span>
       </div>
 
-      <div class="results-layout">
-        <z-card>
-          <h2 class="card-title">Your roster</h2>
+      <div class="grid gap-4 grid-cols-[1fr] lg:grid-cols-[1fr_1fr] lg:items-start">
+        <z-card class="p-4">
+          <h2 class="text-[1rem] font-semibold mb-3">Your roster</h2>
           @for (group of store.userRosterByPosition(); track group.position) {
-            <div class="roster-group">
-              <span class="pos-pill pos-{{ group.position.toLowerCase() }}">{{
-                group.position
-              }}</span>
-              <span class="roster-names">
+            <div class="flex gap-2 items-start px-0 py-1">
+              <span
+                class="inline-flex justify-center rounded-[6px] border border-transparent px-1 py-0.5 text-2xs font-bold pos-tint"
+                [attr.data-pos]="group.position"
+                >{{ group.position }}</span
+              >
+              <span class="flex flex-wrap gap-x-3 gap-y-1 text-[0.875rem]">
                 @for (r of group.rows; track r.playerId) {
                   <span>{{ r.fullName }}</span>
                 } @empty {
-                  <span class="muted">—</span>
+                  <span class="text-ink-muted text-[0.8125rem]">—</span>
                 }
               </span>
             </div>
           }
         </z-card>
 
-        <z-card>
-          <h2 class="card-title">Team grades</h2>
-          <table class="grades">
+        <z-card class="p-4">
+          <h2 class="text-[1rem] font-semibold mb-3">Team grades</h2>
+          <table class="w-full text-[0.875rem] border-collapse">
             <thead>
               <tr>
-                <th>Team</th>
+                <th class="text-left px-1.5 py-1 border-b border-b-line">Team</th>
                 @if (store.settings().mode === "rookie") {
-                  <th>For slot</th>
+                  <th class="text-left px-1.5 py-1 border-b border-b-line">For slot</th>
                 } @else {
-                  <th>Lineup</th>
+                  <th class="text-left px-1.5 py-1 border-b border-b-line">Lineup</th>
                 }
-                <th>Value</th>
-                <th>Grade</th>
+                <th class="text-left px-1.5 py-1 border-b border-b-line">Value</th>
+                <th class="text-left px-1.5 py-1 border-b border-b-line">Grade</th>
               </tr>
             </thead>
             <tbody>
               @for (g of store.grades(); track g.name) {
-                <tr [class.mine]="g.isUser">
-                  <td>{{ g.name }}</td>
-                  <td>{{ g.lineupStrength ?? g.slotSurplus | number: "1.0-0" }}</td>
-                  <td>{{ g.value | number: "1.0-0" }}</td>
-                  <td>
+                <tr class="data-mine:bg-primary/10" [attr.data-mine]="g.isUser || null">
+                  <td class="text-left px-1.5 py-1 border-b border-b-line">{{ g.name }}</td>
+                  <td class="text-left px-1.5 py-1 border-b border-b-line">
+                    {{ g.lineupStrength ?? g.slotSurplus | number: "1.0-0" }}
+                  </td>
+                  <td class="text-left px-1.5 py-1 border-b border-b-line">
+                    {{ g.value | number: "1.0-0" }}
+                  </td>
+                  <td class="text-left px-1.5 py-1 border-b border-b-line">
                     <strong>{{ g.grade }}</strong>
                   </td>
                 </tr>
               }
             </tbody>
           </table>
-          <p class="hint">
+          <p class="text-ink-muted text-[0.8125rem]">
             Same grading as the Draft report. Value is the sum of the market values (0–100) of a
             team's picks.
           </p>
         </z-card>
       </div>
 
-      <z-card class="board-card">
-        <h2 class="card-title">All rosters</h2>
+      <z-card class="p-4">
+        <h2 class="text-[1rem] font-semibold mb-3">All rosters</h2>
         <app-mock-board-grid
           [grid]="store.boardGrid()"
           [teams]="store.teamRosters()"

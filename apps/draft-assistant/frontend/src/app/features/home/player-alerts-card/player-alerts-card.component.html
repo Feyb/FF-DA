@@ -1,10 +1,16 @@
-<section class="alerts-card" aria-labelledby="alerts-title">
-  <header class="alerts-header">
-    <h2 id="alerts-title" class="alerts-title">
-      <ng-icon name="lucideBell" />
+<section
+  class="flex flex-col gap-1.5 rounded-xl px-3 py-2 bg-panel border"
+  aria-labelledby="alerts-title"
+>
+  <header class="flex items-center justify-between gap-2">
+    <h2 id="alerts-title" class="flex items-center gap-1.5 text-sm font-bold">
+      <ng-icon class="size-4.5" name="lucideBell" />
       Alerts
       @if (unreadCount() > 0) {
-        <span class="alerts-unread" [attr.aria-label]="unreadCount() + ' unread'">
+        <span
+          class="inline-flex items-center justify-center rounded-full text-xs font-bold px-2 min-w-5 h-5 bg-danger text-white"
+          [attr.aria-label]="unreadCount() + ' unread'"
+        >
           {{ unreadCount() }}
         </span>
       }
@@ -17,13 +23,15 @@
   </header>
 
   @if (status() === "loading" && alerts().length === 0) {
-    <p class="alerts-empty">Checking Sleeper for changes…</p>
+    <p class="text-xs text-ink-muted">Checking Sleeper for changes…</p>
   } @else if (status() === "error" && alerts().length === 0) {
-    <p class="alerts-empty alerts-error">{{ error() }}</p>
+    <p class="text-xs text-danger-fg">{{ error() }}</p>
   } @else if (status() === "noRoster" && alerts().length === 0) {
-    <p class="alerts-empty">Load your leagues by Sleeper username to get alerts for your roster.</p>
+    <p class="text-xs text-ink-muted">
+      Load your leagues by Sleeper username to get alerts for your roster.
+    </p>
   } @else if (alerts().length === 0) {
-    <p class="alerts-empty">
+    <p class="text-xs text-ink-muted">
       @if (baselineAt(); as at) {
         Watching your roster since {{ at | date: "MMM d, HH:mm" }}.
       }
@@ -32,35 +40,44 @@
       positions of need. The first check only saves a baseline. Alerts are kept for 14 days.
     </p>
   } @else {
-    <ul class="alerts-list">
+    <ul class="flex flex-col">
       @for (alert of visibleAlerts(); track alert.id) {
-        <li class="alert-item" [class.alert-item--unread]="!alert.read">
+        <li
+          class="flex items-start gap-3 py-2 border-t first:border-t-0"
+          [attr.data-unread]="!alert.read || null"
+        >
           <ng-icon
-            class="alert-icon"
+            class="shrink-0 text-ink-muted data-[type=injury]:text-danger data-[type=trendingDrop]:text-danger data-[type=trendingAdd]:text-success data-[type=team]:text-info data-[type=depthChart]:text-info"
             [attr.data-type]="alert.type"
             [title]="label(alert.type)"
             [name]="icon(alert.type)"
           />
-          <div class="alert-body">
-            <div class="alert-player">
-              <span class="alert-name">{{ alert.playerName }}</span>
-              <span class="alert-meta">
+          <div class="flex flex-col min-w-0 flex-1">
+            <div class="flex flex-wrap items-baseline gap-x-2">
+              <span
+                class="font-medium in-data-unread:font-bold in-data-unread:before:content-[''] in-data-unread:before:inline-block in-data-unread:before:rounded-full in-data-unread:before:mr-1 in-data-unread:before:align-middle in-data-unread:before:bg-primary in-data-unread:before:size-2"
+                >{{ alert.playerName }}</span
+              >
+              <span class="text-xs text-ink-muted">
                 {{ alert.position ?? "" }} {{ alert.team ?? "FA" }}
                 @if (alert.scope === "available") {
                   · Available
                 }
               </span>
             </div>
-            <div class="alert-change">
-              <span class="alert-type">{{ label(alert.type) }}:</span>
+            <div class="flex flex-wrap items-center gap-1 text-sm">
+              <span class="text-ink-secondary">{{ label(alert.type) }}:</span>
               @if (alert.oldValue !== null) {
-                <span class="alert-old">{{ alert.oldValue }}</span>
+                <span class="line-through text-ink-muted">{{ alert.oldValue }}</span>
                 <span aria-hidden="true">→</span>
               }
-              <span class="alert-new">{{ alert.newValue }}</span>
+              <span class="font-medium">{{ alert.newValue }}</span>
             </div>
           </div>
-          <time class="alert-time" [attr.datetime]="alert.detectedAt | date: 'yyyy-MM-ddTHH:mm'">
+          <time
+            class="text-xs text-ink-muted whitespace-nowrap"
+            [attr.datetime]="alert.detectedAt | date: 'yyyy-MM-ddTHH:mm'"
+          >
             {{ alert.detectedAt | date: "MMM d, HH:mm" }}
           </time>
         </li>
@@ -72,7 +89,7 @@
         zType="ghost"
         zSize="sm"
         type="button"
-        class="alerts-toggle"
+        class="self-start"
         (click)="toggleExpanded()"
       >
         {{ expanded() ? "Show less" : "Show all (" + alerts().length + ")" }}

@@ -1,16 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
-import { CommonModule, DecimalPipe } from "@angular/common";
+import { DecimalPipe } from "@angular/common";
 import { ZardButtonComponent } from "@/shared/components/button";
 import { NgIcon } from "@ng-icons/core";
 import { BestAvailableEntry, DraftStore, rankForSortSource } from "../draft.store";
-import {
-  adpDeltaClass,
-  adpDeltaLabel,
-  effGradeFromScore,
-  sortSourceShortLabel,
-} from "../draft-display.util";
-import { TierColorPipe } from "../../../shared/pipes";
-import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
+import { adpDeltaLabel, effGradeFromScore, sortSourceShortLabel } from "../draft-display.util";
+import { SleeperImageDirective } from "../../../shared/directives/sleeper-image.directive";
+import { adpDeltaTone, gradeTone, scoreTone } from "../../../shared/utils/tones";
+import { DraftPlayerRow } from "../../../core/models";
 import { PickExplanationComponent } from "../pick-explanation/pick-explanation.component";
 import { AiSettingsStore } from "../../../core/services/ai/ai-settings.store";
 import { AiAssistantStore } from "../ai-assistant/ai-assistant.store";
@@ -20,21 +16,21 @@ import { injectIsAiDesktop } from "../ai-assistant/ai-layout.util";
 @Component({
   selector: "app-best-available-card",
   templateUrl: "./best-available-card.component.html",
-  styleUrl: "./best-available-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     DecimalPipe,
     ZardButtonComponent,
     NgIcon,
-    TierColorPipe,
+    SleeperImageDirective,
     PickExplanationComponent,
     AiSetupCardComponent,
   ],
 })
 export class BestAvailableCardComponent {
   protected readonly store = inject(DraftStore);
-  protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
+  protected readonly adpDeltaLabel = adpDeltaLabel;
+  protected readonly adpDeltaTone = adpDeltaTone;
+  protected readonly scoreTone = scoreTone;
   protected readonly aiSettings = inject(AiSettingsStore);
   protected readonly aiStore = inject(AiAssistantStore);
   protected readonly isAiDesktop = injectIsAiDesktop();
@@ -46,69 +42,17 @@ export class BestAvailableCardComponent {
     void this.aiStore.explainPick(entry.player.playerId, entry.player.fullName);
   }
 
-  protected adpDeltaLabel(delta: number | null): string {
-    return adpDeltaLabel(delta);
-  }
-
-  protected adpDeltaClass(delta: number | null): string {
-    return adpDeltaClass(delta);
-  }
-
-  protected sortSourceShortLabel(): string {
-    return sortSourceShortLabel(this.store.sortSource());
-  }
-
-  protected bestAvailableRank(entry: BestAvailableEntry): number | null {
-    if (!entry.player) return null;
+  protected pills(player: DraftPlayerRow): { label: string; value: string; tone?: string }[] {
     const source = this.store.sortSource();
-    if (source === "weightedComposite") {
-      return this.store.rankingPlaceByPlayer().get(entry.player.playerId) ?? null;
-    }
-    return rankForSortSource(entry.player, source);
-  }
-
-  protected wcsExplanation(entry: BestAvailableEntry): string {
-    if (!entry.player) return "";
-    return this.store.wcsExplanationByPlayer().get(entry.player.playerId) ?? "";
-  }
-
-  protected wcsDisplay(entry: BestAvailableEntry): string | null {
-    const score = entry.player?.weightedCompositeScore ?? null;
-    return score !== null ? String(Math.round(score)) : null;
-  }
-
-  protected wcsColorClass(entry: BestAvailableEntry): string {
-    const score = entry.player?.weightedCompositeScore ?? null;
-    if (score === null) return "";
-    if (score >= 90) return "wcs-high";
-    if (score >= 55) return "wcs-mid";
-    return "wcs-low";
-  }
-
-  protected effGradeForPlayer(entry: BestAvailableEntry): string | null {
-    if (!entry.player) return null;
-    return effGradeFromScore(this.store.effScoreByPlayer().get(entry.player.playerId));
-  }
-
-  protected effGradeClass(grade: string): string {
-    if (grade === "A+" || grade === "A") return "eff-high";
-    if (grade === "B") return "eff-mid";
-    if (grade === "C") return "eff-neutral";
-    return "eff-low";
-  }
-
-  protected playerHeadshotUrl(playerId: string): string {
-    return `https://sleepercdn.com/content/nfl/players/thumb/${playerId}.jpg`;
-  }
-
-  protected onImageError(event: Event): void {
-    const img = event.target as HTMLImageElement | null;
-    if (!img || img.src === this.fallbackImage) return;
-    img.src = this.fallbackImage;
-  }
-
-  protected mcSurvivalRate(entry: BestAvailableEntry): number | null {
-    if (!entry.player) return null;
-    return this.store.mcConfidenceByPlayer().get(entry.player.playerId) ?? null;
+    const rank =
+      source === "weightedComposite"
+        ? this.store.rankingPlaceByPlayer().get(player.playerId)
+        : rankForSortSource(player, source);
+    const grade = effGradeFromScore(this.store.effScoreByPlayer().get(player.playerId));
+    return [
+      ...(rank != null ? [{ label: sortSourceShortLabel(source), value: `#${rank}` }] : []),
+      ...(player.rankingTier !== null ? [{ label: "Tier", value: `T${player.rankingTier}` }] : []),
+      ...(grade ? [{ label: "Eff", value: grade, tone: gradeTone(grade) }] : []),
+    ];
   }
 }

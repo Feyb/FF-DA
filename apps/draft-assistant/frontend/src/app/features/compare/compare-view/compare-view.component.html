@@ -1,6 +1,6 @@
-<div class="compare-view">
-  <header class="compare-header">
-    <h2 class="compare-title">Compare players</h2>
+<div class="flex flex-col max-h-[80vh] px-3 pt-3 pb-4">
+  <header class="flex items-center gap-1 pb-2">
+    <h2 class="flex-1 text-[1.125rem] font-bold text-ink-heading">Compare players</h2>
     <button type="button" z-button zType="ghost" (click)="clear()">Clear</button>
     <button
       type="button"
@@ -15,30 +15,36 @@
   </header>
 
   @if (store.count() < minPlayers) {
-    <p class="compare-empty">Select at least {{ minPlayers }} players to compare.</p>
+    <p class="mx-0 mt-2 mb-0 text-[0.75rem] text-ink-faint">
+      Select at least {{ minPlayers }} players to compare.
+    </p>
   } @else {
-    <div class="compare-scroll">
-      <table class="compare-table">
+    <div class="overflow-auto min-h-0 border border-line-subtle rounded-md">
+      <table
+        class="w-full text-[0.8125rem] border-separate border-spacing-0 text-center whitespace-nowrap [&_:is(th,td)]:border-b [&_:is(th,td)]:border-line-subtle [&_:is(th,td)]:px-2 [&_:is(th,td)]:py-1.5"
+      >
         <thead>
           <tr>
-            <th scope="col" class="row-label corner"><span class="sr-only">Metric</span></th>
+            <th
+              scope="col"
+              class="top-0 sticky left-0 text-left font-semibold text-ink-faint bg-card min-w-30 shadow-[1px_0_0_var(--color-line-subtle)] z-2"
+            >
+              <span class="sr-only">Metric</span>
+            </th>
             @for (p of store.players(); track p.playerId) {
-              <th scope="col" class="player-col">
-                <div class="player-head">
-                  <img
-                    class="avatar"
-                    [src]="headshotUrl(p.playerId)"
-                    [alt]="p.fullName"
-                    loading="lazy"
-                    (error)="onImageError($event)"
-                  />
-                  <span class="player-name">{{ p.fullName }}</span>
+              <th scope="col" class="sticky top-0 z-1 bg-card min-w-30">
+                <div class="relative flex flex-col items-center gap-1 pt-1">
+                  <img class="size-10" [appHeadshot]="p.playerId" [alt]="p.fullName" />
+                  <span
+                    class="font-bold text-ink-heading whitespace-normal max-w-36 leading-[1.2]"
+                    >{{ p.fullName }}</span
+                  >
                   <button
                     type="button"
                     z-button
                     zType="ghost"
                     zSize="icon-sm"
-                    class="remove-btn"
+                    class="absolute -top-1 -right-2 [transform:scale(0.75)]"
                     (click)="store.remove(p.playerId)"
                     [attr.aria-label]="'Remove ' + p.fullName + ' from comparison'"
                   >
@@ -52,15 +58,31 @@
         <tbody>
           @for (row of rows(); track row.key) {
             @if (row.groupHeading) {
-              <tr class="group-row">
-                <th scope="rowgroup" class="row-label group-label">{{ row.groupHeading }}</th>
-                <td [attr.colspan]="row.cells.length"></td>
+              <tr>
+                <th
+                  scope="rowgroup"
+                  class="sticky left-0 z-1 text-left font-semibold min-w-30 shadow-[1px_0_0_var(--color-line-subtle)] bg-panel text-2xs uppercase tracking-wider text-ink-muted"
+                >
+                  {{ row.groupHeading }}
+                </th>
+                <td
+                  class="tabular-nums bg-panel text-2xs uppercase tracking-wider text-ink-muted"
+                  [attr.colspan]="row.cells.length"
+                ></td>
               </tr>
             }
             <tr>
-              <th scope="row" class="row-label">{{ row.label }}</th>
+              <th
+                scope="row"
+                class="sticky left-0 z-1 text-left font-semibold text-ink-faint bg-card min-w-30 shadow-[1px_0_0_var(--color-line-subtle)]"
+              >
+                {{ row.label }}
+              </th>
               @for (cell of row.cells; track $index) {
-                <td [class.best]="cell.best">
+                <td
+                  class="text-ink-secondary tabular-nums data-best:bg-success-bold-bg data-best:text-success-strong data-best:font-bold"
+                  [attr.data-best]="cell.best || null"
+                >
                   {{ cell.display }}
                   @if (cell.best) {
                     <span class="sr-only">(best)</span>
@@ -72,7 +94,7 @@
         </tbody>
       </table>
     </div>
-    <p class="compare-hint">
+    <p class="mx-0 mt-2 mb-0 text-[0.75rem] text-ink-faint">
       Best value per row highlighted. Values are from when each player was selected.
     </p>
   }

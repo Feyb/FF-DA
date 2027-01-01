@@ -1,4 +1,4 @@
-<section class="page-compact players-page">
+<section class="max-w-280 page-compact">
   <div class="toolbar" role="toolbar" aria-label="Player filters">
     <h1 class="page-compact-title">
       Players <small>{{ store.displayedRows().length }}</small>
@@ -8,17 +8,17 @@
       @for (position of positions; track position) {
         <button
           type="button"
-          class="chip-toggle chip-toggle--{{ position.toLowerCase() }}"
-          [class.chip-toggle--on]="store.selectedPositions().includes(position)"
+          class="chip-toggle"
+          [attr.data-pos]="position"
           [attr.aria-pressed]="store.selectedPositions().includes(position)"
-          (click)="togglePosition(position)"
+          (click)="store.togglePosition(position)"
         >
           {{ position }}
         </button>
       }
     </div>
 
-    <z-input-group class="dense-field--search">
+    <z-input-group class="min-w-36 flex-[1_1_10rem]">
       <input
         z-input
         [ngModel]="store.searchQuery()"
@@ -46,8 +46,7 @@
 
     <button
       type="button"
-      class="chip-toggle chip-toggle--pill"
-      [class.chip-toggle--on]="store.rookiesOnly()"
+      class="chip-toggle chip-pill"
       [attr.aria-pressed]="store.rookiesOnly()"
       (click)="store.setRookiesOnly(!store.rookiesOnly())"
     >
@@ -55,8 +54,7 @@
     </button>
     <button
       type="button"
-      class="chip-toggle chip-toggle--pill"
-      [class.chip-toggle--on]="store.freeAgentsOnly()"
+      class="chip-toggle chip-pill"
       [attr.aria-pressed]="store.freeAgentsOnly()"
       [disabled]="!hasLeague()"
       (click)="store.setFreeAgentsOnly(!store.freeAgentsOnly())"
@@ -90,12 +88,15 @@
       z-button
       zType="ghost"
       zSize="icon"
-      class="dir-btn"
+      class="p-1 size-8"
       (click)="store.setSortDirection(store.sortDirection() === 'asc' ? 'desc' : 'asc')"
       [attr.aria-label]="store.sortDirection() === 'asc' ? 'Sort ascending' : 'Sort descending'"
       [title]="store.sortDirection() === 'asc' ? 'Ascending' : 'Descending'"
     >
-      <ng-icon [name]="store.sortDirection() === 'asc' ? 'lucideArrowUp' : 'lucideArrowDown'" />
+      <ng-icon
+        class="size-4.5"
+        [name]="store.sortDirection() === 'asc' ? 'lucideArrowUp' : 'lucideArrowDown'"
+      />
     </button>
 
     <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
@@ -130,16 +131,22 @@
   </div>
 
   @if (store.ktcUnavailable()) {
-    <div class="slim-banner" role="status">
-      <ng-icon name="lucideTriangleAlert" />
+    <div
+      class="flex items-center gap-1.5 rounded-md border border-caution-border-soft bg-caution-bg px-2.5 py-1 text-[0.75rem] text-caution-fg"
+      role="status"
+    >
+      <ng-icon class="shrink-0" name="lucideTriangleAlert" />
       KTC data is unavailable right now. Showing Sleeper fallback ordering.
     </div>
   }
 
   @if (store.ktcStaleDays(); as staleDays) {
     @if (staleDays > 1) {
-      <div class="slim-banner" role="status">
-        <ng-icon name="lucideClock" />
+      <div
+        class="flex items-center gap-1.5 rounded-md border border-caution-border-soft bg-caution-bg px-2.5 py-1 text-[0.75rem] text-caution-fg"
+        role="status"
+      >
+        <ng-icon class="shrink-0" name="lucideClock" />
         KTC rankings are <strong>{{ staleDays }} days old</strong> (synced
         {{ store.ktcSyncedAt() }}).
       </div>
@@ -151,15 +158,15 @@
   }
 
   @if (store.error()) {
-    <app-error-state [message]="store.error()!" (retry)="retryLoad()" />
+    <app-error-state [message]="store.error()!" (retry)="store.loadPlayers()" />
   }
 
   @if (!store.loading()) {
     @if (store.displayedRows().length === 0) {
       <p class="empty-copy">No players match the selected filters.</p>
     } @else {
-      <div class="dense-card player-dense-list player-dense-list--stats">
-        <div class="player-dense-cols player-dense-head" aria-hidden="true">
+      <div class="@container dense-card">
+        <div class="player-cols-stats player-cols-head" aria-hidden="true">
           <span>Player</span>
           <span [title]="'Fantasy points per game, ' + statsSeason() + ' (' + scoringLabel() + ')'"
             >PPG</span
@@ -167,7 +174,7 @@
           <span [title]="'Total fantasy points, ' + statsSeason()">Pts</span>
           <span [title]="'Positional finish by total points, ' + statsSeason()">Fin</span>
           <span title="Weighted Composite Score">WCS</span>
-          <span>{{ playerCardRankLabel() }}</span>
+          <span>{{ rankLabel() }}</span>
           <span>Pos</span>
           <span>Tier</span>
           <span title="ADP delta">ADP</span>
@@ -181,10 +188,10 @@
             (cardClick)="toggleExpanded($event)"
             [player]="player"
             [stats]="statsMap().get(player.playerId) ?? null"
-            [rank]="playerCardRank(player)"
-            [rankLabel]="playerCardRankLabel()"
-            [tier]="selectedTierValue(player, false)"
-            [positionalTier]="selectedTierValue(player, true)"
+            [rank]="rank(player)"
+            [rankLabel]="rankLabel()"
+            [tier]="tier(player)"
+            [positionalTier]="positionalTier(player)"
             [wcsScore]="player.baseValue ?? null"
             [positionRank]="positionalRank(player)"
             [isRookie]="player.rookie"
@@ -196,10 +203,10 @@
             [seasonLine]="seasonLine(player.playerId)"
           />
 
-          @if (isExpanded(player.playerId)) {
-            <div class="expanded">
-              <dl class="detail-chips">
-                @for (item of playerDetailItems(player); track item.label) {
+          @if (expandedPlayerId() === player.playerId) {
+            <div class="bg-foreground/3 border-b">
+              <dl class="detail-chips border-b-0">
+                @for (item of details(player); track item.label) {
                   <div>
                     <dt>{{ item.label }}</dt>
                     <dd>{{ item.value }}</dd>
@@ -207,7 +214,7 @@
                 }
               </dl>
               <app-player-stats-panel
-                class="inline-stats"
+                class="px-3 pt-0 pb-3"
                 [playerId]="player.playerId"
                 [position]="player.position"
               />
@@ -216,7 +223,11 @@
         }
 
         @if (visibleRows().length < sortedRows().length) {
-          <button type="button" class="show-more" (click)="showMore()">
+          <button
+            type="button"
+            class="block w-full p-2 cursor-pointer text-[0.75rem] font-semibold text-primary hover:bg-primary/8"
+            (click)="showMore()"
+          >
             Show {{ nextBatchSize() }} more · {{ sortedRows().length - visibleRows().length }} left
           </button>
         }

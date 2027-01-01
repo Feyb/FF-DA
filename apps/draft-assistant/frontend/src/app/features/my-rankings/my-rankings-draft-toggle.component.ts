@@ -14,8 +14,7 @@ import { boardLabel } from "./my-rankings.util";
     <span class="inline-flex items-center gap-1.5 text-[0.8125rem]">
       <button
         type="button"
-        class="chip-toggle chip-toggle--pill"
-        [class.chip-toggle--on]="settings().useInDraft"
+        class="chip-toggle chip-pill"
         [attr.aria-pressed]="settings().useInDraft"
         [title]="toggleTitle()"
         (click)="repo.setDraftSettings({ useInDraft: !settings().useInDraft })"

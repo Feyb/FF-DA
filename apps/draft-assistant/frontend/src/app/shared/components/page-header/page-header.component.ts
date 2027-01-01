@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 
 @Component({
   selector: "app-page-header",
+  host: { class: "[display:contents]" },
   templateUrl: "./page-header.component.html",
-  styleUrl: "./page-header.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [],
 })

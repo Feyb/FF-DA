@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 
+import { ordinal } from "../../../core/utils/format.util";
+import { avatarUrl } from "../../../shared/directives/sleeper-image.directive";
 import { DraftPick, LeagueStandingEntry, TeamViewPlayer } from "../../../core/models";
 
 type Pos = "QB" | "RB" | "WR" | "TE";
@@ -24,8 +26,8 @@ interface PickSeason {
 
 @Component({
   selector: "app-team-view-summary",
+  host: { class: "block" },
   templateUrl: "./team-view-summary.component.html",
-  styleUrl: "./team-view-summary.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamViewSummaryComponent {
@@ -34,7 +36,12 @@ export class TeamViewSummaryComponent {
   readonly starters = input.required<TeamViewPlayer[]>();
   readonly rosterPlayers = input.required<TeamViewPlayer[]>();
   readonly futurePicks = input.required<DraftPick[]>();
+  protected readonly avatarUrl = avatarUrl;
 
+  protected readonly chip =
+    "bg-panel bg-linear-120 from-primary/22 via-blue-500/14 via-60% to-primary/6 inset-ring inset-ring-primary/18";
+  protected readonly accentChip =
+    "bg-panel bg-linear-120 from-primary/38 to-blue-500/22 inset-ring inset-ring-primary/35";
   protected readonly positions: Pos[] = ["QB", "RB", "WR", "TE"];
 
   protected readonly mine = computed(
@@ -80,21 +87,12 @@ export class TeamViewSummaryComponent {
     return [...bySeason.entries()].map(([season, picks]) => ({ season, picks }));
   });
 
-  protected avatarUrl(avatar: string | null): string | null {
-    return avatar ? `https://sleepercdn.com/avatars/thumbs/${avatar}` : null;
-  }
+  protected readonly ordinal = ordinal;
 
-  protected ordinal(n: number): string {
-    const s = ["th", "st", "nd", "rd"];
-    const v = n % 100;
-    return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
-  }
-
-  protected rankClass(rank: number): string {
-    const size = this.leagueSize() || 12;
-    if (rank <= Math.ceil(size / 3)) return "rank rank--good";
-    if (rank > size - Math.ceil(size / 3)) return "rank rank--bad";
-    return "rank";
+  protected rankTone(rank: number): string {
+    const third = Math.ceil((this.leagueSize() || 12) / 3);
+    if (rank <= third) return "text-success";
+    return rank > (this.leagueSize() || 12) - third ? "text-danger" : "text-foreground/75";
   }
 
   protected compact(value: number): string {

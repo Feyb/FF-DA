@@ -154,7 +154,7 @@
     </a>
     @if (link.path === "/home" && alertsStore.unreadCount() > 0) {
       <z-sidebar-menu-badge
-        class="rounded-full bg-[var(--danger)] px-1.5 text-[0.625rem] font-bold text-white"
+        class="rounded-full bg-danger px-1.5 text-[0.625rem] font-bold text-white"
         [attr.aria-label]="alertsStore.unreadCount() + ' unread alerts'"
         >{{ unreadLabel(alertsStore.unreadCount()) }}</z-sidebar-menu-badge
       >

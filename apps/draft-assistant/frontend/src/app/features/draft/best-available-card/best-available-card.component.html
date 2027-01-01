@@ -1,80 +1,84 @@
-<section class="dense-card recommendations-card" aria-label="Best available">
+<section class="@container dense-card" aria-label="Best available">
   <header class="dense-card-head">
     <h2>Best Available</h2>
     <span class="dense-card-hint">Top undrafted per position · by draft ranking</span>
   </header>
   @if (store.bestAvailableByPosition().length === 0) {
-    <p class="empty-copy">No recommendation candidates right now.</p>
+    <p class="p-3 text-[0.8125rem] text-foreground/60">No recommendation candidates right now.</p>
   } @else {
-    <div class="best-available-list">
+    <div class="grid grid-cols-1 gap-1.5 p-1.5 @min-[640px]:grid-cols-2">
       @for (entry of store.bestAvailableByPosition(); track entry.position) {
         <div
-          class="best-available-entry"
-          [ngClass]="entry.player?.rankingTier ?? null | tierColor"
-          [class.ba-entry--clickable]="!!entry.player"
+          class="grid grid-cols-[4px_auto_1fr_auto] items-center gap-2 rounded-md border border-line-subtle bg-background py-1.25 pr-2 data-tier:border-tier data-tier:bg-tier-soft overflow-hidden data-clickable:cursor-pointer data-clickable:hover:bg-muted"
+          [attr.data-pos]="entry.position"
+          [attr.data-tier]="entry.player?.rankingTier"
+          [attr.data-clickable]="!!entry.player || null"
           [attr.role]="entry.player ? 'button' : null"
           [attr.tabindex]="entry.player ? 0 : null"
           (click)="entry.player && store.selectDetailPlayer(entry.player.playerId)"
           (keydown.enter)="entry.player && store.selectDetailPlayer(entry.player.playerId)"
           (keydown.space)="entry.player && store.selectDetailPlayer(entry.player.playerId)"
         >
-          <span
-            class="pos-accent pos-accent--{{ entry.position.toLowerCase() }}"
-            aria-hidden="true"
-          ></span>
+          <span class="self-stretch rounded-r bg-pos" aria-hidden="true"></span>
 
           @if (entry.player) {
             <img
-              class="ba-avatar"
-              [src]="playerHeadshotUrl(entry.player.playerId)"
+              class="size-8"
+              [appHeadshot]="entry.player.playerId"
               [alt]="entry.player.fullName"
-              loading="lazy"
-              (error)="onImageError($event)"
             />
 
-            <div class="ba-info">
-              <div class="ba-name-row">
-                <span class="pos-badge pos-badge--{{ entry.position.toLowerCase() }}">{{
-                  entry.position
-                }}</span>
-                <span class="ba-name">{{ entry.player.fullName }}</span>
+            <div class="min-w-0 flex flex-col gap-[0.2rem]">
+              <div class="flex items-center gap-1.5 flex-nowrap min-w-0">
+                <span
+                  class="shrink-0 rounded bg-pos-soft px-1.25 py-0.25 text-[0.65rem] font-bold tracking-wider text-pos-ink"
+                  >{{ entry.position }}</span
+                >
+                <span
+                  class="font-semibold text-[0.875rem] flex-auto min-w-0 text-foreground truncate"
+                  >{{ entry.player.fullName }}</span
+                >
                 @if (entry.player.adpDelta !== null) {
-                  <span class="adp-delta" [ngClass]="adpDeltaClass(entry.player.adpDelta)">
+                  <span
+                    class="text-[0.7rem] font-semibold whitespace-nowrap shrink-0 {{
+                      adpDeltaTone(entry.player.adpDelta)
+                    }}"
+                  >
                     {{ adpDeltaLabel(entry.player.adpDelta) }}
                   </span>
                 }
               </div>
-              <div class="ba-pills">
-                @let rank = bestAvailableRank(entry);
-                @if (rank !== null) {
-                  <span class="ba-pill">
-                    <span class="ba-pill-label">{{ sortSourceShortLabel() }}</span>
-                    <span class="ba-pill-val">#{{ rank }}</span>
-                  </span>
-                }
-                @if (entry.player.rankingTier !== null) {
-                  <span class="ba-pill">
-                    <span class="ba-pill-label">Tier</span>
-                    <span class="ba-pill-val">T{{ entry.player.rankingTier }}</span>
-                  </span>
-                }
-                @let effGrade = effGradeForPlayer(entry);
-                @if (effGrade !== null) {
-                  <span class="ba-pill ba-eff-pill" [ngClass]="effGradeClass(effGrade)">
-                    <span class="ba-pill-label">Eff</span>
-                    <span class="ba-pill-val">{{ effGrade }}</span>
+              <div class="flex items-center gap-1.25 flex-wrap">
+                @for (pill of pills(entry.player); track pill.label) {
+                  <span
+                    class="inline-flex min-w-8 flex-col items-center rounded-[0.3rem] bg-surface-muted px-1.5 py-0.25 leading-[1.2] font-bold whitespace-nowrap {{
+                      pill.tone ?? 'text-ink-faint'
+                    }}"
+                  >
+                    <span class="text-[0.55rem] font-semibold tracking-wider uppercase">{{
+                      pill.label
+                    }}</span>
+                    <span
+                      class="text-[0.7rem] data-plain:text-ink-heading"
+                      [attr.data-plain]="!pill.tone || null"
+                      >{{ pill.value }}</span
+                    >
                   </span>
                 }
                 @if (entry.player.team) {
-                  <span class="ba-meta-chip ba-team">{{ entry.player.team }}</span>
+                  <span class="text-2xs whitespace-nowrap font-semibold text-ink-muted">{{
+                    entry.player.team
+                  }}</span>
                 }
                 @if (entry.player.age !== null) {
-                  <span class="ba-meta-chip">{{ entry.player.age }}y</span>
+                  <span class="text-2xs font-medium text-ink-faint whitespace-nowrap"
+                    >{{ entry.player.age }}y</span
+                  >
                 }
               </div>
-              <div class="ba-explanation-row">
+              <div class="flex items-center flex-wrap gap-x-2 gap-y-1">
                 <app-pick-explanation
-                  [explanation]="wcsExplanation(entry)"
+                  [explanation]="store.wcsExplanationByPlayer().get(entry.player.playerId) ?? ''"
                   [baseValueDivergence]="entry.player.baseValueDivergence"
                 />
                 @if (aiSettings.isConfigured()) {
@@ -82,7 +86,7 @@
                     z-button
                     zType="ghost"
                     type="button"
-                    class="ba-why-button"
+                    class="text-[0.75rem] min-h-7 h-7 px-2 py-0"
                     [disabled]="aiStore.isStreaming()"
                     (click)="whyThisPick($event, entry)"
                     (keydown.enter)="$event.stopPropagation()"
@@ -95,20 +99,21 @@
               </div>
             </div>
 
-            <div class="ba-right">
-              @if (wcsDisplay(entry)) {
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              @if (entry.player.weightedCompositeScore; as score) {
                 <span
-                  class="wcs-badge"
-                  [ngClass]="wcsColorClass(entry)"
+                  class="text-[0.8125rem] font-bold px-2 py-0.75 rounded-sm whitespace-nowrap {{
+                    scoreTone(score)
+                  }}"
                   title="Weighted Composite Score"
                 >
-                  {{ wcsDisplay(entry) }}
+                  {{ score | number: "1.0-0" }}
                 </span>
               }
-              @let mcRate = mcSurvivalRate(entry);
-              @if (mcRate !== null) {
+              @let mcRate = store.mcConfidenceByPlayer().get(entry.player.playerId);
+              @if (mcRate !== undefined && mcRate !== null) {
                 <span
-                  class="mc-badge"
+                  class="text-[0.6rem] font-bold tracking-[0.04em] px-1.25 py-0.25 rounded whitespace-nowrap bg-info-bg text-info-fg uppercase"
                   [title]="
                     'MC: ' +
                     (mcRate * 100 | number: '1.0-0') +
@@ -119,17 +124,20 @@
                 </span>
               }
               @if (entry.availabilityRisk === "at-risk") {
-                <span class="availability-badge at-risk">At Risk</span>
+                <span
+                  class="text-[0.65rem] font-semibold px-1.5 py-0.25 rounded-full whitespace-nowrap bg-danger-bg text-danger-fg"
+                  >At Risk</span
+                >
               }
             </div>
           } @else {
-            <span class="ba-empty">None available</span>
+            <span class="col-[2/-1] text-[0.8125rem] text-ink-disabled">None available</span>
           }
         </div>
       }
     </div>
   }
   @if (!isAiDesktop() && !aiSettings.isConfigured() && !aiSettings.setupDismissed()) {
-    <app-ai-setup-card class="ba-ai-setup" />
+    <app-ai-setup-card class="block mt-3" />
   }
 </section>

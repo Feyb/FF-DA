@@ -25,7 +25,6 @@ export const ANTHROPIC_KEYS_URL = "https://console.anthropic.com/settings/keys";
 @Component({
   selector: "app-ai-settings-dialog",
   templateUrl: "./ai-settings-dialog.component.html",
-  styleUrl: "./ai-settings-dialog.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgIcon,

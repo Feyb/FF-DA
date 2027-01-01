@@ -34,8 +34,8 @@ const SEARCH_LIMIT = 8;
 
 @Component({
   selector: "app-trade-calculator",
+  host: { class: "flex flex-col gap-4" },
   templateUrl: "./trade-calculator.component.html",
-  styleUrl: "./trade-calculator.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecimalPipe,
@@ -252,9 +252,5 @@ export class TradeCalculatorComponent {
 
   protected pct(value: number): string {
     return `${value >= 0 ? "+" : ""}${(value * 100).toFixed(1)} %`;
-  }
-
-  protected posClass(position: string): string {
-    return ["QB", "RB", "WR", "TE"].includes(position) ? `pos-${position.toLowerCase()}` : "";
   }
 }

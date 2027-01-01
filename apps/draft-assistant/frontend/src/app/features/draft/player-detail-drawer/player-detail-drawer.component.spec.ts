@@ -50,7 +50,7 @@ describe("PlayerDetailDrawerComponent", () => {
   }
 
   function stat(fixture: ComponentFixture<unknown>, label: string): string | undefined {
-    const cells = [...(fixture.nativeElement as HTMLElement).querySelectorAll("td.stat-label")];
+    const cells = [...(fixture.nativeElement as HTMLElement).querySelectorAll("td")];
     const cell = cells.find((c) => c.textContent?.trim() === label);
     return cell?.nextElementSibling?.textContent?.trim();
   }

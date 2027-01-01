@@ -2,6 +2,7 @@
  * Why rookie drafts are not graded by lineup:
  * docs/adr/0008-rosters-are-judged-against-the-league.md
  */
+import { ordinal } from "../../../core/utils/format.util";
 import {
   findValueAndReach,
   GradedPick,
@@ -73,12 +74,6 @@ export function expectedValueAtPick(poolValuesDesc: readonly number[], pickNo: n
 
 const rosterIdFromKey = (key: string): number | null =>
   key.startsWith("r") && Number.isFinite(Number(key.slice(1))) ? Number(key.slice(1)) : null;
-
-const ordinal = (n: number): string => {
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
-  return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
-};
 
 export function buildRookieSummary(
   ranks: readonly RookiePositionRank[],

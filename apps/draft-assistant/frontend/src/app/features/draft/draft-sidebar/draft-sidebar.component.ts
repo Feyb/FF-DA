@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
-import { CommonModule } from "@angular/common";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { ZardBadgeComponent } from "@/shared/components/badge";
 import { NgIcon } from "@ng-icons/core";
 import {
@@ -12,7 +11,10 @@ import {
 } from "../../../core/adapters/sleeper/sleeper-draft.util";
 import { SleeperDraft } from "../../../core/models";
 import { AppStore } from "../../../core/state/app.store";
-import { DraftStore, DraftSourceMode, PositionalNeedEntry } from "../draft.store";
+import { DraftStore } from "../draft.store";
+import { adpDeltaLabel } from "../draft-display.util";
+import { adpDeltaTone } from "../../../shared/utils/tones";
+import { ordinal } from "../../../core/utils/format.util";
 import { PositionNeed } from "../utils/roster-strength.util";
 import { DraftStrategyCurveComponent } from "../draft-strategy-curve/draft-strategy-curve.component";
 import { AiSettingsStore } from "../../../core/services/ai/ai-settings.store";
@@ -24,10 +26,8 @@ import { injectIsAiDesktop } from "../ai-assistant/ai-layout.util";
 @Component({
   selector: "app-draft-sidebar",
   templateUrl: "./draft-sidebar.component.html",
-  styleUrl: "./draft-sidebar.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     ZardBadgeComponent,
     NgIcon,
     DraftStrategyCurveComponent,
@@ -41,11 +41,11 @@ export class DraftSidebarComponent {
   protected readonly aiSettings = inject(AiSettingsStore);
   protected readonly aiStore = inject(AiAssistantStore);
   protected readonly isAiDesktop = injectIsAiDesktop();
-
-  protected readonly sourceLabel = computed<string>(() => {
-    const mode: DraftSourceMode = this.store.draftSource() ?? "league";
-    return mode === "direct" ? "Direct URL" : "League Draft";
-  });
+  protected readonly adpDeltaLabel = adpDeltaLabel;
+  protected readonly adpDeltaTone = adpDeltaTone;
+  protected readonly draftNameLabel = getSleeperDraftNameLabel;
+  protected readonly draftStatusLabel = getSleeperDraftStatusLabel;
+  protected readonly draftTypeLabel = getSleeperDraftTypeLabel;
 
   protected rankBefore(position: string): number | null {
     return (
@@ -53,49 +53,15 @@ export class DraftSidebarComponent {
     );
   }
 
-  protected ordinal(n: number): string {
-    const mod100 = n % 100;
-    if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
-    const suffix = ["th", "st", "nd", "rd"][n % 10] ?? "th";
-    return `${n}${suffix}`;
-  }
+  protected readonly ordinal = ordinal;
 
   protected smartNeedTitle(need: PositionNeed): string {
     const verdict = need.isNeed ? "bottom half of the league → need" : "top half of the league";
-    return `${need.position}: ${this.ordinal(need.leagueRank)} of ${need.teams} by starter + backup value (${verdict})`;
-  }
-
-  protected needLabel(need: PositionalNeedEntry): string {
-    return `${need.filled}/${need.configured}`;
+    return `${need.position}: ${ordinal(need.leagueRank)} of ${need.teams} by starter + backup value (${verdict})`;
   }
 
   protected range(n: number): number[] {
     return Array.from({ length: n }, (_, i) => i);
-  }
-
-  protected adpDeltaLabel(delta: number | null): string {
-    if (delta === null) return "—";
-    if (delta > 0) return `+${delta}`;
-    return String(delta);
-  }
-
-  protected adpDeltaClass(delta: number | null): string {
-    if (delta === null) return "";
-    if (delta > 1) return "adp-value";
-    if (delta < -1) return "adp-reach";
-    return "adp-neutral";
-  }
-
-  protected draftNameLabel(draft: SleeperDraft): string {
-    return getSleeperDraftNameLabel(draft);
-  }
-
-  protected draftStatusLabel(draft: SleeperDraft): string {
-    return getSleeperDraftStatusLabel(draft);
-  }
-
-  protected draftTypeLabel(draft: SleeperDraft): string {
-    return getSleeperDraftTypeLabel(draft);
   }
 
   protected draftScoringLabel(draft: SleeperDraft): string {

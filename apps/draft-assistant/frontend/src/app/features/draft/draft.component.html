@@ -1,13 +1,13 @@
-<section class="draft-page page-compact">
+<section class="relative page-compact">
   <app-draft-controls-card />
 
   @if (!appStore.selectedLeague() && activeSourceMode() === "league") {
-    <z-card class="info-card">
-      <div class="info-card-content">
+    <z-card class="p-4">
+      <div class="flex items-start gap-2">
         <ng-icon name="lucideInfo" />
         <div>
-          <p class="info-card-title">No league selected</p>
-          <p class="info-card-copy">
+          <p class="font-semibold">No league selected</p>
+          <p class="text-ink-muted text-[0.875rem]">
             Select a league in Home to load league drafts, or switch source mode to Direct URL.
           </p>
         </div>
@@ -24,8 +24,8 @@
   }
 
   @if (store.staleData()) {
-    <z-card class="warning-card">
-      <div class="warning-content">
+    <z-card class="p-4">
+      <div class="flex items-start gap-2">
         <ng-icon name="lucideTriangleAlert" />
         <span>Draft updates are stale. Automatic retries are active.</span>
       </div>
@@ -33,12 +33,12 @@
   }
 
   @if (store.drafts().length === 0 && !store.loading()) {
-    <z-card class="info-card">
-      <div class="info-card-content">
+    <z-card class="p-4">
+      <div class="flex items-start gap-2">
         <ng-icon name="lucideCalendarX" />
         <div>
-          <p class="info-card-title">No draft found for this source</p>
-          <p class="info-card-copy">
+          <p class="font-semibold">No draft found for this source</p>
+          <p class="text-ink-muted text-[0.875rem]">
             {{
               activeSourceMode() === "direct"
                 ? "Load a Sleeper draft URL or pick one from Saved Direct URLs."
@@ -51,9 +51,11 @@
   } @else {
     @if (store.selectedDraft(); as selectedDraft) {
       @if (picksUntilMyTurnLabel()) {
-        <div class="picks-until-row">
-          <ng-icon class="picks-until-icon" name="lucideVolleyball" />
-          <span class="picks-until-label">{{ picksUntilMyTurnLabel() }}</span>
+        <div
+          class="flex items-center gap-2 px-2.5 py-1 bg-[color-mix(in_srgb,var(--primary)_16%,var(--color-panel))] border border-[color-mix(in_srgb,var(--primary)_40%,var(--border))] rounded-md text-[0.8125rem] font-semibold text-[color-mix(in_srgb,var(--primary)_78%,var(--foreground))]"
+        >
+          <ng-icon class="text-[1.1rem] size-[1.1rem]" name="lucideVolleyball" />
+          <span>{{ picksUntilMyTurnLabel() }}</span>
         </div>
       }
 
@@ -69,29 +71,30 @@
           @if (draftComplete()) {
             <button
               z-button
-              class="draft-report-btn"
+              class="shrink-0 ml-auto text-[0.75rem]"
               type="button"
               [disabled]="!draftReportAvailable()"
               (click)="openDraftReport()"
             >
-              <ng-icon name="lucideClipboardCheck" />
+              <ng-icon class="size-4" name="lucideClipboardCheck" />
               Draft report
             </button>
           } @else {
             <button
               z-button
               zType="outline"
-              class="draft-report-btn"
+              class="shrink-0 ml-auto text-[0.75rem]"
               type="button"
               [disabled]="!draftReportAvailable()"
               (click)="openDraftReport()"
             >
-              <ng-icon name="lucideClipboardCheck" />
+              <ng-icon class="size-4" name="lucideClipboardCheck" />
               Draft report
             </button>
           }
         </header>
         <app-draft-board-grid
+          class="block"
           [draft]="selectedDraft"
           [picks]="store.picks()"
           [tradedPicks]="store.tradedPicks()"
@@ -105,12 +108,12 @@
         />
       </section>
 
-      <div class="draft-layout">
-        <div class="draft-main">
+      <div class="flex flex-wrap items-start gap-2.5">
+        <div class="flex-[1.75_1_600px] flex flex-col gap-2.5 min-w-0">
           <app-best-available-card />
           <app-draft-player-list />
         </div>
-        <app-draft-sidebar />
+        <app-draft-sidebar class="flex-[1_1_320px] min-w-0" />
       </div>
     }
   }
@@ -122,7 +125,7 @@
       z-button
       zShape="circle"
       zSize="icon-lg"
-      class="ai-fab"
+      class="fixed right-4 bottom-4 z-20 max-md:bottom-[calc(1rem_+_env(safe-area-inset-bottom,0px))]"
       type="button"
       aria-label="Open AI Assistant"
       (click)="openAiSheet()"

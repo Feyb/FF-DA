@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
-import { CommonModule } from "@angular/common";
+import { DecimalPipe } from "@angular/common";
 import { DraftStore } from "../draft.store";
 
 interface CurveEntry {
@@ -14,9 +14,8 @@ interface CurveEntry {
 @Component({
   selector: "app-draft-strategy-curve",
   templateUrl: "./draft-strategy-curve.component.html",
-  styleUrl: "./draft-strategy-curve.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [DecimalPipe],
 })
 export class DraftStrategyCurveComponent {
   protected readonly store = inject(DraftStore);

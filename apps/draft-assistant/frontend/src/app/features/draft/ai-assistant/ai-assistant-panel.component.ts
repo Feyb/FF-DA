@@ -22,8 +22,8 @@ import { AiMessageTextComponent } from "./ai-message-text.component";
 
 @Component({
   selector: "app-ai-assistant-panel",
+  host: { class: "block" },
   templateUrl: "./ai-assistant-panel.component.html",
-  styleUrl: "./ai-assistant-panel.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, ZardButtonComponent, ZardTooltipImports, AiMessageTextComponent],
 })

@@ -1,7 +1,7 @@
-<section class="dense-card keepers" aria-label="Keeper value calculator">
-  <header class="dense-card-head">
+<section class="dense-card" aria-label="Keeper value calculator">
+  <header class="dense-card-head flex-wrap">
     <h2>Keepers</h2>
-    <span class="dense-card-hint keepers-hint">
+    <span class="flex-[1_1_12rem] min-w-0 dense-card-hint">
       {{ store.valueMode() === "dynasty" ? "Dynasty" : "Redraft" }} values ·
       @if (store.costDraftSeason(); as season) {
         cost = {{ season }} draft round
@@ -30,10 +30,11 @@
   </header>
 
   @if (showSettings()) {
-    <div class="keeper-settings" aria-label="Keeper rules">
-      <label class="keeper-field">
+    <div class="flex flex-wrap items-end gap-3 px-3 py-2 border-b" aria-label="Keeper rules">
+      <label class="flex flex-col gap-1 text-[0.75rem]">
         <span>Keepers per team</span>
         <input
+          class="w-24"
           z-input
           type="number"
           min="1"
@@ -41,11 +42,12 @@
           [value]="store.maxKeepers()"
           (change)="onMaxKeepers($event)"
         />
-        <small>League: {{ store.leagueMaxKeepers() }}</small>
+        <small class="text-3xs text-foreground/55">League: {{ store.leagueMaxKeepers() }}</small>
       </label>
-      <label class="keeper-field">
+      <label class="flex flex-col gap-1 text-[0.75rem]">
         <span>Rounds earlier per year kept</span>
         <input
+          class="w-24"
           z-input
           type="number"
           min="0"
@@ -54,9 +56,10 @@
           (change)="onRoundsEarlier($event)"
         />
       </label>
-      <label class="keeper-field">
+      <label class="flex flex-col gap-1 text-[0.75rem]">
         <span>Undrafted round</span>
         <input
+          class="w-24"
           z-input
           type="number"
           min="1"
@@ -64,7 +67,9 @@
           [value]="store.rules().undraftedRound ?? store.totalRounds()"
           (change)="onUndraftedRound($event)"
         />
-        <small>Default: last round ({{ store.totalRounds() }})</small>
+        <small class="text-3xs text-foreground/55"
+          >Default: last round ({{ store.totalRounds() }})</small
+        >
       </label>
       <button z-button type="button" zType="outline" zSize="sm" (click)="store.resetRules()">
         <ng-icon name="lucideRotateCcw" data-icon="inline-start" />
@@ -84,9 +89,9 @@
           <dt>Keep</dt>
           <dd>{{ team.recommended.length }} / {{ store.maxKeepers() }}</dd>
         </div>
-        <div class="total-surplus">
+        <div>
           <dt>Total surplus</dt>
-          <dd>+{{ team.totalSurplus | number: "1.0-1" }}</dd>
+          <dd class="text-primary">+{{ team.totalSurplus | number: "1.0-1" }}</dd>
         </div>
         <div>
           <dt>Pick value</dt>
@@ -94,54 +99,102 @@
         </div>
       </dl>
       @if (team.rows.length === 0) {
-        <p class="keepers-note">No QB/RB/WR/TE on this roster.</p>
+        <p class="px-3 py-1.5 text-[0.75rem] text-foreground/62">No QB/RB/WR/TE on this roster.</p>
       } @else {
-        <div class="keeper-table-wrap">
-          <table class="keeper-table">
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-[0.75rem]">
             <thead>
               <tr>
-                <th scope="col">Player</th>
-                <th scope="col">Pos</th>
-                <th scope="col" class="num">Cost rd</th>
-                <th scope="col" class="num" title="Consensus value (0–100)">Value</th>
-                <th scope="col" class="num" title="Expected value at that pick">Pick value</th>
-                <th scope="col" class="num">Surplus</th>
+                <th
+                  class="px-3 py-1.5 text-left text-3xs font-semibold tracking-[0.06em] uppercase text-foreground/55"
+                  scope="col"
+                >
+                  Player
+                </th>
+                <th
+                  class="px-3 py-1.5 text-left text-3xs font-semibold tracking-[0.06em] uppercase text-foreground/55"
+                  scope="col"
+                >
+                  Pos
+                </th>
+                <th
+                  scope="col"
+                  class="px-3 py-1.5 text-3xs font-semibold tracking-[0.06em] uppercase text-foreground/55 text-right tabular-nums whitespace-nowrap"
+                >
+                  Cost rd
+                </th>
+                <th
+                  scope="col"
+                  class="px-3 py-1.5 text-3xs font-semibold tracking-[0.06em] uppercase text-foreground/55 text-right tabular-nums whitespace-nowrap"
+                  title="Consensus value (0–100)"
+                >
+                  Value
+                </th>
+                <th
+                  scope="col"
+                  class="px-3 py-1.5 text-3xs font-semibold tracking-[0.06em] uppercase text-foreground/55 text-right tabular-nums whitespace-nowrap"
+                  title="Expected value at that pick"
+                >
+                  Pick value
+                </th>
+                <th
+                  scope="col"
+                  class="px-3 py-1.5 text-3xs font-semibold tracking-[0.06em] uppercase text-foreground/55 text-right tabular-nums whitespace-nowrap"
+                >
+                  Surplus
+                </th>
               </tr>
             </thead>
             <tbody>
               @for (row of team.rows; track row.playerId) {
-                <tr [class.is-recommended]="row.recommended">
-                  <td>
-                    <span class="player-name">{{ row.fullName }}</span>
-                    <span class="player-team">{{ row.team ?? "FA" }}</span>
+                <tr
+                  class="data-recommended:bg-primary/8"
+                  [attr.data-recommended]="row.recommended || null"
+                >
+                  <td class="px-3 py-1 border-t border-t-border/60 align-middle">
+                    <span class="font-semibold">{{ row.fullName }}</span>
+                    <span class="ml-1.5 text-2xs text-foreground/55">{{ row.team ?? "FA" }}</span>
                     @if (row.recommended) {
-                      <z-badge zType="default">Keep</z-badge>
+                      <z-badge class="ml-1.5" zType="default">Keep</z-badge>
                     }
                   </td>
-                  <td>{{ row.position }}</td>
-                  <td class="num cost-cell">
+                  <td class="px-3 py-1 border-t border-t-border/60 align-middle">
+                    {{ row.position }}
+                  </td>
+                  <td
+                    class="px-3 py-1 border-t border-t-border/60 align-middle text-right tabular-nums whitespace-nowrap"
+                  >
                     <input
                       z-input
                       type="number"
                       min="1"
                       [max]="store.totalRounds()"
-                      class="cost-input"
+                      class="w-16 h-7 ml-auto text-right"
                       [attr.aria-label]="'Cost round for ' + row.fullName"
                       [value]="row.cost.round"
                       (change)="onOverride(row.playerId, $event)"
                     />
-                    <small [class.is-override]="row.cost.source === 'override'">{{
-                      costLabel(row)
-                    }}</small>
+                    <small
+                      class="block text-3xs text-foreground/55 data-override:text-primary"
+                      [attr.data-override]="row.cost.source === 'override' || null"
+                      >{{ costLabel(row) }}</small
+                    >
                   </td>
-                  <td class="num">{{ row.value | number: "1.0-1" }}</td>
-                  <td class="num" [title]="'Pick #' + row.pickNo">
+                  <td
+                    class="px-3 py-1 border-t border-t-border/60 align-middle text-right tabular-nums whitespace-nowrap"
+                  >
+                    {{ row.value | number: "1.0-1" }}
+                  </td>
+                  <td
+                    class="px-3 py-1 border-t border-t-border/60 align-middle text-right tabular-nums whitespace-nowrap"
+                    [title]="'Pick #' + row.pickNo"
+                  >
                     {{ row.pickValue | number: "1.0-1" }}
                   </td>
                   <td
-                    class="num surplus"
-                    [class.is-positive]="row.surplus > 0"
-                    [class.is-negative]="row.surplus < 0"
+                    class="font-semibold px-3 py-1 border-t border-t-border/60 align-middle text-right tabular-nums whitespace-nowrap data-positive:text-success data-negative:text-danger-fg"
+                    [attr.data-positive]="row.surplus > 0 || null"
+                    [attr.data-negative]="row.surplus < 0 || null"
                   >
                     {{ row.surplus > 0 ? "+" : "" }}{{ row.surplus | number: "1.0-1" }}
                   </td>
@@ -152,29 +205,44 @@
         </div>
       }
     } @else {
-      <p class="keepers-note">Select a roster to see its keeper values.</p>
+      <p class="px-3 py-1.5 text-[0.75rem] text-foreground/62">
+        Select a roster to see its keeper values.
+      </p>
     }
   } @else {
-    <p class="keepers-note">
+    <p class="px-3 py-1.5 text-[0.75rem] text-foreground/62">
       Each team's best {{ store.maxKeepers() }} keepers by surplus — these players likely leave the
       draft pool.
     </p>
-    <ul class="league-keepers">
+    <ul class="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-2 px-3 pt-2 pb-3">
       @for (team of leagueTeams(); track team.rosterId) {
-        <li class="league-team" [class.is-mine]="team.rosterId === selectedRosterId()">
-          <div class="league-team-head">
-            <span class="league-team-name">{{ team.ownerName }}</span>
-            <span class="league-team-total">+{{ team.totalSurplus | number: "1.0-1" }}</span>
+        <li
+          class="border rounded-md bg-muted data-mine:border-primary"
+          [attr.data-mine]="team.rosterId === selectedRosterId() || null"
+        >
+          <div
+            class="flex justify-between gap-2 px-2 py-1 text-[0.75rem] font-semibold border-b border-b-border/60"
+          >
+            <span>{{ team.ownerName }}</span>
+            <span class="text-primary tabular-nums"
+              >+{{ team.totalSurplus | number: "1.0-1" }}</span
+            >
           </div>
           @if (team.recommended.length === 0) {
-            <p class="keepers-note">No keeper with positive surplus.</p>
+            <p class="px-3 py-1.5 text-[0.75rem] text-foreground/62">
+              No keeper with positive surplus.
+            </p>
           } @else {
-            <ol class="league-team-list">
+            <ol class="px-2 py-1 text-[0.75rem] [list-style:decimal_inside]">
               @for (row of team.recommended; track row.playerId) {
-                <li>
-                  <span class="player-name">{{ row.fullName }}</span>
-                  <span class="player-team">{{ row.position }} · R{{ row.cost.round }}</span>
-                  <span class="surplus is-positive">+{{ row.surplus | number: "1.0-1" }}</span>
+                <li class="px-0 py-0.5">
+                  <span class="font-semibold">{{ row.fullName }}</span>
+                  <span class="ml-1.5 text-2xs text-foreground/55"
+                    >{{ row.position }} · R{{ row.cost.round }}</span
+                  >
+                  <span class="font-semibold text-success tabular-nums [float:right]"
+                    >+{{ row.surplus | number: "1.0-1" }}</span
+                  >
                 </li>
               }
             </ol>

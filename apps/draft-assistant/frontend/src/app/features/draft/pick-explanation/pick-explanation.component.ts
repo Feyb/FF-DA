@@ -5,7 +5,6 @@ const DIVERGENCE_BAR_THRESHOLD = 1.5;
 @Component({
   selector: "app-pick-explanation",
   templateUrl: "./pick-explanation.component.html",
-  styleUrl: "./pick-explanation.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [],
 })

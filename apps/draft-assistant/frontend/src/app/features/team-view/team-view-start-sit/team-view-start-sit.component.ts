@@ -19,8 +19,8 @@ interface SlotRow {
 /** The swaps shown are the page's lineup suggestions, so that there is only one list. */
 @Component({
   selector: "app-team-view-start-sit",
+  host: { class: "block min-w-0" },
   templateUrl: "./team-view-start-sit.component.html",
-  styleUrl: "./team-view-start-sit.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, ZardNativeSelectDirective],
 })

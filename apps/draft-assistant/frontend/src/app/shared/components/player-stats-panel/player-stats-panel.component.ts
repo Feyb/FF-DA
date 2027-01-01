@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -60,8 +61,9 @@ const targets = (s: StatLine): number => s["rec_tgt"] ?? s["tar"] ?? 0;
 
 @Component({
   selector: "app-player-stats-panel",
+  imports: [NgTemplateOutlet],
+  host: { class: "block @container" },
   templateUrl: "./player-stats-panel.component.html",
-  styleUrl: "./player-stats-panel.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlayerStatsPanelComponent {
@@ -173,6 +175,12 @@ export class PlayerStatsPanelComponent {
       { label: "Median", value: n(c.median, 1) },
     ];
   });
+
+  protected readonly title =
+    "mt-1.5 flex items-baseline justify-between gap-2 text-2xs font-bold tracking-[0.06em] uppercase";
+  protected readonly note = "text-2xs font-medium tracking-normal text-foreground/60 normal-case";
+  protected readonly table =
+    "w-full border-collapse text-[0.75rem] whitespace-nowrap text-foreground/85 tabular-nums [&_:is(th,td)]:border-b [&_:is(th,td)]:px-1 [&_:is(th,td)]:py-0.75 [&_td]:border-border/50 [&_th]:text-3xs [&_th]:font-semibold [&_th]:tracking-[0.04em] [&_th]:text-foreground/55 [&_th]:uppercase";
 
   protected readonly chartHeight = CHART_H;
   protected readonly chart = computed(() => {
@@ -342,10 +350,8 @@ export class PlayerStatsPanelComponent {
     return n(v, digits);
   }
 
-  protected rankClass(rank: number | null): string {
-    if (rank === null) return "wk-rank";
-    if (rank <= 12) return "wk-rank wk-rank--top12";
-    if (rank <= 24) return "wk-rank wk-rank--top24";
-    return "wk-rank";
+  protected rankTone(rank: number | null): string {
+    if (rank === null || rank > 24) return "";
+    return rank <= 12 ? "bg-success/20 text-success" : "bg-info-bg text-info-fg";
   }
 }

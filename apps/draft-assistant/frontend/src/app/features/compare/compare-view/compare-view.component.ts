@@ -5,7 +5,7 @@ import { NgIcon } from "@ng-icons/core";
 import { injectOverlayClose } from "@/shared/overlay-close";
 import { catchError, map, of } from "rxjs";
 import { SleeperService } from "../../../core/adapters/sleeper/sleeper.service";
-import { PLAYER_FALLBACK_IMAGE } from "../../../core/constants/images.constants";
+import { SleeperImageDirective } from "../../../shared/directives/sleeper-image.directive";
 import { CompareStore } from "../compare.store";
 import { buildCompareRows, COMPARE_MIN_PLAYERS, CompareRow } from "../compare.util";
 
@@ -15,17 +15,16 @@ interface CompareRowView extends CompareRow {
 
 @Component({
   selector: "app-compare-view",
+  host: { class: "block" },
   templateUrl: "./compare-view.component.html",
-  styleUrl: "./compare-view.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, NgIcon],
+  imports: [ZardButtonComponent, NgIcon, SleeperImageDirective],
 })
 export class CompareViewComponent {
   protected readonly store = inject(CompareStore);
-  private readonly closeOverlay = injectOverlayClose();
+  protected readonly close = injectOverlayClose();
   private readonly sleeper = inject(SleeperService);
 
-  protected readonly fallbackImage = PLAYER_FALLBACK_IMAGE;
   protected readonly minPlayers = COMPARE_MIN_PLAYERS;
 
   private readonly trendingAdds = toSignal(
@@ -47,21 +46,8 @@ export class CompareViewComponent {
     );
   });
 
-  protected headshotUrl(playerId: string): string {
-    return `https://sleepercdn.com/content/nfl/players/thumb/${playerId}.jpg`;
-  }
-
-  protected onImageError(event: Event): void {
-    const img = event.target as HTMLImageElement | null;
-    if (img && img.src !== this.fallbackImage) img.src = this.fallbackImage;
-  }
-
   protected clear(): void {
     this.store.clear();
     this.close();
-  }
-
-  protected close(): void {
-    this.closeOverlay();
   }
 }

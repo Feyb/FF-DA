@@ -1,8 +1,8 @@
-<aside class="draft-side">
+<aside class="flex flex-col gap-2.5 min-w-0">
   @if (isAiDesktop()) {
     @if (aiSettings.isConfigured()) {
       <details
-        class="dense-card ai-section group"
+        class="dense-card group"
         [open]="aiStore.panelExpanded()"
         (toggle)="aiStore.setPanelExpanded($any($event.target).open)"
       >
@@ -22,7 +22,7 @@
         </div>
       </details>
     } @else if (!aiSettings.setupDismissed()) {
-      <section class="dense-card ai-section-setup" aria-label="AI Assistant">
+      <section class="dense-card" aria-label="AI Assistant">
         <header class="dense-card-head">
           <h2>AI Assistant</h2>
         </header>
@@ -32,59 +32,81 @@
   }
 
   @if (store.smartNeeds().active) {
-    <section class="dense-card needs-card" aria-label="Roster Needs">
+    <section class="dense-card" aria-label="Roster Needs">
       <header class="dense-card-head">
         <h2>Roster Needs</h2>
         <span class="dense-card-hint">League rank · weakest first</span>
       </header>
-      <div class="smart-needs-list">
+      <div class="flex flex-col gap-1 px-3 py-1.5">
         @for (need of store.smartNeeds().needs; track need.position) {
           <div
-            class="smart-need-row"
-            [class.smart-need-row--need]="need.isNeed"
+            class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto_2.75rem] items-center gap-2 px-0 py-0.5 not-data-need:opacity-60"
+            [attr.data-need]="need.isNeed || null"
             [title]="smartNeedTitle(need)"
           >
-            <span class="need-pos">{{ need.position }}</span>
-            <div class="smart-need-bar" aria-hidden="true">
-              <span [style.width.%]="(1 - need.rankFraction) * 100"></span>
+            <span class="text-[0.75rem] font-bold min-w-10 text-ink-muted uppercase">{{
+              need.position
+            }}</span>
+            <div class="h-1.5 rounded-full bg-line-subtle overflow-hidden" aria-hidden="true">
+              <span
+                class="block h-full rounded-[inherit] bg-primary in-data-need:bg-caution-border"
+                [style.width.%]="(1 - need.rankFraction) * 100"
+              ></span>
             </div>
-            <span class="smart-need-rank">
+            <span class="text-[0.75rem] tabular-nums text-ink-muted whitespace-nowrap">
               @if (rankBefore(need.position); as before) {
                 @if (before !== need.leagueRank) {
-                  <span class="smart-need-before">{{ ordinal(before) }} →</span>
+                  <span class="text-ink-faint">{{ ordinal(before) }} →</span>
                 }
               }
               {{ ordinal(need.leagueRank) }}/{{ need.teams }}
             </span>
             @if (need.isNeed) {
-              <span class="smart-need-tag">Need</span>
+              <span
+                class="justify-self-end text-2xs font-bold px-1.5 py-0 rounded-full text-danger-fg bg-danger-bg"
+                >Need</span
+              >
             } @else {
-              <ng-icon class="need-check" name="lucideCircleCheck" />
+              <ng-icon
+                class="text-[1rem] text-success justify-self-end size-4"
+                name="lucideCircleCheck"
+              />
             }
           </div>
         }
       </div>
     </section>
   } @else if (store.positionalNeeds().length > 0) {
-    <section class="dense-card needs-card" aria-label="Roster Needs">
+    <section class="dense-card" aria-label="Roster Needs">
       <header class="dense-card-head">
         <h2>Roster Needs</h2>
         <span class="dense-card-hint">Slots filled / configured</span>
       </header>
-      <div class="needs-list">
+      <div class="px-3 py-1.5 grid grid-cols-2 gap-x-4">
         @for (need of store.positionalNeeds(); track need.position) {
-          <div class="need-row" [class.need-filled]="need.remaining === 0">
-            <span class="need-pos">{{ need.position }}</span>
-            <div class="need-dots">
+          <div
+            class="flex items-center gap-2 px-0 py-0.5 data-need-filled:opacity-55"
+            [attr.data-need-filled]="need.remaining === 0 || null"
+          >
+            <span class="text-[0.75rem] font-bold min-w-10 text-ink-muted uppercase">{{
+              need.position
+            }}</span>
+            <div class="flex gap-1 flex-1">
               @for (i of range(need.configured); track i) {
-                <span class="need-dot" [class.filled]="i < need.filled"></span>
+                <span
+                  class="rounded-full bg-line-subtle size-2.5 data-filled:bg-primary"
+                  [attr.data-filled]="i < need.filled || null"
+                ></span>
               }
             </div>
-            <span class="need-label" [class.need-complete]="need.remaining === 0">
+            <span
+              class="text-[0.75rem] text-ink-faint min-w-10 text-right data-need-complete:text-success"
+              [attr.data-need-complete]="need.remaining === 0 || null"
+            >
               @if (need.remaining === 0) {
-                <ng-icon class="need-check" name="lucideCircleCheck" />
+                <ng-icon class="text-[1rem] text-success size-4" name="lucideCircleCheck" />
               } @else {
-                {{ needLabel(need) }}
+                {{ need.filled + "/" + need.configured }}
               }
             </span>
           </div>
@@ -94,33 +116,40 @@
   }
 
   @if (store.myRosterRows().length > 0 || store.picks().length > 0) {
-    <section class="dense-card my-roster-card" aria-label="My Roster">
+    <section class="dense-card" aria-label="My Roster">
       <header class="dense-card-head">
         <h2>My Roster</h2>
         <span class="dense-card-hint">{{ store.myRosterRows().length }} picks</span>
       </header>
       @if (store.myRosterRows().length === 0) {
-        <p class="empty-copy">No picks yet.</p>
+        <p class="px-3 py-2 text-[0.75rem] text-foreground/55">No picks yet.</p>
       } @else {
-        <div class="roster-list">
+        <div class="px-3 py-1.5 flex flex-col">
           @for (row of store.myRosterRows(); track row.playerId) {
             <div
-              class="roster-row roster-row--clickable"
+              class="flex items-center gap-2 px-0 py-0.75 border-b border-b-border/60 text-[0.8125rem] cursor-pointer hover:bg-muted"
               role="button"
               tabindex="0"
               (click)="store.selectDetailPlayer(row.playerId)"
               (keydown.enter)="store.selectDetailPlayer(row.playerId)"
               (keydown.space)="store.selectDetailPlayer(row.playerId)"
             >
-              <span class="roster-pos-badge" [ngClass]="'pos-' + row.position.toLowerCase()">{{
-                row.position
-              }}</span>
-              <span class="roster-name">{{ row.fullName }}</span>
-              <span class="roster-tier">Tier {{ row.rankingTier ?? "N/A" }}</span>
+              <span
+                class="text-3xs font-bold px-1.25 py-0.25 rounded min-w-7.5 text-center uppercase bg-pos-soft text-pos-ink"
+                [attr.data-pos]="row.position"
+                >{{ row.position }}</span
+              >
+              <span class="flex-1 font-medium truncate">{{ row.fullName }}</span>
+              <span class="text-[0.75rem] text-ink-faint whitespace-nowrap"
+                >Tier {{ row.rankingTier ?? "N/A" }}</span
+              >
               @if (row.adpDelta !== null) {
-                <span class="roster-adp" [ngClass]="adpDeltaClass(row.adpDelta)">{{
-                  adpDeltaLabel(row.adpDelta)
-                }}</span>
+                <span
+                  class="text-[0.75rem] font-semibold whitespace-nowrap {{
+                    adpDeltaTone(row.adpDelta)
+                  }}"
+                  >{{ adpDeltaLabel(row.adpDelta) }}</span
+                >
               }
             </div>
           }
@@ -129,15 +158,15 @@
     </section>
   }
 
-  <section class="dense-card stars-card" aria-label="Starred">
+  <section class="dense-card" aria-label="Starred">
     <header class="dense-card-head">
       <h2>Starred</h2>
       <span class="dense-card-hint">{{ store.starredRows().length }} available</span>
     </header>
     @if (store.starredRows().length === 0) {
-      <p class="empty-copy">No starred players available.</p>
+      <p class="px-3 py-2 text-[0.75rem] text-foreground/55">No starred players available.</p>
     } @else {
-      <div class="chip-list">
+      <div class="px-3 py-1.5 flex flex-wrap gap-1">
         @for (row of store.starredRows(); track row.playerId) {
           <z-badge zType="secondary">{{ row.fullName }}</z-badge>
         }
@@ -145,28 +174,28 @@
     }
   </section>
 
-  <section class="dense-card curve-card" aria-label="Value Board">
+  <section class="dense-card" aria-label="Value Board">
     <header class="dense-card-head">
       <h2>Value Board</h2>
       <span class="dense-card-hint">Top 12 available · WCS</span>
     </header>
-    <app-draft-strategy-curve />
+    <app-draft-strategy-curve class="block px-3 py-1.5" />
   </section>
 
   @if (store.selectedDraft(); as selectedDraft) {
-    <section class="dense-card summary-card" aria-label="Draft status">
+    <section class="dense-card" aria-label="Draft status">
       <header class="dense-card-head">
         <h2>Draft Status</h2>
         <span class="dense-card-hint">{{ draftNameLabel(selectedDraft) }}</span>
       </header>
-      <dl class="detail-chips status-chips">
+      <dl class="border-b-0 detail-chips">
         <div>
           <dt>Status</dt>
           <dd>{{ draftStatusLabel(selectedDraft) }}</dd>
         </div>
         <div>
           <dt>Source</dt>
-          <dd>{{ sourceLabel() }}</dd>
+          <dd>{{ store.draftSource() === "direct" ? "Direct URL" : "League Draft" }}</dd>
         </div>
         <div>
           <dt>Type</dt>
@@ -203,9 +232,9 @@
           <dt>Start</dt>
           <dd>{{ draftStartLabel(selectedDraft) }}</dd>
         </div>
-        <div class="status-id">
+        <div>
           <dt>ID</dt>
-          <dd>{{ selectedDraft.draft_id }}</dd>
+          <dd class="break-all font-mono">{{ selectedDraft.draft_id }}</dd>
         </div>
       </dl>
     </section>
