@@ -58,6 +58,10 @@ export class SleeperService {
     return this.http.get<SleeperDraft[]>(`${BASE}/league/${leagueId}/drafts`);
   }
 
+  getUserDrafts(userId: string, season: number): Observable<SleeperDraft[]> {
+    return this.http.get<SleeperDraft[]>(`${BASE}/user/${userId}/drafts/nfl/${season}`);
+  }
+
   getDraft(draftId: string): Observable<SleeperDraft> {
     return this.http.get<SleeperDraft>(`${BASE}/draft/${draftId}`);
   }

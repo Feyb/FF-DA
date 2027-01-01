@@ -230,3 +230,42 @@ describe("DraftStore My Rankings integration (REQ-MR-11 to REQ-MR-15)", () => {
     expect([...store.baseValueByPlayer().entries()]).toEqual(baseline.base);
   });
 });
+
+describe("DraftStore managers (REQ-HIST-01)", () => {
+  function managersOf(rosterOwnerIds: Record<number, string>) {
+    TestBed.configureTestingModule({
+      providers: [DraftStore, provideHttpClient(), provideHttpClientTesting()],
+    });
+    const store = TestBed.inject(DraftStore);
+    patchState(unprotected(store), {
+      drafts: [
+        {
+          draft_id: "d1",
+          league_id: "",
+          draft_order: { ann: 1, ben: 2 },
+          slot_to_roster_id: { 1: 7, 2: 8 },
+        },
+      ],
+      selectedDraftId: "d1",
+      rosterOwnerIds,
+    });
+    return { ids: store.managerIds(), byRoster: [...store.managerIdByRoster()] };
+  }
+
+  it("come from the draft order when the draft has no league", () => {
+    expect(managersOf({})).toEqual({
+      ids: ["ann", "ben"],
+      byRoster: [
+        [7, "ann"],
+        [8, "ben"],
+      ],
+    });
+  });
+
+  it("follow the league when a roster has changed hands", () => {
+    expect(managersOf({ 8: "cem" }).byRoster).toEqual([
+      [7, "ann"],
+      [8, "cem"],
+    ]);
+  });
+});
