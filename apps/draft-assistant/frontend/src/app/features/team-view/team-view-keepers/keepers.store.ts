@@ -1,4 +1,5 @@
-import { computed, effect, inject } from "@angular/core";
+import { isSuperflexLeague } from "../../../core/adapters/sleeper/sleeper-draft.util";
+import { computed, inject } from "@angular/core";
 import { receptionPoints } from "../../draft/utils/draft-format.util";
 import {
   patchState,
@@ -15,7 +16,7 @@ import { FantasyCalcPlayer, League, SleeperDraft, SleeperDraftPick } from "../..
 import { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";
 import { PlayerNormalizationService } from "../../../core/services/player-normalization.service";
 import { StorageService } from "../../../core/services/storage.service";
-import { AppStore } from "../../../core/state/app.store";
+import { AppStore, onLeagueChange } from "../../../core/state/app.store";
 import { toErrorMessage } from "../../../core/utils/error.util";
 import {
   buildConsensusInputs,
@@ -168,7 +169,7 @@ export const KeepersStore = signalStore(
         });
 
         try {
-          const isSuperflex = (league.roster_positions ?? []).includes("SUPER_FLEX");
+          const isSuperflex = isSuperflexLeague(league);
           const valueMode = valueModeForLeague(league.settings);
           const [rosters, users, rows, fcDynasty, costDraft] = await Promise.all([
             firstValueFrom(sleeper.getLeagueRosters(league.league_id)),
@@ -286,15 +287,5 @@ export const KeepersStore = signalStore(
       };
     },
   ),
-  withHooks((store, appStore = inject(AppStore)) => ({
-    onInit(): void {
-      let previousLeagueId: string | null | undefined;
-      effect(() => {
-        const leagueId = appStore.selectedLeague()?.league_id ?? null;
-        if (leagueId === previousLeagueId) return;
-        previousLeagueId = leagueId;
-        void store.load();
-      });
-    },
-  })),
+  withHooks({ onInit: (store) => onLeagueChange(() => void store.load()) }),
 );

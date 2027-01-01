@@ -1,12 +1,5 @@
-import { computed, inject } from "@angular/core";
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withHooks,
-  withMethods,
-  withState,
-} from "@ngrx/signals";
+import { inject } from "@angular/core";
+import { patchState, signalStore, withHooks, withMethods, withState } from "@ngrx/signals";
 import { StorageService } from "../storage.service";
 import type { AiModel, AiUsage } from "./ai.types";
 
@@ -89,10 +82,6 @@ interface AiUsageState {
 export const AiUsageStore = signalStore(
   { providedIn: "root" },
   withState<AiUsageState>({ session: EMPTY_AI_USAGE, allTime: EMPTY_AI_USAGE }),
-  withComputed((store) => ({
-    sessionCostLabel: computed(() => formatAiCost(store.session().costUsd)),
-    allTimeCostLabel: computed(() => formatAiCost(store.allTime().costUsd)),
-  })),
   withMethods((store, storage = inject(StorageService)) => ({
     record(model: AiModel, usage: AiUsage): void {
       const cost = estimateAiCost(model, usage);

@@ -47,7 +47,6 @@ function buildRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRow {
     dominatorRating: null,
     breakoutAge: null,
     ras: null,
-    landingVacatedTargetPct: null,
     ...overrides,
   };
 }

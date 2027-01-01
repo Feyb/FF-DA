@@ -4,9 +4,7 @@ import { FormsModule } from "@angular/forms";
 import { ZardInputComponent } from "@/shared/components/input";
 import { ZardInputGroupImports } from "@/shared/components/input-group";
 import { NgIcon } from "@ng-icons/core";
-import { toSignal, toObservable } from "@angular/core/rxjs-interop";
-import { switchMap } from "rxjs";
-import { DraftPlayerRow, SleeperPlayerStats } from "../../../core/models";
+import { DraftPlayerRow } from "../../../core/models";
 import { DraftPlayerDisplayRow, DraftStore, rankForSortSource } from "../draft.store";
 import {
   sortSourceRankLabel,
@@ -17,7 +15,6 @@ import { openPicksBefore } from "../utils/pick-order.util";
 import { resolveDraftTier } from "../draft-ranking.util";
 import { resolveTier } from "../../../core/utils/tier-resolution.util";
 import { SleeperStatsService } from "../../../core/adapters/sleeper/sleeper-stats.service";
-import { AppStore } from "../../../core/state/app.store";
 import { PlayerCardComponent } from "../../../shared/components/player-card";
 import { CompareStore } from "../../compare/compare.store";
 import { toCompareSnapshot } from "../../compare/compare.util";
@@ -30,22 +27,12 @@ import { toCompareSnapshot } from "../../compare/compare.util";
 })
 export class DraftPlayerListComponent {
   protected readonly store = inject(DraftStore);
-  private readonly appStore = inject(AppStore);
-  private readonly statsService = inject(SleeperStatsService);
   protected readonly compareStore = inject(CompareStore);
   protected readonly sortSourceRankLabel = sortSourceRankLabel;
   protected readonly sortSourceShortLabel = sortSourceShortLabel;
   protected static readonly MAX_VISIBLE_PLAYERS = 120;
 
-  private readonly seasonYear = computed(() => {
-    const season = this.appStore.selectedLeague()?.season;
-    return season ? Number(season) : new Date().getUTCFullYear() - 1;
-  });
-
-  protected readonly statsMap = toSignal(
-    toObservable(this.seasonYear).pipe(switchMap((year) => this.statsService.fetchStats(year))),
-    { initialValue: new Map<string, SleeperPlayerStats>() },
-  );
+  protected readonly statsMap = inject(SleeperStatsService).leagueSeasonStats;
 
   protected readonly visiblePlayerRows = computed(() =>
     this.store.allPlayerRows().slice(0, DraftPlayerListComponent.MAX_VISIBLE_PLAYERS),

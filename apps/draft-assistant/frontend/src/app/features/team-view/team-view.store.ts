@@ -1,4 +1,5 @@
-import { effect, inject } from "@angular/core";
+import { isSuperflexLeague } from "../../core/adapters/sleeper/sleeper-draft.util";
+import { inject } from "@angular/core";
 import { projectedPoints, toScoringSettings } from "../../core/utils/fantasy-stats.util";
 import { matchPlayers } from "../../core/utils/player-match.util";
 import { patchState, signalStore, withHooks, withMethods, withState } from "@ngrx/signals";
@@ -15,7 +16,6 @@ import {
   LeagueUser,
   LineupSuggestion,
   PlayerMatchup,
-  NflDefenseStatsAsset,
   NflState,
   SleeperCatalogPlayer,
   SleeperTradedPick,
@@ -32,10 +32,10 @@ import {
 import { StartSitPlan } from "../../core/utils/start-sit.util";
 import { futurePicksForRoster } from "../../core/utils/pick-ownership.util";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
-import { AppStore } from "../../core/state/app.store";
+import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { toMapById } from "../../core/utils/array-mapping.util";
-import { buildFullName } from "../../core/utils/player-name.util";
+import { fullNameOf } from "../../core/utils/player-name.util";
 
 interface TeamViewState {
   loading: boolean;
@@ -67,25 +67,27 @@ const emptySections = (): TeamViewRosterSections => ({
   futurePicks: [],
 });
 
+const INITIAL_STATE: TeamViewState = {
+  loading: false,
+  error: null,
+  selectedLeagueId: null,
+  availableRosters: [],
+  selectedRosterId: null,
+  sections: emptySections(),
+  rating: null,
+  ratingWarning: null,
+  leagueStandings: [],
+  currentWeek: null,
+  matchupsByPlayerId: new Map(),
+  lineupSuggestions: [],
+  selectedWeek: null,
+  startSitLoading: false,
+  startSitPlan: null,
+  startSitSource: null,
+};
+
 export const TeamViewStore = signalStore(
-  withState<TeamViewState>({
-    loading: false,
-    error: null,
-    selectedLeagueId: null,
-    availableRosters: [],
-    selectedRosterId: null,
-    sections: emptySections(),
-    rating: null,
-    ratingWarning: null,
-    leagueStandings: [],
-    currentWeek: null,
-    matchupsByPlayerId: new Map(),
-    lineupSuggestions: [],
-    selectedWeek: null,
-    startSitLoading: false,
-    startSitPlan: null,
-    startSitSource: null,
-  }),
+  withState<TeamViewState>(INITIAL_STATE),
   withMethods(
     (
       store,
@@ -131,33 +133,23 @@ export const TeamViewStore = signalStore(
           })
           .sort((a, b) => a.rosterId - b.rosterId);
 
-      const toPlayer = (
-        playerId: string,
-        sleeperPlayer: SleeperCatalogPlayer | undefined,
-      ): TeamViewPlayer => {
-        const firstName = sleeperPlayer?.first_name ?? "";
-        const lastName = sleeperPlayer?.last_name ?? "";
-        const fullName =
-          sleeperPlayer?.full_name?.trim() || buildFullName(firstName, lastName) || playerId;
-        const position = sleeperPlayer?.position ?? "UNKNOWN";
-        const age = sleeperPlayer?.age ?? null;
-        const yearsExp = sleeperPlayer?.years_exp ?? null;
-        const injuryStatus = sleeperPlayer?.injury_status ?? null;
+      const toPlayer = (playerId: string): TeamViewPlayer => {
+        const sleeperPlayer: SleeperCatalogPlayer | undefined = playersByIdCache[playerId];
         const normalizedPlayer = normalizedPlayersByIdCache[playerId];
 
         return {
           playerId,
-          fullName,
-          firstName,
-          lastName,
-          position,
+          fullName: fullNameOf(sleeperPlayer) || playerId,
+          firstName: sleeperPlayer?.first_name ?? "",
+          lastName: sleeperPlayer?.last_name ?? "",
+          position: sleeperPlayer?.position ?? "UNKNOWN",
           team: sleeperPlayer?.team ?? null,
-          age,
+          age: sleeperPlayer?.age ?? null,
           college: sleeperPlayer?.college ?? null,
           rookie: normalizedPlayer?.rookie ?? false,
           rookieYear: sleeperPlayer?.rookie_year ?? null,
-          yearsExp,
-          injuryStatus,
+          yearsExp: sleeperPlayer?.years_exp ?? null,
+          injuryStatus: sleeperPlayer?.injury_status ?? null,
           ktcValue: normalizedPlayer?.ktcValue ?? null,
           ktcRank: normalizedPlayer?.ktcRank ?? null,
           ktcPositionalRank: normalizedPlayer?.ktcPositionalRank ?? null,
@@ -178,13 +170,7 @@ export const TeamViewStore = signalStore(
       };
 
       const sortFuturePicks = (picks: DraftPick[]): DraftPick[] =>
-        [...picks].sort((a, b) => {
-          const seasonDelta = Number(a.season) - Number(b.season);
-          if (seasonDelta !== 0) {
-            return seasonDelta;
-          }
-          return a.round - b.round;
-        });
+        [...picks].sort((a, b) => Number(a.season) - Number(b.season) || a.round - b.round);
 
       const settingNumber = (roster: LeagueRoster, key: string): number => {
         const raw = roster.settings?.[key];
@@ -195,7 +181,7 @@ export const TeamViewStore = signalStore(
       const computeLeagueStandings = (): LeagueStandingEntry[] => {
         const entries = rostersCache.map((roster) => {
           const uniquePlayerIds = [...new Set(roster.players ?? [])];
-          const players = uniquePlayerIds.map((id) => toPlayer(id, playersByIdCache[id]));
+          const players = uniquePlayerIds.map(toPlayer);
           const rating = ratingService.computeTeamRating(players, ktcAvailable);
           const owner = roster.owner_id ? usersByIdCache[roster.owner_id] : undefined;
           return {
@@ -238,9 +224,7 @@ export const TeamViewStore = signalStore(
         const taxiSet = new Set(selectedRoster.taxi ?? []);
         const allPlayerIds = selectedRoster.players ?? [];
 
-        const starters = sortByValueDesc(
-          Array.from(starterSet).map((playerId) => toPlayer(playerId, playersByIdCache[playerId])),
-        );
+        const starters = sortByValueDesc(Array.from(starterSet).map(toPlayer));
 
         // Lineup slots in league order (Sleeper: roster.starters aligns with non-BN roster_positions).
         const lineupSlots = (appStore.selectedLeague()?.roster_positions ?? []).filter(
@@ -258,12 +242,10 @@ export const TeamViewStore = signalStore(
         const taxi = sortByValueDesc(
           Array.from(taxiSet)
             .filter((playerId) => !starterSet.has(playerId))
-            .map((playerId) => toPlayer(playerId, playersByIdCache[playerId])),
+            .map(toPlayer),
         );
 
-        const ir = sortByValueDesc(
-          Array.from(reserveSet).map((playerId) => toPlayer(playerId, playersByIdCache[playerId])),
-        );
+        const ir = sortByValueDesc(Array.from(reserveSet).map(toPlayer));
 
         const bench = sortByValueDesc(
           allPlayerIds
@@ -271,7 +253,7 @@ export const TeamViewStore = signalStore(
               (playerId) =>
                 !starterSet.has(playerId) && !reserveSet.has(playerId) && !taxiSet.has(playerId),
             )
-            .map((playerId) => toPlayer(playerId, playersByIdCache[playerId])),
+            .map(toPlayer),
         );
 
         const numericSeason = Number(seasonCache);
@@ -330,41 +312,11 @@ export const TeamViewStore = signalStore(
         selectedRosterCache = null;
         nflSeasonCache = "";
         weekRequestId++;
-        patchState(store, {
-          loading: false,
-          error: null,
-          selectedLeagueId: null,
-          availableRosters: [],
-          selectedRosterId: null,
-          sections: emptySections(),
-          rating: null,
-          ratingWarning: null,
-          leagueStandings: [],
-          currentWeek: null,
-          matchupsByPlayerId: new Map(),
-          lineupSuggestions: [],
-          selectedWeek: null,
-          startSitLoading: false,
-          startSitPlan: null,
-          startSitSource: null,
-        });
+        patchState(store, INITIAL_STATE);
       };
 
-      const fetchNflState = async (): Promise<NflState | null> => {
-        try {
-          return await firstValueFrom(sleeperService.getNflState());
-        } catch {
-          return null;
-        }
-      };
-
-      const fetchDefenseStats = async (): Promise<NflDefenseStatsAsset | null> => {
-        try {
-          return (await firstValueFrom(nflverseService.defenseStats$)) ?? null;
-        } catch {
-          return null;
-        }
-      };
+      const fetchNflState = (): Promise<NflState | null> =>
+        firstValueFrom(sleeperService.getNflState()).catch(() => null);
 
       const fetchProjections = async (
         season: string,
@@ -390,9 +342,7 @@ export const TeamViewStore = signalStore(
       ): Promise<Map<string, number>> => {
         const values = new Map<string, number>();
         try {
-          const isSuperflex = (appStore.selectedLeague()?.roster_positions ?? []).includes(
-            "SUPER_FLEX",
-          );
+          const isSuperflex = isSuperflexLeague(appStore.selectedLeague());
           const fcPlayers = await firstValueFrom(
             fantasyCalcService.getValues(isSuperflex ? "superflex-redraft" : "1qb-redraft"),
           );
@@ -418,7 +368,7 @@ export const TeamViewStore = signalStore(
           const allPlayers = [...sections.starters, ...sections.bench];
 
           const [defenseStats, projections] = await Promise.all([
-            fetchDefenseStats(),
+            firstValueFrom(nflverseService.defenseStats$),
             fetchProjections(season, week, allPlayers),
           ]);
           if (requestId !== weekRequestId) return;
@@ -482,9 +432,7 @@ export const TeamViewStore = signalStore(
         });
 
         try {
-          const isSuperflex = (appStore.selectedLeague()?.roster_positions ?? []).includes(
-            "SUPER_FLEX",
-          );
+          const isSuperflex = isSuperflexLeague(appStore.selectedLeague());
           const [rosters, users, playersById, ktcPlayers, normalizedPlayers, tradedPicks] =
             await Promise.all([
               firstValueFrom(sleeperService.getLeagueRosters(leagueId)),
@@ -581,24 +529,5 @@ export const TeamViewStore = signalStore(
       };
     },
   ),
-  withHooks((store, appStore = inject(AppStore)) => {
-    let previousLeagueId: string | null = null;
-    const storeWithMethods = store as typeof store & {
-      loadForSelectedLeague: () => Promise<void>;
-    };
-
-    return {
-      onInit(): void {
-        effect(() => {
-          const leagueId = appStore.selectedLeague()?.league_id ?? null;
-          if (leagueId === previousLeagueId) {
-            return;
-          }
-
-          previousLeagueId = leagueId;
-          void storeWithMethods.loadForSelectedLeague();
-        });
-      },
-    };
-  }),
+  withHooks({ onInit: (store) => onLeagueChange(() => void store.loadForSelectedLeague()) }),
 );

@@ -1,4 +1,5 @@
 import {
+  SLEEPER_DRAFT_PLAYER_TYPE,
   extractSleeperDraftId,
   getSleeperDraftNameLabel,
   getSleeperDraftPresentation,
@@ -8,7 +9,6 @@ import {
   getSleeperUserDraftPosition,
   isSleeperRookieDraft,
 } from "./sleeper-draft.util";
-import { SLEEPER_DRAFT_PLAYER_TYPE } from "./sleeper-draft-payload.templates";
 
 describe("sleeper-draft.util", () => {
   describe("extractSleeperDraftId", () => {

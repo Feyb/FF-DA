@@ -8,7 +8,7 @@ import {
   StoredPlayerAlerts,
   TrendingEntry,
 } from "../models/player-alert.model";
-import { buildFullName } from "./player-name.util";
+import { fullNameOf } from "./player-name.util";
 
 export const ALERT_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 /** Keeps localStorage small. */
@@ -45,11 +45,7 @@ export function buildRosterSnapshot(
 }
 
 function playerName(id: string, player: SleeperAlertPlayer | undefined): string {
-  return (
-    player?.full_name?.trim() ||
-    buildFullName(player?.first_name ?? "", player?.last_name ?? "") ||
-    id
-  );
+  return fullNameOf(player) || id;
 }
 
 function makeAlert(

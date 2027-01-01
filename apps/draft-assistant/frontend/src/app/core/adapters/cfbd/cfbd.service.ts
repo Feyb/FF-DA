@@ -40,12 +40,7 @@ export function normalizeCfbdName(name: string): string {
 }
 
 function countKnownMetrics(metrics: CfbdMetrics): number {
-  let known = 0;
-  if (metrics.dominatorRating !== null) known += 1;
-  if (metrics.breakoutAge !== null) known += 1;
-  if (metrics.yptpa !== null) known += 1;
-  if (metrics.ras !== null) known += 1;
-  return known;
+  return Object.values(metrics).filter((value) => value !== null).length;
 }
 
 function shouldReplaceCandidate(existing: CfbdCandidate, incoming: CfbdCandidate): boolean {
@@ -76,11 +71,7 @@ export function buildCfbdMetricsByName(players: CfbdAssetPlayer[]): Map<string, 
     }
   }
 
-  const output = new Map<string, CfbdMetrics>();
-  for (const [key, value] of byName) {
-    output.set(key, value.metrics);
-  }
-  return output;
+  return new Map([...byName].map(([key, { metrics }]) => [key, metrics]));
 }
 
 @Injectable({ providedIn: "root" })

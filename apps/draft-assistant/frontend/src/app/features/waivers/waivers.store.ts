@@ -1,4 +1,4 @@
-import { computed, effect, inject } from "@angular/core";
+import { computed, inject } from "@angular/core";
 import { receptionPoints } from "../draft/utils/draft-format.util";
 import {
   patchState,
@@ -15,7 +15,7 @@ import { FantasyCalcPlayer, LeagueRoster } from "../../core/models";
 import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { StorageService } from "../../core/services/storage.service";
-import { AppStore } from "../../core/state/app.store";
+import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { togglePositionFilter } from "../../core/utils/position-filter.util";
 import {
@@ -254,18 +254,10 @@ export const WaiversStore = signalStore(
       };
     },
   ),
-  withHooks((store, appStore = inject(AppStore)) => {
-    let previousLeagueId: string | null | undefined;
-    return {
-      onInit(): void {
-        store.restoreFilters();
-        effect(() => {
-          const leagueId = appStore.selectedLeague()?.league_id ?? null;
-          if (leagueId === previousLeagueId) return;
-          previousLeagueId = leagueId;
-          void store.load();
-        });
-      },
-    };
+  withHooks({
+    onInit: (store) => {
+      store.restoreFilters();
+      onLeagueChange(() => void store.load());
+    },
   }),
 );

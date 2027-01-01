@@ -17,7 +17,7 @@ import {
 } from "../models";
 import type { DraftMode } from "../../features/draft/config/mode-weights";
 import { matchPlayers } from "../utils/player-match.util";
-import { buildFullName } from "../utils/player-name.util";
+import { fullNameOf } from "../utils/player-name.util";
 
 type ActivePositions = readonly ("QB" | "RB" | "WR" | "TE")[];
 const DEFAULT_ACTIVE_POSITIONS: ActivePositions = ["QB", "RB", "WR", "TE"];
@@ -49,10 +49,6 @@ interface PlayerSources {
 }
 
 type UnrankedRow = Omit<DraftPlayerRow, "sleeperRank" | "adpDelta">;
-
-function fullNameOf(source: SleeperCatalogPlayer): string {
-  return source.full_name?.trim() || buildFullName(source.first_name ?? "", source.last_name ?? "");
-}
 
 @Injectable({ providedIn: "root" })
 export class PlayerNormalizationService {
@@ -98,9 +94,7 @@ export class PlayerNormalizationService {
           ? this.flockService.fetchRookies(format.isSuperflex)
           : of([] as FlockPlayer[]),
         wants("fpAdp")
-          ? format.isSuperflex
-            ? this.fpAdpService.getSuperflexADPRankings()
-            : this.fpAdpService.get1QBADPRankings()
+          ? this.fpAdpService.getAdp(format.isSuperflex)
           : of([] as FantasyProsPlayer[]),
         wants("fc") ? this.fcService.getValues(fcFormat) : of([] as FantasyCalcPlayer[]),
         wants("ffc") && ffcFormat ? this.ffcService.getAdp(ffcFormat) : of([] as FfcAdpPlayer[]),
@@ -235,7 +229,6 @@ export class PlayerNormalizationService {
       dominatorRating: null,
       breakoutAge: null,
       ras: null,
-      landingVacatedTargetPct: null,
     };
   }
 

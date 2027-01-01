@@ -42,7 +42,7 @@ import {
   winProbability,
 } from "../../../core/utils/matchup.util";
 import { StartSitPlan } from "../../../core/utils/start-sit.util";
-import { buildFullName } from "../../../core/utils/player-name.util";
+import { fullNameOf } from "../../../core/utils/player-name.util";
 import { projectedPoints, toScoringSettings } from "../../../core/utils/fantasy-stats.util";
 import { START_SIT_MAX_WEEK } from "../team-view.store";
 
@@ -260,8 +260,7 @@ export class TeamViewMatchupComponent {
         return scoreMatchupPlayer(
           {
             playerId: id,
-            fullName:
-              p?.full_name?.trim() || buildFullName(p?.first_name ?? "", p?.last_name ?? "") || id,
+            fullName: fullNameOf(p) || id,
             position: p?.position ?? "UNKNOWN",
             team,
             injuryStatus: p?.injury_status ?? null,

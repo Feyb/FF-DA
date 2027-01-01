@@ -1,6 +1,6 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { Observable, catchError, shareReplay, throwError } from "rxjs";
+import { Observable, shareReplay } from "rxjs";
 import {
   League,
   NflState,
@@ -41,21 +41,12 @@ export class SleeperService {
     return this.http.get<LeagueUser[]>(`${BASE}/league/${leagueId}/users`);
   }
 
-  private allPlayers$: Observable<Record<string, SleeperCatalogPlayer>> | null = null;
+  private readonly allPlayers$ = this.http
+    .get<Record<string, SleeperCatalogPlayer>>(`${BASE}/players/nfl`)
+    .pipe(shareReplay(1));
 
   /** About 5 MB, so all pages share one download per session. A failed load is not cached. */
   getAllPlayers(): Observable<Record<string, SleeperCatalogPlayer>> {
-    if (!this.allPlayers$) {
-      this.allPlayers$ = this.http
-        .get<Record<string, SleeperCatalogPlayer>>(`${BASE}/players/nfl`)
-        .pipe(
-          catchError((err: unknown) => {
-            this.allPlayers$ = null;
-            return throwError(() => err);
-          }),
-          shareReplay(1),
-        );
-    }
     return this.allPlayers$;
   }
 

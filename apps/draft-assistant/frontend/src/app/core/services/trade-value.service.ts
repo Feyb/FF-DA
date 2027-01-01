@@ -1,3 +1,4 @@
+import { isSuperflexLeague } from "../adapters/sleeper/sleeper-draft.util";
 import { inject, Injectable } from "@angular/core";
 import { matchPlayers } from "../utils/player-match.util";
 import { firstValueFrom } from "rxjs";
@@ -249,7 +250,7 @@ export class TradeValueService {
     tradedPicks: SleeperTradedPick[];
   }): Promise<TradeValueMap> {
     const { league, rosters } = input;
-    const isSuperflex = (league.roster_positions ?? []).includes("SUPER_FLEX");
+    const isSuperflex = isSuperflexLeague(league);
     const redraft = isRedraftLeague(league);
     const [rows, fcDynasty] = await Promise.all([
       this.playerNormalization.buildPlayerRows({

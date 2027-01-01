@@ -4,12 +4,11 @@ import { toObservable } from "@angular/core/rxjs-interop";
 import { Observable, catchError, combineLatest, map, of, shareReplay, switchMap } from "rxjs";
 
 import { SleeperService } from "../adapters/sleeper/sleeper.service";
-import { SleeperCatalogPlayer } from "../models";
 import { AppStore } from "../state/app.store";
+import { cachedBy } from "../utils/live-data.util";
 import {
   GameLogEntry,
   ScoringSettings,
-  SeasonSummary,
   SleeperGameLogRow,
   StatLine,
   buildGameLog,
@@ -25,13 +24,6 @@ export class PlayerStatsService {
   private readonly http = inject(HttpClient);
   private readonly appStore = inject(AppStore);
   private readonly sleeper = inject(SleeperService);
-
-  private readonly totalsCache = new Map<number, Observable<Map<string, StatLine>>>();
-  private readonly logCache = new Map<
-    string,
-    Observable<Record<string, SleeperGameLogRow | null>>
-  >();
-  private readonly summaryCache = new Map<string, Observable<Map<string, SeasonSummary>>>();
 
   readonly scoring = computed<ScoringSettings | null>(() =>
     toScoringSettings(this.appStore.selectedLeague()?.scoring_settings),
@@ -58,73 +50,57 @@ export class PlayerStatsService {
   private readonly scoring$ = toObservable(this.scoring);
 
   private readonly positions$ = this.sleeper.getAllPlayers().pipe(
-    map((catalog) => (id: string) => positionOf(catalog[id])),
+    map((catalog) => (id: string) => catalog[id]?.position ?? null),
     catchError(() => of((_id: string) => null as string | null)),
     shareReplay(1),
   );
 
-  seasonTotals(season: number): Observable<Map<string, StatLine>> {
-    let obs = this.totalsCache.get(season);
-    if (!obs) {
-      obs = this.http
-        .get<Record<string, StatLine | null>>(
-          `https://api.sleeper.app/v1/stats/nfl/regular/${season}`,
-        )
-        .pipe(
-          map((raw) => {
-            const out = new Map<string, StatLine>();
-            for (const [id, stats] of Object.entries(raw ?? {})) if (stats) out.set(id, stats);
-            return out;
-          }),
-          catchError((err: unknown) => {
-            console.warn(`[PlayerStatsService] season totals ${season} unavailable`, err);
-            this.totalsCache.delete(season);
-            return of(new Map<string, StatLine>());
-          }),
-          shareReplay(1),
-        );
-      this.totalsCache.set(season, obs);
-    }
-    return obs;
-  }
-
-  seasonSummaries(season: number): Observable<Map<string, SeasonSummary>> {
-    let obs = this.summaryCache.get(String(season));
-    if (!obs) {
-      obs = combineLatest([this.seasonTotals(season), this.positions$, this.scoring$]).pipe(
-        map(([totals, positionOf, scoring]) =>
-          buildSeasonSummaries(season, totals, positionOf, scoring),
+  private readonly loadTotals = cachedBy((season: number) =>
+    this.http
+      .get<Record<string, StatLine | null>>(
+        `https://api.sleeper.app/v1/stats/nfl/regular/${season}`,
+      )
+      .pipe(
+        map(
+          (raw) =>
+            new Map(
+              Object.entries(raw ?? {}).filter((entry): entry is [string, StatLine] => !!entry[1]),
+            ),
         ),
-        shareReplay(1),
-      );
-      this.summaryCache.set(String(season), obs);
-    }
-    return obs;
+      ),
+  );
+
+  private readonly loadGameLog = cachedBy((playerAndSeason: string) => {
+    const [playerId, season] = playerAndSeason.split(":");
+    return this.http.get<Record<string, SleeperGameLogRow | null>>(
+      `https://api.sleeper.com/stats/nfl/player/${encodeURIComponent(playerId)}?season_type=regular&season=${season}&grouping=week`,
+    );
+  });
+
+  readonly seasonSummaries = cachedBy((season: number) =>
+    combineLatest([this.seasonTotals(season), this.positions$, this.scoring$]).pipe(
+      map(([totals, positionOf, scoring]) =>
+        buildSeasonSummaries(season, totals, positionOf, scoring),
+      ),
+    ),
+  );
+
+  seasonTotals(season: number): Observable<Map<string, StatLine>> {
+    return this.loadTotals(season).pipe(
+      catchError((err: unknown) => {
+        console.warn(`[PlayerStatsService] season totals ${season} unavailable`, err);
+        return of(new Map<string, StatLine>());
+      }),
+    );
   }
 
   gameLog(playerId: string, season: number): Observable<GameLogEntry[]> {
-    const key = `${playerId}:${season}`;
-    let raw = this.logCache.get(key);
-    if (!raw) {
-      raw = this.http
-        .get<Record<string, SleeperGameLogRow | null>>(
-          `https://api.sleeper.com/stats/nfl/player/${encodeURIComponent(playerId)}?season_type=regular&season=${season}&grouping=week`,
-        )
-        .pipe(
-          catchError((err: unknown) => {
-            console.warn(`[PlayerStatsService] game log ${key} unavailable`, err);
-            this.logCache.delete(key);
-            return of({} as Record<string, SleeperGameLogRow | null>);
-          }),
-          shareReplay(1),
-        );
-      this.logCache.set(key, raw);
-    }
-    return raw.pipe(switchMap((rows) => this.scoring$.pipe(map((s) => buildGameLog(rows, s)))));
+    return this.loadGameLog(`${playerId}:${season}`).pipe(
+      catchError((err: unknown) => {
+        console.warn(`[PlayerStatsService] game log ${playerId} ${season} unavailable`, err);
+        return of({} as Record<string, SleeperGameLogRow | null>);
+      }),
+      switchMap((rows) => this.scoring$.pipe(map((s) => buildGameLog(rows, s)))),
+    );
   }
-}
-
-function positionOf(player: SleeperCatalogPlayer | undefined): string | null {
-  if (!player) return null;
-  return player.position ?? null;
 }

@@ -1,4 +1,4 @@
-import { computed, effect, inject } from "@angular/core";
+import { computed, inject } from "@angular/core";
 import {
   patchState,
   signalStore,
@@ -23,7 +23,7 @@ import {
   TradeValueMap,
   TradeValueService,
 } from "../../core/services/trade-value.service";
-import { AppStore } from "../../core/state/app.store";
+import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { TradeEngineService } from "./trade-engine.service";
 import { buildLeagueRanks, selectTopOverall } from "./trade-engine.util";
@@ -119,6 +119,9 @@ export const TradesStore = signalStore(
         (roster.owner_id ? usersById.get(roster.owner_id)?.display_name : undefined) ??
         `Roster ${roster.roster_id}`;
 
+      const standingDirection = (roster: LeagueRoster): TradeDirection =>
+        directionFromStanding(valueMap!.standings.get(roster.roster_id), rosters.length);
+
       const toTeam = (roster: LeagueRoster, direction: TradeDirection): TradeTeamInput => {
         const assets = valueMap!.assets;
         const inactivePlayerIds = [...(roster.reserve ?? []), ...(roster.taxi ?? [])];
@@ -151,18 +154,10 @@ export const TradesStore = signalStore(
         if (!userRoster) return;
 
         const redraft = store.isRedraft();
-        const count = rosters.length;
         const user = toTeam(userRoster, redraft ? "contend" : store.direction());
         const partners = rosters
           .filter((r) => r.roster_id !== userRosterId)
-          .map((r) =>
-            toTeam(
-              r,
-              redraft
-                ? "contend"
-                : directionFromStanding(valueMap!.standings.get(r.roster_id), count),
-            ),
-          );
+          .map((r) => toTeam(r, redraft ? "contend" : standingDirection(r)));
 
         patchState(store, {
           running: true,
@@ -255,20 +250,11 @@ export const TradesStore = signalStore(
           const saved = storage.getItem<TradeDirection>(
             DIRECTION_STORAGE_PREFIX + selected.league_id,
           );
-          const defaultDirection = userRoster
-            ? directionFromStanding(valueMap.standings.get(userRoster.roster_id), rosters.length)
-            : "contend";
+          const defaultDirection = userRoster ? standingDirection(userRoster) : "contend";
 
           const redraft = isRedraftLeague(selected);
           const fairnessKey: TradeValueKey = redraft ? "redraftValue" : "dynastyValue";
-          const teams = rosters.map((r) =>
-            toTeam(
-              r,
-              redraft
-                ? "contend"
-                : directionFromStanding(valueMap!.standings.get(r.roster_id), rosters.length),
-            ),
-          );
+          const teams = rosters.map((r) => toTeam(r, redraft ? "contend" : standingDirection(r)));
 
           patchState(store, {
             loading: false,
@@ -321,20 +307,8 @@ export const TradesStore = signalStore(
       };
     },
   ),
-  withHooks((store, appStore = inject(AppStore)) => {
-    let previousLeagueId: string | null | undefined;
-    return {
-      onInit(): void {
-        effect(() => {
-          const leagueId = appStore.selectedLeague()?.league_id ?? null;
-          if (leagueId === previousLeagueId) return;
-          previousLeagueId = leagueId;
-          void store.load();
-        });
-      },
-      onDestroy(): void {
-        store.destroy();
-      },
-    };
+  withHooks({
+    onInit: (store) => onLeagueChange(() => void store.load()),
+    onDestroy: (store) => store.destroy(),
   }),
 );

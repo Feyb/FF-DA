@@ -1,44 +1,36 @@
 import { HttpClient } from "@angular/common/http";
-import { inject, Injectable } from "@angular/core";
-import { Observable, catchError, map, of, shareReplay } from "rxjs";
+import { computed, inject, Injectable } from "@angular/core";
+import { toObservable, toSignal } from "@angular/core/rxjs-interop";
+import { catchError, map, of, switchMap } from "rxjs";
 import { SleeperPlayerStats } from "../../models";
+import { AppStore } from "../../state/app.store";
+import { cachedBy } from "../../utils/live-data.util";
 
 @Injectable({ providedIn: "root" })
 export class SleeperStatsService {
   private readonly http = inject(HttpClient);
-  private readonly cache = new Map<number, Observable<Map<string, SleeperPlayerStats>>>();
+  private readonly appStore = inject(AppStore);
 
-  fetchStats(year: number): Observable<Map<string, SleeperPlayerStats>> {
-    const cached = this.cache.get(year);
-    if (cached) return cached;
-
-    const obs$ = this.http
+  private readonly fetchStats = cachedBy((year: number) =>
+    this.http
       .get<Record<string, SleeperPlayerStats>>(`assets/sleeper-stats/players-${year}.json`)
       .pipe(
-        map((raw) => {
-          const result = new Map<string, SleeperPlayerStats>();
-          for (const [id, stats] of Object.entries(raw ?? {})) {
-            result.set(id, stats);
-          }
-          return result;
-        }),
+        map((raw) => new Map(Object.entries(raw ?? {}))),
         catchError((err: unknown) => {
-          let msg: string;
-          if (err instanceof Error) {
-            msg = err.message;
-          } else if (typeof err === "object" && err !== null && "message" in err) {
-            const e = err as { message: unknown; status?: unknown };
-            msg = `HTTP ${e.status ?? "?"}: ${e.message}`;
-          } else {
-            msg = String(err);
-          }
-          console.warn(`[SleeperStatsService] stats asset unavailable for year ${year}: ${msg}`);
+          console.warn(`[SleeperStatsService] stats asset unavailable for year ${year}`, err);
           return of(new Map<string, SleeperPlayerStats>());
         }),
-        shareReplay(1),
-      );
+      ),
+  );
 
-    this.cache.set(year, obs$);
-    return obs$;
-  }
+  /** Stats of the selected league's season. */
+  readonly leagueSeasonStats = toSignal(
+    toObservable(
+      computed(() => {
+        const season = this.appStore.selectedLeague()?.season;
+        return season ? Number(season) : new Date().getUTCFullYear() - 1;
+      }),
+    ).pipe(switchMap((year) => this.fetchStats(year))),
+    { initialValue: new Map<string, SleeperPlayerStats>() },
+  );
 }

@@ -1,126 +1,38 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { Observable, catchError, map, of, retry, shareReplay, tap } from "rxjs";
+import { Observable, catchError, map, of, retry, shareReplay } from "rxjs";
 import { KtcPlayer, TeamViewPlayer, TeamViewRating } from "../../models";
-
-const KTC_RANKINGS_URL = "/ktc/dynasty-rankings";
-const KTC_ASSET_1QB_URL = "assets/ktc/players-1qb.json";
-const KTC_ASSET_SUPERFLEX_URL = "assets/ktc/players-superflex.json";
-
-interface KtcRawValueBlock {
-  value: number;
-  rank: number;
-  positionalRank: number;
-  overallTier: number;
-  positionalTier: number;
-}
-
-interface KtcRawPlayer {
-  playerName: string;
-  playerID: number;
-  slug: string;
-  position: string;
-  positionID: number;
-  team: string | null;
-  rookie: boolean;
-  age: number | null;
-  oneQBValues: KtcRawValueBlock;
-  superflexValues: KtcRawValueBlock;
-}
+import { cachedBy } from "../../utils/live-data.util";
 
 @Injectable({ providedIn: "root" })
 export class KtcRatingService {
   private readonly http = inject(HttpClient);
-  private readonly cache = new Map<string, Observable<KtcPlayer[]>>();
-  private metadataCache: Observable<{ generatedAt: string } | null> | null = null;
 
-  fetchPlayers(superflex = false): Observable<KtcPlayer[]> {
-    const format = superflex ? 2 : 1;
-    const cacheKey = String(format);
-    const cached = this.cache.get(cacheKey);
-    if (cached) return cached;
-
-    const assetUrl = superflex ? KTC_ASSET_SUPERFLEX_URL : KTC_ASSET_1QB_URL;
-    const url = `${KTC_RANKINGS_URL}?filters=QB|WR|RB|TE&format=${format}`;
-    const obs$ = this.http.get<KtcPlayer[]>(assetUrl).pipe(
+  /** An empty list counts as a failed load, so the next caller tries again. */
+  private readonly load = cachedBy((superflex: boolean) =>
+    this.http.get<KtcPlayer[]>(`assets/ktc/players-${superflex ? "superflex" : "1qb"}.json`).pipe(
       retry({ count: 2, delay: 1000 }),
-      map((players) => players ?? []),
-      catchError(() =>
-        this.http.get(url, { responseType: "text" }).pipe(
-          map((html) => this.extractPlayersArray(html, superflex)),
-          catchError(() => of([])),
-        ),
-      ),
-      // Never pin a failed/empty load for the whole session — the next caller retries.
-      tap((players) => {
-        if (players.length === 0) this.cache.delete(cacheKey);
+      map((players) => {
+        if (!players?.length) throw new Error("KTC list is empty");
+        return players;
       }),
+    ),
+  );
+
+  private readonly metadata$ = this.http
+    .get<{ generatedAt: string }>("assets/ktc/metadata.json")
+    .pipe(
+      map((data) => (data?.generatedAt && typeof data.generatedAt === "string" ? data : null)),
+      catchError(() => of(null)),
       shareReplay(1),
     );
 
-    this.cache.set(cacheKey, obs$);
-    return obs$;
-  }
-
-  private extractPlayersArray(html: string, superflex: boolean): KtcPlayer[] {
-    const marker = "var playersArray = ";
-    const start = html.indexOf(marker);
-    if (start === -1) return [];
-
-    const arrayStart = html.indexOf("[", start);
-    if (arrayStart === -1) return [];
-
-    let depth = 0;
-    let arrayEnd = -1;
-    for (let i = arrayStart; i < html.length; i++) {
-      const ch = html[i];
-      if (ch === "[" || ch === "{") depth++;
-      else if (ch === "]" || ch === "}") {
-        depth--;
-        if (depth === 0) {
-          arrayEnd = i;
-          break;
-        }
-      }
-    }
-
-    if (arrayEnd === -1) return [];
-
-    try {
-      const raw = JSON.parse(html.substring(arrayStart, arrayEnd + 1)) as KtcRawPlayer[];
-      return raw.map((p) => {
-        const vals = superflex ? p.superflexValues : p.oneQBValues;
-        return {
-          playerName: p.playerName,
-          playerID: p.playerID,
-          slug: p.slug,
-          position: p.position,
-          positionID: p.positionID,
-          team: p.team,
-          rookie: p.rookie,
-          age: p.age,
-          value: vals?.value ?? 0,
-          rank: vals?.rank ?? 0,
-          positionalRank: vals?.positionalRank ?? 0,
-          overallTier: vals?.overallTier ?? 0,
-          positionalTier: vals?.positionalTier ?? 0,
-        };
-      });
-    } catch {
-      return [];
-    }
+  fetchPlayers(superflex = false): Observable<KtcPlayer[]> {
+    return this.load(superflex).pipe(catchError(() => of([])));
   }
 
   fetchMetadata(): Observable<{ generatedAt: string } | null> {
-    if (this.metadataCache) return this.metadataCache;
-
-    this.metadataCache = this.http.get<{ generatedAt: string }>("assets/ktc/metadata.json").pipe(
-      map((data) => (data?.generatedAt && typeof data.generatedAt === "string" ? data : null)),
-      catchError(() => of(null)),
-      shareReplay({ bufferSize: 1, refCount: false }),
-    );
-
-    return this.metadataCache;
+    return this.metadata$;
   }
 
   computeTeamRating(players: TeamViewPlayer[], ktcAvailable = false): TeamViewRating {

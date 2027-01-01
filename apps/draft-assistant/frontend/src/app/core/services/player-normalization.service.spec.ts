@@ -51,7 +51,7 @@ describe("PlayerNormalizationService", () => {
         },
         {
           provide: FantasyProsAdpService,
-          useValue: { getSuperflexADPRankings: () => of([]), get1QBADPRankings: () => of([]) },
+          useValue: { getAdp: () => of([]) },
         },
         { provide: FantasyCalcService, useValue: { getValues } },
         { provide: FfcAdpService, useValue: { getAdp } },

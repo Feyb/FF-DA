@@ -1,4 +1,5 @@
-import { computed, effect, inject } from "@angular/core";
+import { isSuperflexLeague } from "../../core/adapters/sleeper/sleeper-draft.util";
+import { computed, inject } from "@angular/core";
 import {
   patchState,
   signalStore,
@@ -11,7 +12,7 @@ import { firstValueFrom } from "rxjs";
 import { KtcRatingService } from "../../core/adapters/ktc/ktc-rating.service";
 import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
 import { TierSource } from "../../core/models";
-import { AppStore } from "../../core/state/app.store";
+import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import {
   ConsensusAggregatorService,
@@ -67,7 +68,6 @@ export const PlayersStore = signalStore(
     valueSource: "averageRank",
   }),
   withComputed((store) => ({
-    hasRows: computed(() => store.rows().length > 0),
     displayedRows: computed(() =>
       filterAndSortPlayerRows(
         store.rows(),
@@ -103,7 +103,7 @@ export const PlayersStore = signalStore(
 
           try {
             const selectedLeague = appStore.selectedLeague();
-            const isSuperflex = (selectedLeague?.roster_positions ?? []).includes("SUPER_FLEX");
+            const isSuperflex = isSuperflexLeague(selectedLeague);
             const currentSeason = Number(selectedLeague?.season ?? new Date().getFullYear());
 
             const rostersPromise = selectedLeague
@@ -182,21 +182,5 @@ export const PlayersStore = signalStore(
       };
     },
   ),
-  withHooks((store, appStore = inject(AppStore)) => {
-    const storeWithMethods = store as typeof store & { loadPlayers: () => Promise<void> };
-    let previousLeagueId: string | null = null;
-
-    return {
-      onInit(): void {
-        effect(() => {
-          const leagueId = appStore.selectedLeague()?.league_id ?? null;
-          if (leagueId === previousLeagueId && store.rows().length > 0) {
-            return;
-          }
-          previousLeagueId = leagueId;
-          void storeWithMethods.loadPlayers();
-        });
-      },
-    };
-  }),
+  withHooks({ onInit: (store) => onLeagueChange(() => void store.loadPlayers()) }),
 );

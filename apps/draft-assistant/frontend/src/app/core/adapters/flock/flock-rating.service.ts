@@ -1,16 +1,11 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { Observable, map, shareReplay } from "rxjs";
+import { Observable, map } from "rxjs";
 import { FlockPlayer } from "../../models";
-import { liveFirst } from "../../utils/live-data.util";
+import { cachedBy, liveFirst } from "../../utils/live-data.util";
 import { nflSeason, rookieClass } from "../../utils/season.util";
 
 const FLOCK_API_URL = "https://api.flockfantasy.com/rankings";
-
-const FLOCK_ASSET_1QB_URL = "assets/flock/players-1qb.json";
-const FLOCK_ASSET_SUPERFLEX_URL = "assets/flock/players-superflex.json";
-const FLOCK_ASSET_ROOKIES_1QB_URL = "assets/flock/players-rookies-1qb.json";
-const FLOCK_ASSET_ROOKIES_SF_URL = "assets/flock/players-rookies-sf.json";
 
 interface FlockAssetPlayer {
   playerName?: string;
@@ -29,48 +24,33 @@ interface FlockAssetResponse {
 @Injectable({ providedIn: "root" })
 export class FlockRatingService {
   private readonly http = inject(HttpClient);
-  private readonly cache = new Map<string, Observable<FlockPlayer[]>>();
 
-  fetchPlayers(superflex = false): Observable<FlockPlayer[]> {
-    const cacheKey = superflex ? "superflex" : "1qb";
-    const cached = this.cache.get(cacheKey);
-    if (cached) return cached;
+  readonly fetchPlayers = cachedBy((superflex: boolean) =>
+    liveFirst([() => this.fetchLive(superflex ? "SUPERFLEX" : "ONEQB", nflSeason())], () =>
+      this.fetchRanking(`assets/flock/players-${superflex ? "superflex" : "1qb"}.json`),
+    ),
+  );
 
-    const format = superflex ? "SUPERFLEX" : "ONEQB";
-    const obs$ = liveFirst([() => this.fetchLive({ format, year: String(nflSeason()) })], () =>
-      this.fetchAsset(superflex ? FLOCK_ASSET_SUPERFLEX_URL : FLOCK_ASSET_1QB_URL),
-    ).pipe(shareReplay({ bufferSize: 1, refCount: false }));
+  /** Newest class first; Flock publishes the next class some time before the NFL draft. */
+  readonly fetchRookies = cachedBy((superflex: boolean) =>
+    liveFirst(
+      [rookieClass(), rookieClass() - 1].map(
+        (year) => () => this.fetchLive(superflex ? "PROSPECTS_SF" : "PROSPECTS", year),
+      ),
+      () => this.fetchRanking(`assets/flock/players-rookies-${superflex ? "sf" : "1qb"}.json`),
+    ),
+  );
 
-    this.cache.set(cacheKey, obs$);
-    return obs$;
+  private fetchLive(format: string, year: number): Observable<FlockPlayer[]> {
+    return this.fetchRanking(FLOCK_API_URL, { pickType: "hybrid", format, year });
   }
 
-  fetchRookies(superflex = false): Observable<FlockPlayer[]> {
-    const cacheKey = superflex ? "rookies-sf" : "rookies-1qb";
-    const cached = this.cache.get(cacheKey);
-    if (cached) return cached;
-
-    // Newest class first; Flock publishes the next class some time before the NFL draft.
-    const format = superflex ? "PROSPECTS_SF" : "PROSPECTS";
-    const classes = [rookieClass(), rookieClass() - 1];
-    const obs$ = liveFirst(
-      classes.map((year) => () => this.fetchLive({ format, year: String(year) })),
-      () => this.fetchAsset(superflex ? FLOCK_ASSET_ROOKIES_SF_URL : FLOCK_ASSET_ROOKIES_1QB_URL),
-    ).pipe(shareReplay({ bufferSize: 1, refCount: false }));
-
-    this.cache.set(cacheKey, obs$);
-    return obs$;
-  }
-
-  private fetchLive(params: Record<string, string>): Observable<FlockPlayer[]> {
+  private fetchRanking(
+    url: string,
+    params: Record<string, string | number> = {},
+  ): Observable<FlockPlayer[]> {
     return this.http
-      .get<FlockAssetResponse>(FLOCK_API_URL, { params: { pickType: "hybrid", ...params } })
-      .pipe(map((response) => this.mapFlockAssetResponse(response)));
-  }
-
-  private fetchAsset(url: string): Observable<FlockPlayer[]> {
-    return this.http
-      .get<FlockAssetResponse>(url)
+      .get<FlockAssetResponse>(url, { params })
       .pipe(map((response) => this.mapFlockAssetResponse(response)));
   }
 

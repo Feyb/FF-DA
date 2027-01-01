@@ -1,3 +1,4 @@
+import { isSuperflexLeague } from "../../core/adapters/sleeper/sleeper-draft.util";
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { AppStore } from "../../core/state/app.store";
@@ -53,7 +54,7 @@ export class MyRankingsDraftToggleComponent {
 
   private readonly boardKey = computed(() => ({
     mode: this.draftStore.draftMode(),
-    superflex: (this.appStore.selectedLeague()?.roster_positions ?? []).includes("SUPER_FLEX"),
+    superflex: isSuperflexLeague(this.appStore.selectedLeague()),
   }));
   protected readonly label = computed(() => boardLabel(this.boardKey()));
   protected readonly hasBoard = computed(() => {

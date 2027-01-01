@@ -205,6 +205,18 @@ export function computeNeedMultipliers(
   return out;
 }
 
+/** The last quarterback of a team wins. */
+export const qbNameByTeam = (roster: readonly DraftPlayerRow[]): Map<string, string> =>
+  new Map(roster.flatMap((r) => (r.position === "QB" && r.team ? [[r.team, r.fullName]] : [])));
+
+export function countByeWeeks(roster: readonly DraftPlayerRow[]): Map<number, number> {
+  const counts = new Map<number, number>();
+  for (const { byeWeek } of roster) {
+    if (byeWeek != null) counts.set(byeWeek, (counts.get(byeWeek) ?? 0) + 1);
+  }
+  return counts;
+}
+
 /** aDOT, snap share and depth chart order are not connected yet. */
 export function buildSchemeFitInputs(rows: readonly DraftPlayerRow[]): SchemeFitInputs[] {
   return rows.map((row) => ({

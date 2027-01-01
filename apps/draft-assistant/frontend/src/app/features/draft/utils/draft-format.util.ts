@@ -1,5 +1,8 @@
 import type { League, SleeperDraft } from "../../../core/models";
-import { isSleeperRookieDraft } from "../../../core/adapters/sleeper/sleeper-draft.util";
+import {
+  isSleeperRookieDraft,
+  isSuperflexLeague,
+} from "../../../core/adapters/sleeper/sleeper-draft.util";
 import type { DraftMode } from "../config/mode-weights";
 
 type LeagueShape = Pick<League, "settings" | "roster_positions" | "scoring_settings">;
@@ -24,7 +27,7 @@ export function resolveDraftMode(
 }
 
 export function isSuperflexDraft(draft: SleeperDraft | null, league: LeagueShape | null): boolean {
-  if (league) return (league.roster_positions ?? []).includes("SUPER_FLEX");
+  if (league) return isSuperflexLeague(league);
   return (
     Number(draft?.settings?.["slots_super_flex"] ?? 0) > 0 || scoringType(draft).includes("2qb")
   );

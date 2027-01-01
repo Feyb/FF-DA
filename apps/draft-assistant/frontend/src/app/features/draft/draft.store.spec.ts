@@ -56,7 +56,6 @@ function makeRow(overrides: Partial<DraftPlayerRow> & { playerId: string }): Dra
     dominatorRating: null,
     breakoutAge: null,
     ras: null,
-    landingVacatedTargetPct: null,
     ...overrides,
   };
 }

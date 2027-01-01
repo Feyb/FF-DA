@@ -20,30 +20,6 @@ export interface League {
   previous_league_id?: string | null;
 }
 
-export interface Roster {
-  roster_id: number;
-  owner_id: string;
-  league_id: string;
-  players: string[];
-  starters: string[];
-  reserve: string[] | null;
-  picks: DraftPick[];
-}
-
-export interface Player {
-  player_id: string;
-  first_name: string;
-  last_name: string;
-  full_name: string;
-  position: "QB" | "RB" | "WR" | "TE" | "K" | "DEF" | string;
-  team: string | null;
-  age: number | null;
-  years_exp: number | null;
-  injury_status: string | null;
-  college: string | null;
-  rookie_year: number | null;
-}
-
 export interface DraftPick {
   season: string;
   round: number;
@@ -129,39 +105,6 @@ export interface DraftPlayerRow {
   dominatorRating: number | null;
   breakoutAge: number | null;
   ras: number | null;
-  landingVacatedTargetPct: number | null;
-}
-
-export interface DraftRecommendation {
-  playerId: string;
-  fullName: string;
-  position: "QB" | "RB" | "WR" | "TE";
-  team: string | null;
-  ktcValue: number | null;
-  ktcRank: number | null;
-  overallTier: number | null;
-  positionalTier: number | null;
-  flockAverageTier: number | null;
-  flockAveragePositionalTier: number | null;
-  averageRank: number | null;
-  combinedTier: number | null;
-  adpDelta: number | null;
-  availabilityRisk: "safe" | "at-risk" | "gone";
-  boostedScore: number;
-}
-
-export type TierLabel = "S" | "A" | "B" | "C" | "D";
-
-export interface PlayerTier {
-  player_id: string;
-  tier: TierLabel;
-}
-
-export interface RankingValue {
-  player_id: string;
-  ktc_value: number | null;
-  ktc_rank: number | null;
-  sleeper_rank: number | null;
 }
 
 export interface LeagueRoster {

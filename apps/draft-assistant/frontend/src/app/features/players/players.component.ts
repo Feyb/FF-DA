@@ -18,7 +18,7 @@ import { switchMap } from "rxjs";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
 import { PlayerRow, PlayersStore, ValueSource } from "./players.store";
-import { SleeperPlayerStats, TierSource } from "../../core/models";
+import { TierSource } from "../../core/models";
 import { resolveTier } from "../../core/utils/tier-resolution.util";
 import { SleeperStatsService } from "../../core/adapters/sleeper/sleeper-stats.service";
 import { AppStore } from "../../core/state/app.store";
@@ -53,7 +53,6 @@ import { SeasonSummary } from "../../core/utils/fantasy-stats.util";
 export class PlayersComponent {
   protected readonly store = inject(PlayersStore);
   private readonly appStore = inject(AppStore);
-  private readonly statsService = inject(SleeperStatsService);
   protected readonly compareStore = inject(CompareStore);
 
   protected readonly compareSnapshotFor = (playerId: string): ComparePlayerSnapshot | null => {
@@ -138,15 +137,7 @@ export class PlayersComponent {
 
   protected readonly hasLeague = computed(() => !!this.appStore.selectedLeague());
 
-  private readonly seasonYear = computed(() => {
-    const season = this.appStore.selectedLeague()?.season;
-    return season ? Number(season) : new Date().getUTCFullYear() - 1;
-  });
-
-  protected readonly statsMap = toSignal(
-    toObservable(this.seasonYear).pipe(switchMap((year) => this.statsService.fetchStats(year))),
-    { initialValue: new Map<string, SleeperPlayerStats>() },
-  );
+  protected readonly statsMap = inject(SleeperStatsService).leagueSeasonStats;
 
   private readonly byKtc = computed(() => this.store.valueSource() === "ktcValue");
   protected readonly rankLabel = computed(() => (this.byKtc() ? "KTC" : "Flock"));

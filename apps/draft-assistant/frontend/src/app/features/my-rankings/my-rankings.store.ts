@@ -1,3 +1,4 @@
+import { isSuperflexLeague } from "../../core/adapters/sleeper/sleeper-draft.util";
 import { computed, inject } from "@angular/core";
 import { patchState, signalStore, withComputed, withMethods, withState } from "@ngrx/signals";
 import type { DraftPlayerRow } from "../../core/models";
@@ -192,7 +193,7 @@ export const MyRankingsStore = signalStore(
         initFromLeague(): void {
           const league = appStore.selectedLeague();
           const mode = resolveDraftMode(null, league);
-          const superflex = (league?.roster_positions ?? []).includes("SUPER_FLEX");
+          const superflex = isSuperflexLeague(league);
           this.selectBoard({ mode, superflex });
         },
         selectBoard(key: MyRankingBoardKey): void {

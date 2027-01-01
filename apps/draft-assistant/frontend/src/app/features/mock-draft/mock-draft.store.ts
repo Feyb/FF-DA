@@ -15,22 +15,20 @@ import { StorageService } from "../../core/services/storage.service";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
 import { NflverseService } from "../../core/adapters/nflverse/nflverse.service";
-import { CfbdService, normalizeCfbdName } from "../../core/adapters/cfbd/cfbd.service";
+import { CfbdService } from "../../core/adapters/cfbd/cfbd.service";
 import { nflSeason } from "../../core/utils/season.util";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { receptionPoints } from "../draft/utils/draft-format.util";
-import {
-  countRecentPositionPicks,
-  POSITION_RUN_WINDOW,
-  runHazardFactors,
-} from "../draft/utils/board-state.util";
+import { boardSignals } from "../draft/utils/board-signals.util";
+import { runHazardFactors } from "../draft/utils/board-state.util";
 import { generateExplanation } from "../draft/score-explanation.util";
 import { prepareBoard, scoreBoard, sortByRanking } from "../draft/utils/draft-score.util";
 import {
   buildRosterFillInfo,
   computeNeedMultipliers,
   computeSmartNeeds,
-  recentNflRound,
+  countByeWeeks,
+  qbNameByTeam,
 } from "../draft/utils/wcs-pipeline.util";
 import { MyRankingsRepository } from "../my-rankings/my-rankings.repository";
 import { MyRankingContext } from "../my-rankings/my-rankings.util";
@@ -204,15 +202,11 @@ export const MockDraftStore = signalStore(
           rows,
           [],
         );
-        const rowById = store.rowById();
-        const qbByTeam = new Map<string, string>();
-        const byeCounts = new Map<number, number>();
-        for (const p of store.picks()) {
-          if (!p.isUser) continue;
-          const r = rowById.get(p.playerId);
-          if (r?.position === "QB" && r.team) qbByTeam.set(r.team, r.fullName);
-          if (r?.byeWeek != null) byeCounts.set(r.byeWeek, (byeCounts.get(r.byeWeek) ?? 0) + 1);
-        }
+        const mine = store
+          .picks()
+          .filter((p) => p.isUser)
+          .flatMap((p) => store.rowById().get(p.playerId) ?? []);
+        const qbByTeam = qbNameByTeam(mine);
         const available = store.availableRows();
         // Same needs as in a real league, where every mock team starts with an empty roster.
         const smart = computeSmartNeeds({
@@ -234,7 +228,7 @@ export const MockDraftStore = signalStore(
           configuredByPos,
           filledByPos,
           qbByTeam,
-          byeCounts,
+          countByeWeeks(mine),
           smart.active ? new Map(smart.needs.map((n) => [n.position, n])) : null,
         );
         const positionById = new Map(rows.map((r) => [r.playerId, r.position as string]));
@@ -251,41 +245,25 @@ export const MockDraftStore = signalStore(
           avoidIds: myRanking()?.avoidIds ?? null,
         });
         const ranked = sortByRanking(available, board.tiers, scores);
-        const recent = countRecentPositionPicks(picks, positionById);
-        const leftInTier = new Map<string, number>();
-        const tierKey = (r: DraftPlayerRow) => `${r.position}:${board.tiers.get(r.playerId)}`;
-        for (const r of ranked) leftInTier.set(tierKey(r), (leftInTier.get(tierKey(r)) ?? 0) + 1);
-
+        const signals = boardSignals({
+          rows: ranked,
+          ranked,
+          board,
+          scores,
+          needMultipliers,
+          picks,
+          currentPickNumber: currentPick,
+          mode,
+          qbByTeam,
+          cfbdByName: cfbdMetricsByName(),
+          nflDraftPicks: draftPicksMap(),
+        });
         // Insertion order is the ranking order.
-        for (const row of ranked) {
-          const base = board.base.get(row.playerId);
-          const score = scores.get(row.playerId);
-          if (!score || !base) continue;
-          const college = cfbdMetricsByName().get(normalizeCfbdName(row.fullName));
-          const explanation = generateExplanation({
-            baseValue: base.baseValue,
-            baseValueDivergence: base.divergence,
-            pAvailAtNext: score.pAvailAtNext,
-            waitingBonus: score.waitingBonus,
-            valueIfWaiting: score.valueIfWaiting,
-            tier: board.tiers.get(row.playerId) ?? null,
-            lastInTier: leftInTier.get(tierKey(row)) === 1,
-            expectedPick: board.expected.get(row.playerId)?.mean ?? null,
-            currentPickNumber: currentPick,
-            age: row.age,
-            position: row.position,
-            positionRunCount: recent[row.position] ?? 0,
-            positionRunWindow: POSITION_RUN_WINDOW,
-            needMultiplier: needMultipliers.get(row.playerId) ?? 1,
-            draftMode: mode,
-            nflRound: recentNflRound(row, draftPicksMap()),
-            breakoutAge: college?.breakoutAge ?? null,
-            ras: college?.ras ?? null,
-            stackSynergyQbName:
-              row.position !== "QB" && row.team ? (qbByTeam.get(row.team) ?? null) : null,
-            injuryStatus: row.injuryStatus,
+        for (const [playerId, signal] of signals) {
+          out.set(playerId, {
+            wcs: scores.get(playerId)!.score,
+            explanation: generateExplanation(signal),
           });
-          out.set(row.playerId, { wcs: score.score, explanation });
         }
         return out;
       });
@@ -419,6 +397,13 @@ export const MockDraftStore = signalStore(
       const isComplete = (): boolean =>
         store.picks().length >= store.totalPicks() || store.availableRows().length === 0;
 
+      const addPick = (playerId: string, isUser: boolean): void => {
+        const pickNo = store.currentPickNo();
+        const round = roundForPick(pickNo, store.settings().teams);
+        const pick: MockPick = { pickNo, round, slot: store.onClockSlot(), playerId, isUser };
+        patchState(store, { picks: [...store.picks(), pick] });
+      };
+
       const makeCpuPick = (): boolean => {
         const pickNo = store.currentPickNo();
         const slot = store.onClockSlot();
@@ -443,18 +428,7 @@ export const MockDraftStore = signalStore(
           createRng(mixSeed(store.seed(), pickNo)),
         );
         if (playerId === null) return false;
-        patchState(store, {
-          picks: [
-            ...store.picks(),
-            {
-              pickNo,
-              round: roundForPick(pickNo, store.settings().teams),
-              slot,
-              playerId,
-              isUser: false,
-            },
-          ],
-        });
+        addPick(playerId, false);
         return true;
       };
 
@@ -551,20 +525,8 @@ export const MockDraftStore = signalStore(
         draftPlayer(playerId: string): void {
           if (!store.isUserTurn() || store.pickedIds().has(playerId)) return;
           if (!store.rowById().has(playerId)) return;
-          const pickNo = store.currentPickNo();
-          patchState(store, {
-            picks: [
-              ...store.picks(),
-              {
-                pickNo,
-                round: roundForPick(pickNo, store.settings().teams),
-                slot: store.userSlot(),
-                playerId,
-                isUser: true,
-              },
-            ],
-            searchQuery: "",
-          });
+          addPick(playerId, true);
+          patchState(store, { searchQuery: "" });
           runCpu();
         },
         undo(): void {

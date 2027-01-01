@@ -170,21 +170,6 @@
     </select>
   </label>
 
-  <label class="inline-flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
-    <span class="text-xs leading-none font-medium whitespace-nowrap text-muted-foreground"
-      >Rank by</span
-    >
-    <select
-      z-native-select
-      [ngModel]="store.valueSource()"
-      (ngModelChange)="store.setValueSource($event)"
-    >
-      @for (source of valueSources; track source.value) {
-        <option [ngValue]="source.value">{{ source.label }}</option>
-      }
-    </select>
-  </label>
-
   <span class="flex-1"></span>
 
   @if (store.lastUpdatedAt()) {

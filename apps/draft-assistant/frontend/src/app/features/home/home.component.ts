@@ -1,3 +1,4 @@
+import { isSuperflexLeague } from "../../core/adapters/sleeper/sleeper-draft.util";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -85,7 +86,7 @@ export class HomeComponent {
   protected leagueFormat(league: League): string {
     const type = Number(league.settings?.["type"] ?? 0);
     const kind = type === 2 ? "Dynasty" : type === 1 ? "Keeper" : "Redraft";
-    const sf = (league.roster_positions ?? []).includes("SUPER_FLEX") ? "SF" : "1QB";
+    const sf = isSuperflexLeague(league) ? "SF" : "1QB";
     return `${kind} · ${sf}`;
   }
 

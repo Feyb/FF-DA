@@ -70,34 +70,23 @@ interface AssetEnvelope<T> {
 export class NflverseService {
   private readonly http = inject(HttpClient);
 
-  private load<T>(path: string): Observable<Map<string, T>> {
+  private load<T extends { player_id: string }>(path: string): Observable<Map<string, T>> {
     return this.http.get<AssetEnvelope<T>>(`assets/nflverse/${path}`).pipe(
-      map((envelope) => {
-        const m = new Map<string, T>();
-        for (const p of envelope.players) {
-          m.set((p as Record<string, unknown>)["player_id"] as string, p);
-        }
-        return m;
-      }),
+      map(({ players }) => new Map(players.map((p) => [p.player_id, p]))),
       catchError(() => of(new Map<string, T>())),
       shareReplay(1),
     );
   }
 
-  readonly playerStats$: Observable<Map<string, NflversePlayerStats>> =
-    this.load<NflversePlayerStats>("player-stats.json");
+  readonly playerStats$ = this.load<NflversePlayerStats>("player-stats.json");
 
-  readonly pfrAdvStats$: Observable<Map<string, NflversePfrStats>> =
-    this.load<NflversePfrStats>("pfr-advstats.json");
+  readonly pfrAdvStats$ = this.load<NflversePfrStats>("pfr-advstats.json");
 
-  readonly ngsStats$: Observable<Map<string, NflverseNgsStats>> =
-    this.load<NflverseNgsStats>("ngs-stats.json");
+  readonly ngsStats$ = this.load<NflverseNgsStats>("ngs-stats.json");
 
-  readonly ffOpportunity$: Observable<Map<string, NflverseFfOpportunity>> =
-    this.load<NflverseFfOpportunity>("ff-opportunity.json");
+  readonly ffOpportunity$ = this.load<NflverseFfOpportunity>("ff-opportunity.json");
 
-  readonly draftPicks$: Observable<Map<string, NflverseDraftPick>> =
-    this.load<NflverseDraftPick>("draft-picks.json");
+  readonly draftPicks$ = this.load<NflverseDraftPick>("draft-picks.json");
 
   readonly defenseStats$: Observable<NflDefenseStatsAsset | null> = this.http
     .get<NflDefenseStatsAsset>("assets/nflverse/defense-stats.json")

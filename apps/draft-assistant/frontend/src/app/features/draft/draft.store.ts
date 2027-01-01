@@ -1,4 +1,4 @@
-import { computed, effect, inject } from "@angular/core";
+import { computed, DestroyRef, inject } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import {
   patchState,
@@ -24,7 +24,7 @@ import {
 } from "../../core/models";
 import { isSuperflexDraft, receptionPoints, resolveDraftMode } from "./utils/draft-format.util";
 import { mapRosterAvatarIds } from "./draft-board-grid/draft-board-grid.util";
-import { AppStore } from "../../core/state/app.store";
+import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
@@ -33,23 +33,15 @@ import { CfbdService, normalizeCfbdName } from "../../core/adapters/cfbd/cfbd.se
 import { DraftMcService, McSimRequest } from "../../core/services/draft-mc.service";
 import { buildRookieScoreMap } from "./utils/rookie-score.util";
 import { ExplanationSignals, generateExplanation } from "./score-explanation.util";
+import { boardSignals } from "./utils/board-signals.util";
+import { fullNameOf } from "../../core/utils/player-name.util";
 import { buildEffScoreInputs, computeEffScores } from "./utils/efficiency-score.util";
 import { buildSchemeFitMap } from "./utils/scheme-fit.util";
-import {
-  countRecentPositionPicks,
-  POSITION_RUN_WINDOW,
-  runHazardFactors,
-} from "./utils/board-state.util";
+import { runHazardFactors } from "./utils/board-state.util";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { togglePositionFilter } from "../../core/utils/position-filter.util";
 import { toMapById } from "../../core/utils/array-mapping.util";
-import { DraftValueSource, resolveDraftTier } from "./draft-ranking.util";
-import {
-  DraftSortSource,
-  positionalRankForSortSource,
-  rankForSortSource,
-  sortBySortSource,
-} from "./draft-sort.util";
+import { DraftSortSource, rankForSortSource, sortBySortSource } from "./draft-sort.util";
 import { DraftMode, DRAFT_MODE_LABELS, NEED_WEIGHTS } from "./config/mode-weights";
 import {
   buildRookieScoreInputs,
@@ -57,7 +49,9 @@ import {
   buildSchemeFitInputs,
   computeNeedMultipliers,
   computeSmartNeeds,
-  recentNflRound,
+  countByeWeeks,
+  qbNameByTeam,
+  StarterSlotNeed,
   computeStarterSlotNeeds,
   positionStarterNeeds,
 } from "./utils/wcs-pipeline.util";
@@ -75,10 +69,10 @@ import { avoidLast, MyRankingContext } from "../my-rankings/my-rankings.util";
 
 export type DraftPositionFilter = "QB" | "RB" | "WR" | "TE";
 export type DraftSourceMode = "league" | "direct";
-export type { DraftMode, DraftSortSource, DraftValueSource };
+export type { DraftMode, DraftSortSource };
 export { DRAFT_MODE_LABELS };
 
-export { positionalRankForSortSource, rankForSortSource };
+export { rankForSortSource };
 
 export interface DraftPlayerDisplayRow extends DraftPlayerRow {
   isDrafted: boolean;
@@ -98,13 +92,6 @@ export interface TierDropAlert {
   droppedTier: number;
   nextTier: number | null;
   createdAt: number;
-}
-
-export interface PositionalNeedEntry {
-  position: string;
-  configured: number;
-  filled: number;
-  remaining: number;
 }
 
 interface SelectDraftOptions {
@@ -132,7 +119,6 @@ interface DraftState {
   starredPlayerIds: string[];
   lastUpdatedAt: number | null;
   tierSource: TierSource;
-  valueSource: DraftValueSource;
   sortSource: DraftSortSource;
   searchQuery: string;
   neededPositionsOnly: boolean;
@@ -145,14 +131,45 @@ interface DraftState {
 
 const RECOMMENDATION_COUNT = 30;
 const DEFAULT_POSITIONS: DraftPositionFilter[] = ["QB", "RB", "WR", "TE"];
-const BEST_AVAILABLE_POSITIONS: DraftPositionFilter[] = ["QB", "RB", "WR", "TE"];
 /** A manual mode choice counts for one draft only. */
 const draftModeStorageKey = (draftId: string): string => `draftAssistant.draftMode.${draftId}`;
+const leagueStorageKey = (
+  name: "selectedDraft" | "draftStars" | "sortSource" | "positions",
+  leagueId: string,
+): string => `draftAssistant.${name}.${leagueId}`;
+const SORT_SOURCES: DraftSortSource[] = [
+  "combinedTier",
+  "sleeperRank",
+  "ktcRank",
+  "flockRank",
+  "combinedPositionalTier",
+  "adpDelta",
+  "valueGap",
+  "fpAdpRank",
+  "weightedComposite",
+];
+/** These sorts are no value orders, so they have no board tiers. */
+const SORTS_WITHOUT_TIERS: DraftSortSource[] = [
+  "adpDelta",
+  "valueGap",
+  "combinedTier",
+  "combinedPositionalTier",
+];
+/** A finished draft is not polled. */
+const POLL_INTERVAL_MS: Record<string, number> = {
+  drafting: 1000,
+  pre_draft: 5000,
+  scheduled: 5000,
+  paused: 5000,
+};
 const VALID_DRAFT_MODES: DraftMode[] = ["startup", "rookie", "redraft"];
 
 function toTeamRosters(rosters: readonly LeagueRoster[]): TeamRoster[] {
   return rosters.map((r) => ({ rosterId: r.roster_id, playerIds: r.players ?? [] }));
 }
+
+const pickedIds = (picks: readonly SleeperDraftPick[]): Set<string> =>
+  new Set(picks.map((pick) => pick.player_id).filter((id) => !!id));
 
 function isDraftMode(value: unknown): value is DraftMode {
   return VALID_DRAFT_MODES.includes(value as DraftMode);
@@ -162,94 +179,99 @@ function riskLabel(pAvailAtNext: number | null): "safe" | "at-risk" {
   return pAvailAtNext !== null && pAvailAtNext < 0.5 ? "at-risk" : "safe";
 }
 
-function generateAlertId(position: string, tier: number): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `tier-drop-${crypto.randomUUID()}`;
-  }
-  return `tier-drop-${Date.now()}-${Math.random().toString(36).slice(2)}-${position}-${tier}`;
-}
+const NO_DRAFT = {
+  loading: false,
+  error: null,
+  staleData: false,
+  selectedDraftId: null,
+  draftStatus: null,
+  picks: [],
+  tradedPicks: [],
+  rows: [],
+  starredPlayerIds: [],
+  lastUpdatedAt: null,
+} satisfies Partial<DraftState>;
+
+const NO_LEAGUE = {
+  rosterDisplayNames: {},
+  rosterAvatarIds: {},
+  leagueRosters: [],
+  existingRosterPlayerIds: [],
+} satisfies Partial<DraftState>;
 
 export const DraftStore = signalStore(
   withState<DraftState>({
-    loading: false,
-    error: null,
-    staleData: false,
+    ...NO_DRAFT,
+    ...NO_LEAGUE,
     selectedLeagueId: null,
     draftSource: null,
     drafts: [],
-    selectedDraftId: null,
-    draftStatus: null,
-    rosterDisplayNames: {},
-    rosterAvatarIds: {},
     playerNameMap: {},
-    picks: [],
-    tradedPicks: [] as SleeperTradedPick[],
-    rows: [],
     selectedPositions: DEFAULT_POSITIONS,
     rookiesOnly: false,
-    starredPlayerIds: [],
-    lastUpdatedAt: null,
     tierSource: "flock",
-    valueSource: "averageRank",
-    sortSource: "weightedComposite" as DraftSortSource,
+    sortSource: "weightedComposite",
     searchQuery: "",
     neededPositionsOnly: false,
     tierDropAlerts: [],
-    draftMode: "startup" as DraftMode,
-    existingRosterPlayerIds: [] as string[],
-    leagueRosters: [] as TeamRoster[],
-    selectedDetailPlayerId: null as string | null,
+    draftMode: "startup",
+    selectedDetailPlayerId: null,
   }),
-  withComputed((store, appStore = inject(AppStore)) => ({
-    selectedDraft: computed(
+  withComputed((store, appStore = inject(AppStore)) => {
+    const selectedDraft = computed(
       () => store.drafts().find((d) => d.draft_id === store.selectedDraftId()) ?? null,
-    ),
-    pickedPlayerIds: computed(() => {
-      const ids = new Set<string>();
-      for (const pick of store.picks()) {
-        if (pick.player_id) {
-          ids.add(pick.player_id);
-        }
-      }
-      return ids;
-    }),
-
-    userRosterId: computed((): number | null => {
+    );
+    const userDraftSlot = computed((): number | null => {
       const userId = appStore.user()?.user_id;
-      const draft = store.drafts().find((d) => d.draft_id === store.selectedDraftId()) ?? null;
-      if (!userId || !draft) return null;
-      const userSlot = draft.draft_order?.[userId];
-      if (!userSlot || typeof userSlot !== "number") return null;
-      const rosterId = draft.slot_to_roster_id?.[String(userSlot)];
-      return typeof rosterId === "number" ? rosterId : null;
-    }),
-
-    nextPickNumber: computed(() => currentPickNumber(store.picks())),
-
-    userDraftSlot: computed((): number | null => {
-      const userId = appStore.user()?.user_id;
-      const draft = store.drafts().find((d) => d.draft_id === store.selectedDraftId());
-      const slot = userId ? draft?.draft_order?.[userId] : null;
+      const slot = userId ? selectedDraft()?.draft_order?.[userId] : null;
       return typeof slot === "number" && slot > 0 ? slot : null;
-    }),
-  })),
-  withComputed((store) => ({
-    isUserOnClock: computed((): boolean => {
-      const draft = store.selectedDraft();
-      const slot = store.userDraftSlot();
-      return !!draft && slot !== null
-        ? isUserOnClock(draft, store.picks(), store.tradedPicks(), slot)
-        : false;
-    }),
-
-    userNextPickNumber: computed((): number | null => {
-      const draft = store.selectedDraft();
-      const slot = store.userDraftSlot();
-      return draft && slot !== null
-        ? nextUserPick(draft, store.picks(), store.tradedPicks(), slot)
-        : null;
-    }),
-  })),
+    });
+    const userRosterId = computed((): number | null => {
+      const rosterId = selectedDraft()?.slot_to_roster_id?.[String(userDraftSlot())];
+      return typeof rosterId === "number" ? rosterId : null;
+    });
+    return {
+      selectedDraft,
+      userDraftSlot,
+      userRosterId,
+      /** The league of the draft; null for a draft opened by its link. */
+      draftLeague: computed((): League | null => {
+        const league = appStore.selectedLeague();
+        return league?.league_id === store.selectedLeagueId() ? league : null;
+      }),
+      pickedPlayerIds: computed(() => pickedIds(store.picks())),
+      nextPickNumber: computed(() => currentPickNumber(store.picks())),
+      isUserOnClock: computed((): boolean => {
+        const draft = selectedDraft();
+        const slot = userDraftSlot();
+        return !!draft && slot !== null
+          ? isUserOnClock(draft, store.picks(), store.tradedPicks(), slot)
+          : false;
+      }),
+      userNextPickNumber: computed((): number | null => {
+        const draft = selectedDraft();
+        const slot = userDraftSlot();
+        return draft && slot !== null
+          ? nextUserPick(draft, store.picks(), store.tradedPicks(), slot)
+          : null;
+      }),
+      myPickIds: computed(() => {
+        const rosterId = userRosterId();
+        return pickedIds(
+          rosterId === null ? [] : store.picks().filter((p) => p.roster_id === rosterId),
+        );
+      }),
+      rosterFill: computed(() =>
+        buildRosterFillInfo(
+          appStore.selectedLeague()?.roster_positions ?? [],
+          store.picks(),
+          userRosterId(),
+          store.rows(),
+          store.existingRosterPlayerIds(),
+        ),
+      ),
+    };
+  }),
 
   withComputed(
     (
@@ -263,9 +285,7 @@ export const DraftStore = signalStore(
       myRankingsRepo = inject(MyRankingsRepository),
     ) => {
       const myRanking = computed((): MyRankingContext | null => {
-        const selected = appStore.selectedLeague();
-        const league = selected?.league_id === store.selectedLeagueId() ? selected : null;
-        const superflex = isSuperflexDraft(store.selectedDraft(), league);
+        const superflex = isSuperflexDraft(store.selectedDraft(), store.draftLeague());
         return myRankingsRepo.contextFor({ mode: store.draftMode(), superflex });
       });
 
@@ -280,13 +300,14 @@ export const DraftStore = signalStore(
         sleeperService.getTrendingPlayers("add", 100).pipe(catchError(() => of([]))),
         { initialValue: [] as { player_id: string; count: number }[] },
       );
-      const trendingTopTenMap = computed((): Map<string, number> => {
-        const out = new Map<string, number>();
-        for (const { player_id, count } of trendingRaw().slice(0, 10)) {
-          out.set(player_id, count);
-        }
-        return out;
-      });
+      const trendingTopTenMap = computed(
+        () =>
+          new Map(
+            trendingRaw()
+              .slice(0, 10)
+              .map((t) => [t.player_id, t.count]),
+          ),
+      );
       const pfrStatsMap = toSignal(nflverse.pfrAdvStats$, { initialValue: new Map() });
       const ngsStatsMap = toSignal(nflverse.ngsStats$, { initialValue: new Map() });
       const ffOppMap = toSignal(nflverse.ffOpportunity$, { initialValue: new Map() });
@@ -311,39 +332,17 @@ export const DraftStore = signalStore(
       );
       const hazardFactors = computed(() => runHazardFactors(store.picks(), positionById()));
 
-      const userQbByTeam = computed((): Map<string, string> => {
-        const rowByPlayerId = new Map(store.rows().map((r) => [r.playerId, r]));
-        const out = new Map<string, string>();
-        for (const pid of store.existingRosterPlayerIds()) {
-          const r = rowByPlayerId.get(pid);
-          if (r?.position === "QB" && r.team) out.set(r.team, r.fullName);
-        }
-        const userRosterId = store.userRosterId();
-        if (userRosterId !== null) {
-          for (const pick of store.picks()) {
-            if (pick.roster_id !== userRosterId || !pick.player_id) continue;
-            const r = rowByPlayerId.get(pick.player_id);
-            if (r?.position === "QB" && r.team) out.set(r.team, r.fullName);
-          }
-        }
-        return out;
+      const myPickRows = computed(() =>
+        store.rows().filter((row) => store.myPickIds().has(row.playerId)),
+      );
+      const userQbByTeam = computed(() => {
+        const existing = new Set(store.existingRosterPlayerIds());
+        return qbNameByTeam([
+          ...store.rows().filter((row) => existing.has(row.playerId)),
+          ...myPickRows(),
+        ]);
       });
-
-      const userByeWeekCounts = computed((): Map<number, number> => {
-        const rowByPlayerId = new Map(store.rows().map((r) => [r.playerId, r]));
-        const userRosterId = store.userRosterId();
-        const out = new Map<number, number>();
-        if (userRosterId !== null) {
-          for (const pick of store.picks()) {
-            if (pick.roster_id !== userRosterId || !pick.player_id) continue;
-            const r = rowByPlayerId.get(pick.player_id);
-            if (r?.byeWeek != null) {
-              out.set(r.byeWeek, (out.get(r.byeWeek) ?? 0) + 1);
-            }
-          }
-        }
-        return out;
-      });
+      const userByeWeekCounts = computed(() => countByeWeeks(myPickRows()));
 
       const smartNeeds = computed(() =>
         computeSmartNeeds({
@@ -359,21 +358,11 @@ export const DraftStore = signalStore(
       );
 
       const needMultiplierByPlayer = computed((): Map<string, number> => {
-        const mode = store.draftMode();
         const smart = smartNeeds();
-        const league = appStore.selectedLeague();
-        const rosterPositions = league?.roster_positions ?? [];
-        const { configuredByPos, filledByPos } = buildRosterFillInfo(
-          rosterPositions,
-          store.picks(),
-          store.userRosterId(),
-          store.rows(),
-          store.existingRosterPlayerIds(),
-        );
-
+        const { configuredByPos, filledByPos } = store.rosterFill();
         return computeNeedMultipliers(
           store.rows(),
-          mode,
+          store.draftMode(),
           configuredByPos,
           filledByPos,
           userQbByTeam(),
@@ -384,7 +373,6 @@ export const DraftStore = signalStore(
 
       const effScoreByPlayer = computed((): Map<string, number | null> => {
         const rows = store.rows();
-        if (rows.length === 0) return new Map();
         const positions = new Map(rows.map((r) => [r.playerId, r.position]));
         const inputs = buildEffScoreInputs(
           rows.map((r) => r.playerId),
@@ -397,19 +385,15 @@ export const DraftStore = signalStore(
         return computeEffScores(inputs);
       });
 
-      const schemeFitByPlayer = computed((): Map<string, number> => {
-        const rows = store.rows();
-        if (rows.length === 0) return new Map();
-        return buildSchemeFitMap(buildSchemeFitInputs(rows));
-      });
+      const schemeFitByPlayer = computed(() =>
+        buildSchemeFitMap(buildSchemeFitInputs(store.rows())),
+      );
 
-      const rookieScoreByPlayer = computed((): Map<string, number | null> => {
-        const rows = store.rows();
-        if (rows.length === 0) return new Map();
-        return buildRookieScoreMap(
-          buildRookieScoreInputs(rows, draftPicksMap(), cfbdMetricsByName()),
-        );
-      });
+      const rookieScoreByPlayer = computed(() =>
+        buildRookieScoreMap(
+          buildRookieScoreInputs(store.rows(), draftPicksMap(), cfbdMetricsByName()),
+        ),
+      );
 
       const scoreByPlayer = computed(() =>
         scoreBoard({
@@ -423,8 +407,7 @@ export const DraftStore = signalStore(
         }),
       );
       const weightedCompositeByPlayer = computed(
-        (): Map<string, number> =>
-          new Map([...scoreByPlayer()].map(([playerId, s]) => [playerId, s.score])),
+        () => new Map([...scoreByPlayer()].map(([playerId, s]) => [playerId, s.score])),
       );
 
       const rankedAvailable = computed((): DraftPlayerRow[] => {
@@ -441,78 +424,37 @@ export const DraftStore = signalStore(
       );
 
       const wcsSignalsByPlayer = computed((): Map<string, ExplanationSignals> => {
-        const baseMap = baseValueByPlayer();
-        const scores = scoreByPlayer();
-        const { expected, tiers } = preparedBoard();
-        const needMap = needMultiplierByPlayer();
-        const effMap = effScoreByPlayer();
-        const cfbdMap = cfbdMetricsByName();
-        const leftInTier = new Map<string, number>();
-        const tierKey = (row: DraftPlayerRow) => `${row.position}:${tiers.get(row.playerId)}`;
-        for (const row of rankedAvailable()) {
-          leftInTier.set(tierKey(row), (leftInTier.get(tierKey(row)) ?? 0) + 1);
-        }
-        const picksMap = draftPicksMap();
-        const currentPickNumber = store.nextPickNumber();
-
-        const recentPositions = countRecentPositionPicks(store.picks(), positionById()) as Record<
-          "QB" | "RB" | "WR" | "TE",
-          number
-        >;
-
-        const qbByTeam = userQbByTeam();
         const byeWeekCounts = userByeWeekCounts();
         const { delta } = NEED_WEIGHTS[store.draftMode()];
-        const trendingMap = trendingTopTenMap();
-
-        const out = new Map<string, ExplanationSignals>();
-        for (const row of store.rows()) {
-          const base = baseMap.get(row.playerId);
-          if (!base || base.baseValue === null) continue;
-          const score = scores.get(row.playerId);
-          const college = cfbdMap.get(normalizeCfbdName(row.fullName));
-          const effScore = effMap.get(row.playerId) ?? null;
-          const playerStats = playerStatsMap().get(row.playerId);
-          const stackSynergyQbName =
-            row.position !== "QB" && row.team ? (qbByTeam.get(row.team) ?? null) : null;
-          const byeWeekCluster =
-            delta > 0 && row.byeWeek != null && (byeWeekCounts.get(row.byeWeek) ?? 0) >= 3;
-          out.set(row.playerId, {
-            baseValue: base.baseValue,
-            baseValueDivergence: base.divergence,
-            pAvailAtNext: score?.pAvailAtNext ?? null,
-            waitingBonus: score?.waitingBonus ?? 0,
-            valueIfWaiting: score?.valueIfWaiting ?? null,
-            tier: tiers.get(row.playerId) ?? null,
-            lastInTier:
-              !store.pickedPlayerIds().has(row.playerId) && leftInTier.get(tierKey(row)) === 1,
-            expectedPick: expected.get(row.playerId)?.mean ?? null,
-            currentPickNumber,
-            age: row.age,
-            position: row.position,
-            positionRunCount: recentPositions[row.position] ?? 0,
-            positionRunWindow: POSITION_RUN_WINDOW,
-            needMultiplier: needMap.get(row.playerId) ?? 1.0,
-            draftMode: store.draftMode(),
-            nflRound: recentNflRound(row, picksMap),
-            effScore,
-            effDisplayStats:
-              effScore !== null
-                ? {
-                    wopr: playerStats?.wopr,
-                    cpoe: ngsStatsMap().get(row.playerId)?.cpoe,
-                    weightedOpportunity: ffOppMap().get(row.playerId)?.weighted_opportunity,
-                  }
-                : null,
-            breakoutAge: college?.breakoutAge ?? null,
-            ras: college?.ras ?? null,
-            stackSynergyQbName,
-            byeWeekCluster,
-            trendingAdds: trendingMap.get(row.playerId) ?? null,
-            injuryStatus: row.injuryStatus,
-          });
+        const signals = boardSignals({
+          rows: store.rows(),
+          ranked: rankedAvailable(),
+          board: preparedBoard(),
+          scores: scoreByPlayer(),
+          needMultipliers: needMultiplierByPlayer(),
+          picks: store.picks(),
+          currentPickNumber: store.nextPickNumber(),
+          mode: store.draftMode(),
+          qbByTeam: userQbByTeam(),
+          cfbdByName: cfbdMetricsByName(),
+          nflDraftPicks: draftPicksMap(),
+        });
+        for (const { playerId, byeWeek } of store.rows()) {
+          const signal = signals.get(playerId);
+          if (!signal) continue;
+          signal.effScore = effScoreByPlayer().get(playerId) ?? null;
+          if (signal.effScore !== null) {
+            signal.effDisplayStats = {
+              wopr: playerStatsMap().get(playerId)?.wopr,
+              cpoe: ngsStatsMap().get(playerId)?.cpoe,
+              weightedOpportunity: ffOppMap().get(playerId)?.weighted_opportunity,
+            };
+          }
+          signal.byeWeekCluster =
+            delta > 0 && byeWeek != null && (byeWeekCounts.get(byeWeek) ?? 0) >= 3;
+          signal.trendingAdds = trendingTopTenMap().get(playerId) ?? null;
         }
-        return out;
+        return signals;
       });
 
       const wcsExplanationByPlayer = computed((): Map<string, string> => {
@@ -605,8 +547,6 @@ export const DraftStore = signalStore(
         adpFromRanking: computed(() => store.rows().length > 0 && preparedBoard().adpFromRanking),
         needMultiplierByPlayer,
         effScoreByPlayer,
-        schemeFitByPlayer,
-        rookieScoreByPlayer,
         weightedCompositeByPlayer,
         wcsSignalsByPlayer,
         wcsExplanationByPlayer,
@@ -640,7 +580,6 @@ export const DraftStore = signalStore(
               dominatorRating: cfbd?.dominatorRating ?? null,
               breakoutAge: cfbd?.breakoutAge ?? null,
               ras: cfbd?.ras ?? null,
-              landingVacatedTargetPct: null,
             };
           });
         }),
@@ -648,249 +587,107 @@ export const DraftStore = signalStore(
     },
   ),
 
-  // A second block, because it reads userRosterId and userNextPickNumber from the first.
-  withComputed((store, appStore = inject(AppStore)) => ({
-    positionalNeeds: computed((): PositionalNeedEntry[] => {
-      const league = appStore.selectedLeague();
-      const rosterPositions = league?.roster_positions ?? [];
-      const { configuredByPos, filledByPos } = buildRosterFillInfo(
-        rosterPositions,
-        store.picks(),
-        store.userRosterId(),
-        store.rows(),
-        store.existingRosterPlayerIds(),
-      );
-
-      return computeStarterSlotNeeds(configuredByPos, filledByPos);
-    }),
-
-    allPlayerRows: computed((): DraftPlayerDisplayRow[] => {
-      const sortSrc = store.sortSource();
-      const selected = new Set(store.selectedPositions());
-      const picked = new Set(
-        store
-          .picks()
-          .filter((pick) => !!pick.player_id)
-          .map((pick) => pick.player_id),
-      );
-      const query = store.searchQuery().toLowerCase().trim();
-      const neededOnly = store.neededPositionsOnly();
-
-      const neededPositions = new Set<string>();
-      const smart = store.smartNeeds();
-      if (neededOnly && smart.active) {
-        // The filter must never be empty, so it falls back to the weakest position.
-        for (const need of smart.needs) if (need.isNeed) neededPositions.add(need.position);
-        if (neededPositions.size === 0 && smart.needs[0]) {
-          neededPositions.add(smart.needs[0].position);
-        }
-      } else if (neededOnly) {
-        const league = appStore.selectedLeague();
-        const rosterPositions = league?.roster_positions ?? [];
-        const { configuredByPos, filledByPos } = buildRosterFillInfo(
-          rosterPositions,
-          store.picks(),
-          store.userRosterId(),
-          store.rows(),
-          store.existingRosterPlayerIds(),
-        );
-        const needs = positionStarterNeeds(configuredByPos, filledByPos);
-        for (const pos of DEFAULT_POSITIONS) if (needs[pos].open > 0) neededPositions.add(pos);
-      }
-
-      const goingSoonThreshold = store.nextPickNumber() + 2; // within the next 3 picks
-      const { expected } = store.preparedBoard();
-
-      return [...store.enrichedRows()]
-        .filter((row) => selected.has(row.position))
-        .filter((row) => !store.rookiesOnly() || row.rookie)
-        .filter((row) => !neededOnly || neededPositions.has(row.position))
-        .filter((row) => !query || row.fullName.toLowerCase().includes(query))
-        .sort((a, b) => sortBySortSource(a, b, sortSrc))
-        .map((row) => {
-          const isDrafted = picked.has(row.playerId);
-          const availabilityRisk = isDrafted ? "gone" : riskLabel(row.pAvailAtNext);
-          const expectedPick = expected.get(row.playerId)?.mean ?? null;
-          const isGoingSoon =
-            !isDrafted && expectedPick !== null && expectedPick <= goingSoonThreshold;
-          return { ...row, isDrafted, availabilityRisk, isGoingSoon };
-        });
-    }),
-
-    /**
-     * ADP delta, value gap and the legacy tier sorts are not value orders, so they have no board
-     * tiers.
-     */
-    boardTierByPlayer: computed((): Map<string, BoardTierInfo> => {
-      const src = store.sortSource();
-      if (src === "weightedComposite" || store.myRanking()) {
-        const selected = new Set(store.selectedPositions());
-        const picked = store.pickedPlayerIds();
-        const pool = store
-          .enrichedRows()
-          .filter((row) => selected.has(row.position))
-          .filter((row) => !store.rookiesOnly() || row.rookie)
-          .filter((row) => !picked.has(row.playerId))
-          .sort((a, b) => sortBySortSource(a, b, src));
-        return headingTiers(pool, store.preparedBoard().tiers);
-      }
-      if (
-        src === "adpDelta" ||
-        src === "valueGap" ||
-        src === "combinedTier" ||
-        src === "combinedPositionalTier"
-      ) {
-        return new Map();
-      }
-      // Search and "Needs only" are view filters and must not renumber the tiers.
-      const selected = new Set(store.selectedPositions());
-      const picked = store.pickedPlayerIds();
-      const pool = store
-        .enrichedRows()
-        .filter((row) => selected.has(row.position))
-        .filter((row) => !store.rookiesOnly() || row.rookie)
-        .filter((row) => !picked.has(row.playerId))
-        .sort((a, b) => sortBySortSource(a, b, src));
-      return computeBoardTiers(
-        pool.map((row) => ({
-          playerId: row.playerId,
-          position: row.position,
-          score: row.baseValue,
-        })),
-      );
-    }),
-
-    availableRows: computed(() => {
-      const tierSrc = store.tierSource();
-      const valueSrc = store.valueSource();
-      const selected = new Set(store.selectedPositions());
-      const picked = new Set(
-        store
-          .picks()
-          .filter((pick) => !!pick.player_id)
-          .map((pick) => pick.player_id),
-      );
-
+  withComputed((store) => {
+    const listedRows = computed(() => {
+      const selected = new Set<string>(store.selectedPositions());
       return store
         .enrichedRows()
-        .filter((row) => selected.has(row.position))
-        .filter((row) => !store.rookiesOnly() || row.rookie)
-        .filter((row) => !picked.has(row.playerId))
-        .sort((a, b) => {
-          const aTier = resolveDraftTier(a, tierSrc);
-          const bTier = resolveDraftTier(b, tierSrc);
-          if (aTier !== bTier) return aTier - bTier;
-
-          const aRank =
-            valueSrc === "ktcValue"
-              ? (a.ktcRank ?? Number.MAX_SAFE_INTEGER)
-              : (a.averageRank ?? a.ktcRank ?? Number.MAX_SAFE_INTEGER);
-          const bRank =
-            valueSrc === "ktcValue"
-              ? (b.ktcRank ?? Number.MAX_SAFE_INTEGER)
-              : (b.averageRank ?? b.ktcRank ?? Number.MAX_SAFE_INTEGER);
-          if (aRank !== bRank) return aRank - bRank;
-          return a.sleeperRank - b.sleeperRank;
-        });
-    }),
-
-    recommendations: computed((): DraftPlayerRow[] => {
+        .filter((row) => selected.has(row.position) && (!store.rookiesOnly() || row.rookie));
+    });
+    const openRows = computed(() =>
+      listedRows().filter((row) => !store.pickedPlayerIds().has(row.playerId)),
+    );
+    const starterNeeds = computed(() => {
+      const { configuredByPos, filledByPos } = store.rosterFill();
+      return positionStarterNeeds(configuredByPos, filledByPos);
+    });
+    /** Best first; players to avoid come last. */
+    const rankedOpenRows = computed(() => {
       const byId = new Map(store.enrichedRows().map((r) => [r.playerId, r]));
       const avoidIds = store.myRanking()?.avoidIds;
       const ranked = store
         .rankedAvailable()
-        .filter((row) => !store.rookiesOnly() || row.rookie)
-        .map((row) => byId.get(row.playerId) ?? row);
-      const ordered = avoidIds ? avoidLast(ranked, (r) => avoidIds.has(r.playerId)) : ranked;
-      return ordered.slice(0, RECOMMENDATION_COUNT);
-    }),
+        .map((row) => byId.get(row.playerId) ?? row)
+        .filter((row) => !store.rookiesOnly() || row.rookie);
+      return avoidIds ? avoidLast(ranked, (r) => avoidIds.has(r.playerId)) : ranked;
+    });
+    const neededPositions = computed((): Set<string> => {
+      const { active, needs } = store.smartNeeds();
+      if (!active) return new Set(DEFAULT_POSITIONS.filter((pos) => starterNeeds()[pos].open > 0));
+      const needed = needs.filter((need) => need.isNeed);
+      // The filter must never be empty, so it falls back to the weakest position.
+      return new Set((needed.length ? needed : needs.slice(0, 1)).map((need) => need.position));
+    });
 
-    starredRows: computed(() => {
-      const stars = new Set(store.starredPlayerIds());
-      const selected = new Set(store.selectedPositions());
-      const picked = new Set(
-        store
-          .picks()
-          .filter((pick) => !!pick.player_id)
-          .map((pick) => pick.player_id),
-      );
+    return {
+      positionalNeeds: computed((): StarterSlotNeed[] => {
+        const { configuredByPos, filledByPos } = store.rosterFill();
+        return computeStarterSlotNeeds(configuredByPos, filledByPos);
+      }),
 
-      return store
-        .enrichedRows()
-        .filter((row) => selected.has(row.position))
-        .filter((row) => !store.rookiesOnly() || row.rookie)
-        .filter((row) => !picked.has(row.playerId))
-        .filter((row) => stars.has(row.playerId))
-        .sort((a, b) => {
-          const aRank = a.ktcRank ?? Number.MAX_SAFE_INTEGER;
-          const bRank = b.ktcRank ?? Number.MAX_SAFE_INTEGER;
-          if (aRank !== bRank) return aRank - bRank;
-          return a.sleeperRank - b.sleeperRank;
-        });
-    }),
+      allPlayerRows: computed((): DraftPlayerDisplayRow[] => {
+        const query = store.searchQuery().toLowerCase().trim();
+        const neededOnly = store.neededPositionsOnly();
+        const goingSoonThreshold = store.nextPickNumber() + 2; // within the next 3 picks
+        const { expected } = store.preparedBoard();
 
-    myRosterPicks: computed(() => {
-      const rosterId = store.userRosterId();
-      if (rosterId === null) return [];
+        return listedRows()
+          .filter((row) => !neededOnly || neededPositions().has(row.position))
+          .filter((row) => !query || row.fullName.toLowerCase().includes(query))
+          .sort((a, b) => sortBySortSource(a, b, store.sortSource()))
+          .map((row) => {
+            const isDrafted = store.pickedPlayerIds().has(row.playerId);
+            const expectedPick = expected.get(row.playerId)?.mean ?? Infinity;
+            return {
+              ...row,
+              isDrafted,
+              availabilityRisk: isDrafted ? "gone" : riskLabel(row.pAvailAtNext),
+              isGoingSoon: !isDrafted && expectedPick <= goingSoonThreshold,
+            };
+          });
+      }),
 
-      return store
-        .picks()
-        .filter((pick) => pick.roster_id === rosterId && !!pick.player_id)
-        .sort((a, b) => a.pick_no - b.pick_no);
-    }),
+      /** Search and "Needs only" are view filters and must not renumber the tiers. */
+      boardTierByPlayer: computed((): Map<string, BoardTierInfo> => {
+        const src = store.sortSource();
+        const usesRankingTiers = src === "weightedComposite" || store.myRanking() !== null;
+        if (!usesRankingTiers && SORTS_WITHOUT_TIERS.includes(src)) return new Map();
+        const pool = [...openRows()].sort((a, b) => sortBySortSource(a, b, src));
+        return usesRankingTiers
+          ? headingTiers(pool, store.preparedBoard().tiers)
+          : computeBoardTiers(pool.map((row) => ({ ...row, score: row.baseValue })));
+      }),
 
-    myRosterRows: computed((): DraftPlayerRow[] => {
-      const rosterId = store.userRosterId();
-      if (rosterId === null) return [];
+      recommendations: computed(() => rankedOpenRows().slice(0, RECOMMENDATION_COUNT)),
 
-      const myPickIds = new Set(
-        store
-          .picks()
-          .filter((pick) => pick.roster_id === rosterId && !!pick.player_id)
-          .map((pick) => pick.player_id),
-      );
+      starredRows: computed(() => {
+        const stars = new Set(store.starredPlayerIds());
+        return openRows()
+          .filter((row) => stars.has(row.playerId))
+          .sort((a, b) => sortBySortSource(a, b, "ktcRank"));
+      }),
 
-      return store.enrichedRows().filter((row) => myPickIds.has(row.playerId));
-    }),
+      myRosterRows: computed(() =>
+        store.enrichedRows().filter((row) => store.myPickIds().has(row.playerId)),
+      ),
 
-    pickBoard: computed(() => [...store.picks()].sort((a, b) => a.pick_no - b.pick_no)),
-    recentPicks: computed(() =>
-      [...store.picks()].sort((a, b) => b.pick_no - a.pick_no).slice(0, 10),
-    ),
+      pickBoard: computed(() => [...store.picks()].sort((a, b) => a.pick_no - b.pick_no)),
 
-    bestAvailableByPosition: computed((): BestAvailableEntry[] => {
-      const selected = store.selectedPositions();
-      const byId = new Map(store.enrichedRows().map((r) => [r.playerId, r]));
-      const avoidIds = store.myRanking()?.avoidIds;
-      const ranked = store.rankedAvailable().filter((row) => !store.rookiesOnly() || row.rookie);
-      const ordered = avoidIds ? avoidLast(ranked, (r) => avoidIds.has(r.playerId)) : ranked;
+      bestAvailableByPosition: computed((): BestAvailableEntry[] => {
+        const { active, needs } = store.smartNeeds();
+        const weakness = new Map<string, number>(needs.map((n) => [n.position, n.rankFraction]));
+        const urgency = (pos: DraftPositionFilter): number =>
+          active ? (weakness.get(pos) ?? 0) : starterNeeds()[pos].open;
 
-      const { configuredByPos, filledByPos } = buildRosterFillInfo(
-        appStore.selectedLeague()?.roster_positions ?? [],
-        store.picks(),
-        store.userRosterId(),
-        store.rows(),
-        store.existingRosterPlayerIds(),
-      );
-      const needs = positionStarterNeeds(configuredByPos, filledByPos);
-      const smart = store.smartNeeds();
-      const weaknessByPos = new Map(smart.needs.map((n) => [n.position as string, n.rankFraction]));
-      const urgency = (pos: DraftPositionFilter): number =>
-        smart.active ? (weaknessByPos.get(pos) ?? 0) : needs[pos].open;
-
-      return BEST_AVAILABLE_POSITIONS.filter((pos) => selected.includes(pos))
-        .sort((a, b) => urgency(b) - urgency(a))
-        .map((position) => {
-          const best = ordered.find((r) => r.position === position);
-          const player = best ? (byId.get(best.playerId) ?? null) : null;
-          return {
-            position,
-            player,
-            availabilityRisk: riskLabel(player?.pAvailAtNext ?? null),
-          };
-        });
-    }),
-  })),
+        return DEFAULT_POSITIONS.filter((pos) => store.selectedPositions().includes(pos))
+          .sort((a, b) => urgency(b) - urgency(a))
+          .map((position) => {
+            const player = rankedOpenRows().find((r) => r.position === position) ?? null;
+            return { position, player, availabilityRisk: riskLabel(player?.pAvailAtNext ?? null) };
+          });
+      }),
+    };
+  }),
   withMethods(
     (
       store,
@@ -898,17 +695,11 @@ export const DraftStore = signalStore(
       sleeper = inject(SleeperService),
       storage = inject(StorageService),
       playerNorm = inject(PlayerNormalizationService),
+      destroyRef = inject(DestroyRef),
     ) => {
-      let pollHandle: ReturnType<typeof setInterval> | null = null;
+      let pollHandle: ReturnType<typeof setTimeout> | undefined;
       let refreshInFlight = false;
 
-      const selectedDraftStorageKey = (leagueId: string): string =>
-        `draftAssistant.selectedDraft.${leagueId}`;
-      const starStorageKey = (leagueId: string): string => `draftAssistant.draftStars.${leagueId}`;
-      const sortSourceStorageKey = (leagueId: string): string =>
-        `draftAssistant.sortSource.${leagueId}`;
-      const positionsStorageKey = (leagueId: string): string =>
-        `draftAssistant.positions.${leagueId}`;
       let modeRequest = 0;
 
       const modeFor = (
@@ -936,50 +727,13 @@ export const DraftStore = signalStore(
           season: Number(season),
         });
 
-      const stopPolling = (): void => {
-        if (pollHandle !== null) {
-          clearInterval(pollHandle);
-          pollHandle = null;
-        }
-      };
+      const stopPolling = (): void => clearTimeout(pollHandle);
 
-      const getPollingInterval = (status: string | null): number | null => {
-        if (!status) {
-          return null;
-        }
-
-        const normalizedStatus = status.toLowerCase().trim();
-        if (normalizedStatus === "drafting") {
-          return 1000;
-        }
-        if (
-          normalizedStatus === "pre_draft" ||
-          normalizedStatus === "scheduled" ||
-          normalizedStatus === "paused"
-        ) {
-          return 5000;
-        }
-
-        return null;
-      };
-
-      const maybeStartPolling = (): void => {
-        const selectedDraftId = store.selectedDraftId();
-        const status = store.draftStatus();
-        const interval = getPollingInterval(status);
-
-        if (!selectedDraftId || interval === null) {
-          stopPolling();
-          return;
-        }
-
-        if (pollHandle !== null) {
-          return;
-        }
-
-        pollHandle = setInterval(() => {
-          void refreshDraft();
-        }, interval);
+      const scheduleNextPoll = (): void => {
+        stopPolling();
+        const interval = POLL_INTERVAL_MS[store.draftStatus()?.toLowerCase().trim() ?? ""];
+        if (destroyRef.destroyed || !store.selectedDraftId() || !interval) return;
+        pollHandle = setTimeout(() => void refreshDraft(), interval);
       };
 
       const mapRosterDisplayNames = (
@@ -988,12 +742,12 @@ export const DraftStore = signalStore(
       ): Record<string, string> => {
         const usersById = toMapById(users, "user_id");
 
-        return rosters.reduce<Record<string, string>>((acc, roster) => {
-          const ownerId = roster.owner_id ?? "";
-          const user = ownerId ? usersById[ownerId] : undefined;
-          acc[String(roster.roster_id)] = user?.display_name ?? `Roster ${roster.roster_id}`;
-          return acc;
-        }, {});
+        return Object.fromEntries(
+          rosters.map(({ roster_id, owner_id }) => [
+            roster_id,
+            usersById[owner_id ?? ""]?.display_name ?? `Roster ${roster_id}`,
+          ]),
+        );
       };
 
       const normalizePicks = (
@@ -1004,254 +758,125 @@ export const DraftStore = signalStore(
 
         return picks
           .filter((pick) => !!pick.player_id)
-          .map((pick) => {
-            const slot = pick.draft_slot ?? null;
-            const mappedRosterId = slot !== null ? slotMap[String(slot)] : undefined;
-            const rosterId = pick.roster_id ?? mappedRosterId ?? null;
-            return {
-              ...pick,
-              roster_id: rosterId,
-            };
-          })
+          .map((pick) => ({
+            ...pick,
+            roster_id: pick.roster_id ?? slotMap[String(pick.draft_slot)] ?? null,
+          }))
           .sort((a, b) => a.pick_no - b.pick_no);
       };
 
-      const chooseDraftId = (leagueId: string, drafts: SleeperDraft[]): string | null => {
-        const savedDraftId = storage.getRawItem(selectedDraftStorageKey(leagueId));
-
-        if (savedDraftId && drafts.some((draft) => draft.draft_id === savedDraftId)) {
-          return savedDraftId;
-        }
-
-        const drafting = drafts.find((draft) => draft.status === "drafting");
-        if (drafting) {
-          return drafting.draft_id;
-        }
-
-        const sorted = [...drafts].sort((a, b) => (b.start_time ?? 0) - (a.start_time ?? 0));
-        return sorted[0]?.draft_id ?? null;
-      };
-
-      const upsertDraft = (drafts: SleeperDraft[], draft: SleeperDraft): SleeperDraft[] => {
-        const hasDraft = drafts.some((existing) => existing.draft_id === draft.draft_id);
-        if (!hasDraft) {
-          return [draft, ...drafts];
-        }
-
-        return drafts.map((existing) => (existing.draft_id === draft.draft_id ? draft : existing));
-      };
-
-      const loadStarredPlayerIds = (leagueId: string | null): string[] => {
-        if (!leagueId) {
-          return [];
-        }
-
-        const parsed = storage.getItem<string[]>(starStorageKey(leagueId));
-        return Array.isArray(parsed) ? parsed : [];
-      };
-
-      const loadSortSource = (leagueId: string | null): DraftSortSource => {
-        if (!leagueId) return "weightedComposite";
-        const saved = storage.getRawItem(sortSourceStorageKey(leagueId));
-        const valid: DraftSortSource[] = [
-          "combinedTier",
-          "sleeperRank",
-          "ktcRank",
-          "flockRank",
-          "combinedPositionalTier",
-          "adpDelta",
-          "valueGap",
-          "fpAdpRank",
-          "weightedComposite",
-        ];
-        return valid.includes(saved as DraftSortSource)
-          ? (saved as DraftSortSource)
-          : "weightedComposite";
-      };
-
-      const loadSavedPositions = (leagueId: string | null): DraftPositionFilter[] => {
-        if (!leagueId) return DEFAULT_POSITIONS;
-        const parsed = storage.getItem<DraftPositionFilter[]>(positionsStorageKey(leagueId));
-        if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_POSITIONS;
-        const valid = new Set<string>(DEFAULT_POSITIONS);
-        const filtered = parsed.filter((p) => valid.has(p));
-        return filtered.length > 0 ? filtered : DEFAULT_POSITIONS;
-      };
-
-      const loadDraftContext = async (
-        draft: SleeperDraft,
-        fallbackLeagueId: string | null,
-        rookieHint: boolean,
-      ): Promise<{
-        draftMode: DraftMode;
-        selectedLeagueId: string | null;
-        rosterDisplayNames: Record<string, string>;
-        rosterAvatarIds: Record<string, string | null>;
-        playerNameMap: Record<string, string>;
-        rows: DraftPlayerRow[];
-        starredPlayerIds: string[];
-        leagueRosters: TeamRoster[];
-        existingRosterPlayerIds: string[];
-      }> => {
-        const selectedLeague = appStore.selectedLeague();
-        const selectedLeagueId = draft.league_id || fallbackLeagueId;
-        const season = draft.season ?? selectedLeague?.season ?? String(new Date().getFullYear());
-        const league = selectedLeague?.league_id === selectedLeagueId ? selectedLeague : null;
-        const draftMode = modeFor(draft, league, rookieHint);
-
-        const [playersById, rows] = await Promise.all([
-          firstValueFrom(sleeper.getAllPlayers()),
-          loadRows(draft, league, draftMode, season),
-        ]);
-
-        const playerNameMap = Object.entries(playersById).reduce<Record<string, string>>(
-          (acc, [id, player]) => {
-            const firstName = player.first_name ?? "";
-            const lastName = player.last_name ?? "";
-            const fullName = player.full_name?.trim() || `${firstName} ${lastName}`.trim();
-            if (fullName.length > 0) {
-              acc[id] = fullName;
-            }
-            return acc;
-          },
-          {},
+      const fetchDraft = async (draftId: string) => {
+        const [draft, picks, tradedPicks] = await firstValueFrom(
+          forkJoin([
+            sleeper.getDraft(draftId),
+            sleeper.getDraftPicks(draftId),
+            sleeper.getTradedDraftPicks(draftId).pipe(catchError(() => of([]))),
+          ]),
         );
+        return { draft, picks: normalizePicks(draft, picks), tradedPicks };
+      };
 
-        let rosterDisplayNames: Record<string, string> = {};
-        let rosterAvatarIds: Record<string, string | null> = {};
-        let leagueRosters: TeamRoster[] = [];
-        let existingRosterPlayerIds: string[] = [];
-        if (selectedLeagueId) {
-          try {
-            const [rosters, users] = await firstValueFrom(
-              forkJoin([
-                sleeper.getLeagueRosters(selectedLeagueId),
-                sleeper.getLeagueUsers(selectedLeagueId),
-              ]),
-            );
-            rosterDisplayNames = mapRosterDisplayNames(rosters, users);
-            rosterAvatarIds = mapRosterAvatarIds(rosters, users);
-            leagueRosters = toTeamRosters(rosters);
-            const userId = appStore.user()?.user_id ?? null;
-            existingRosterPlayerIds =
-              (userId ? rosters.find((r) => r.owner_id === userId)?.players : null) ?? [];
-          } catch {
-            rosterDisplayNames = {};
-            rosterAvatarIds = {};
-          }
-        }
-
+      const fetchLeague = async (leagueId: string) => {
+        const [rosters, users] = await firstValueFrom(
+          forkJoin([sleeper.getLeagueRosters(leagueId), sleeper.getLeagueUsers(leagueId)]),
+        );
+        const userId = appStore.user()?.user_id;
         return {
-          draftMode,
-          selectedLeagueId,
-          rosterDisplayNames,
-          rosterAvatarIds,
-          playerNameMap,
-          rows,
-          starredPlayerIds: loadStarredPlayerIds(selectedLeagueId),
-          leagueRosters,
-          existingRosterPlayerIds,
+          rosterDisplayNames: mapRosterDisplayNames(rosters, users),
+          rosterAvatarIds: mapRosterAvatarIds(rosters, users),
+          leagueRosters: toTeamRosters(rosters),
+          existingRosterPlayerIds:
+            (userId ? rosters.find((r) => r.owner_id === userId)?.players : null) ?? [],
         };
       };
 
+      const chooseDraftId = (leagueId: string, drafts: SleeperDraft[]): string | null => {
+        const savedDraftId = storage.getRawItem(leagueStorageKey("selectedDraft", leagueId));
+        const newestFirst = [...drafts].sort((a, b) => (b.start_time ?? 0) - (a.start_time ?? 0));
+        const chosen =
+          drafts.find((draft) => draft.draft_id === savedDraftId) ??
+          drafts.find((draft) => draft.status === "drafting") ??
+          newestFirst[0];
+        return chosen?.draft_id ?? null;
+      };
+
+      const upsertDraft = (drafts: SleeperDraft[], draft: SleeperDraft): SleeperDraft[] => {
+        return drafts.some((existing) => existing.draft_id === draft.draft_id)
+          ? drafts.map((existing) => (existing.draft_id === draft.draft_id ? draft : existing))
+          : [draft, ...drafts];
+      };
+
+      const loadStarredPlayerIds = (leagueId: string | null): string[] => {
+        const saved = leagueId
+          ? storage.getItem<string[]>(leagueStorageKey("draftStars", leagueId))
+          : null;
+        return Array.isArray(saved) ? saved : [];
+      };
+
+      const loadSortSource = (leagueId: string): DraftSortSource => {
+        const saved = storage.getRawItem(leagueStorageKey("sortSource", leagueId));
+        return SORT_SOURCES.find((source) => source === saved) ?? "weightedComposite";
+      };
+
+      const loadSavedPositions = (leagueId: string): DraftPositionFilter[] => {
+        const saved = storage.getItem<DraftPositionFilter[]>(
+          leagueStorageKey("positions", leagueId),
+        );
+        const valid = Array.isArray(saved)
+          ? saved.filter((p) => DEFAULT_POSITIONS.includes(p))
+          : [];
+        return valid.length > 0 ? valid : DEFAULT_POSITIONS;
+      };
+
+      const loadPlayerNames = async (): Promise<Record<string, string>> => {
+        const players = await firstValueFrom(sleeper.getAllPlayers());
+        return Object.fromEntries(
+          Object.entries(players)
+            .map(([id, player]) => [id, fullNameOf(player)])
+            .filter(([, name]) => name.length > 0),
+        );
+      };
+
       const detectTierDrops = (
-        newPickedIds: Set<string>,
-        prevPickedIds: Set<string>,
-        rows: DraftPlayerRow[],
+        picked: ReadonlySet<string>,
+        previouslyPicked: ReadonlySet<string>,
       ): TierDropAlert[] => {
-        const newlyPickedIds = [...newPickedIds].filter((id) => !prevPickedIds.has(id));
-        if (newlyPickedIds.length === 0) return [];
-
         const { tiers } = store.preparedBoard();
-        const tierOf = (row: DraftPlayerRow): number | null => tiers.get(row.playerId) ?? null;
-
-        const undraftedByPosTier = new Map<string, DraftPlayerRow[]>();
-        for (const row of rows) {
-          if (newPickedIds.has(row.playerId)) continue;
-          const tier = tierOf(row);
-          if (tier === null) continue;
-          const key = `${row.position}:${tier}`;
-          const existing = undraftedByPosTier.get(key) ?? [];
-          existing.push(row);
-          undraftedByPosTier.set(key, existing);
-        }
-
+        const rows = store.rows().filter((row) => tiers.has(row.playerId));
         // One poll can bring several picks from the same tier.
-        const seen = new Set<string>();
-        const alerts: TierDropAlert[] = [];
-
-        for (const newlyPickedId of newlyPickedIds) {
-          const draftedRow = rows.find((r) => r.playerId === newlyPickedId);
-          if (!draftedRow) continue;
-          const tier = tierOf(draftedRow);
-          if (tier === null) continue;
-          const key = `${draftedRow.position}:${tier}`;
-          if (seen.has(key)) continue;
-
-          const remaining = undraftedByPosTier.get(key) ?? [];
-
-          if (remaining.length === 0) {
-            seen.add(key);
-            const undraftedSamePosRows = rows
-              .filter(
-                (r) =>
-                  r.position === draftedRow.position &&
-                  !newPickedIds.has(r.playerId) &&
-                  tierOf(r) !== null,
-              )
-              .sort((a, b) => tierOf(a)! - tierOf(b)!);
-            const nextTier = undraftedSamePosRows[0] ? tierOf(undraftedSamePosRows[0]) : null;
-
-            alerts.push({
-              id: generateAlertId(draftedRow.position, tier),
-              position: draftedRow.position as DraftPositionFilter,
-              droppedTier: tier,
-              nextTier,
-              createdAt: Date.now(),
-            });
-          }
+        const alerts = new Map<string, TierDropAlert>();
+        for (const { playerId, position } of rows) {
+          if (!picked.has(playerId) || previouslyPicked.has(playerId)) continue;
+          const droppedTier = tiers.get(playerId)!;
+          const openTiers = rows
+            .filter((row) => row.position === position && !picked.has(row.playerId))
+            .map((row) => tiers.get(row.playerId)!);
+          if (openTiers.includes(droppedTier)) continue;
+          const createdAt = Date.now();
+          alerts.set(`${position}-${droppedTier}`, {
+            id: `${position}-${droppedTier}-${createdAt}`,
+            position,
+            droppedTier,
+            nextTier: openTiers.length > 0 ? Math.min(...openTiers) : null,
+            createdAt,
+          });
         }
-
-        return alerts;
+        return [...alerts.values()];
       };
 
       const refreshDraft = async (): Promise<void> => {
-        if (refreshInFlight) {
-          return;
-        }
-
         const selectedDraftId = store.selectedDraftId();
-        if (!selectedDraftId) {
-          return;
-        }
+        if (refreshInFlight || !selectedDraftId) return;
 
         refreshInFlight = true;
         try {
-          const prevPickedIds = new Set(
-            store
-              .picks()
-              .filter((pick) => !!pick.player_id)
-              .map((pick) => pick.player_id),
-          );
-
-          const [draft, picks, tradedPicks] = await firstValueFrom(
-            forkJoin([
-              sleeper.getDraft(selectedDraftId),
-              sleeper.getDraftPicks(selectedDraftId),
-              sleeper.getTradedDraftPicks(selectedDraftId).pipe(catchError(() => of([]))),
-            ]),
-          );
-
-          const normalizedPicks = normalizePicks(draft, picks);
-          const newPickedIds = new Set(
-            normalizedPicks.map((p) => p.player_id).filter((id): id is string => !!id),
-          );
-          const newAlerts = detectTierDrops(newPickedIds, prevPickedIds, store.rows());
+          const { draft, picks, tradedPicks } = await fetchDraft(selectedDraftId);
+          const newAlerts = detectTierDrops(pickedIds(picks), store.pickedPlayerIds());
 
           patchState(store, {
             draftStatus: draft.status ?? null,
             drafts: upsertDraft(store.drafts(), draft),
-            picks: normalizedPicks,
+            picks,
             tradedPicks,
             staleData: false,
             lastUpdatedAt: Date.now(),
@@ -1265,11 +890,12 @@ export const DraftStore = signalStore(
           });
         } finally {
           refreshInFlight = false;
-          maybeStartPolling();
+          scheduleNextPoll();
         }
       };
 
-      const loadForLeague = async (leagueId: string, season: string): Promise<void> => {
+      const loadForLeague = async (selectedLeague: League): Promise<void> => {
+        const { league_id: leagueId, season } = selectedLeague;
         patchState(store, {
           loading: true,
           error: null,
@@ -1280,71 +906,36 @@ export const DraftStore = signalStore(
         });
 
         try {
-          const league = appStore.selectedLeague();
-          const [rosters, users, drafts] = await Promise.all([
-            firstValueFrom(sleeper.getLeagueRosters(leagueId)),
-            firstValueFrom(sleeper.getLeagueUsers(leagueId)),
+          const [league, drafts] = await Promise.all([
+            fetchLeague(leagueId),
             firstValueFrom(sleeper.getLeagueDrafts(leagueId)),
           ]);
-
-          const rosterDisplayNames = mapRosterDisplayNames(rosters, users);
-          const rosterAvatarIds = mapRosterAvatarIds(rosters, users);
-          const userId = appStore.user()?.user_id ?? null;
-          const userRoster = userId ? (rosters.find((r) => r.owner_id === userId) ?? null) : null;
-          const existingRosterPlayerIds = userRoster?.players ?? [];
           const selectedDraftId = chooseDraftId(leagueId, drafts);
-
-          let selectedDraft: SleeperDraft | null = null;
-          let picks: SleeperDraftPick[] = [];
-          let tradedPicks: SleeperTradedPick[] = [];
-          let nextDrafts = drafts;
-          if (selectedDraftId) {
-            const [draftDetail, draftPicks, draftTradedPicks] = await firstValueFrom(
-              forkJoin([
-                sleeper.getDraft(selectedDraftId),
-                sleeper.getDraftPicks(selectedDraftId),
-                sleeper.getTradedDraftPicks(selectedDraftId).pipe(catchError(() => of([]))),
-              ]),
-            );
-            selectedDraft = draftDetail;
-            nextDrafts = upsertDraft(drafts, draftDetail);
-            picks = normalizePicks(draftDetail, draftPicks);
-            tradedPicks = draftTradedPicks;
-          }
-
-          const isRookieDraft = selectedDraft ? isSleeperRookieDraft(selectedDraft) : false;
-          const draftMode = modeFor(selectedDraft, league);
-          const rows = await loadRows(selectedDraft, league, draftMode, season);
-
-          const starredPlayerIds = (() => {
-            const parsed = storage.getItem<string[]>(starStorageKey(leagueId));
-            return Array.isArray(parsed) ? parsed : [];
-          })();
+          const loaded = selectedDraftId ? await fetchDraft(selectedDraftId) : null;
+          const draft = loaded?.draft ?? null;
+          const draftMode = modeFor(draft, selectedLeague);
+          const rows = await loadRows(draft, selectedLeague, draftMode, season);
 
           patchState(store, {
+            ...league,
             loading: false,
-            selectedLeagueId: leagueId,
             draftSource: selectedDraftId ? "league" : store.draftSource(),
-            drafts: nextDrafts,
+            drafts: draft ? upsertDraft(drafts, draft) : drafts,
             selectedDraftId,
-            draftStatus: selectedDraft?.status ?? null,
-            rosterDisplayNames,
-            rosterAvatarIds,
+            draftStatus: draft?.status ?? null,
             rows,
-            picks,
-            tradedPicks,
+            picks: loaded?.picks ?? [],
+            tradedPicks: loaded?.tradedPicks ?? [],
             draftMode,
-            rookiesOnly: isRookieDraft,
-            starredPlayerIds,
+            rookiesOnly: draft ? isSleeperRookieDraft(draft) : false,
+            starredPlayerIds: loadStarredPlayerIds(leagueId),
             sortSource: loadSortSource(leagueId),
             selectedPositions: loadSavedPositions(leagueId),
             lastUpdatedAt: Date.now(),
-            existingRosterPlayerIds,
-            leagueRosters: toTeamRosters(rosters),
           });
 
           if (selectedDraftId) {
-            storage.setRawItem(selectedDraftStorageKey(leagueId), selectedDraftId);
+            storage.setRawItem(leagueStorageKey("selectedDraft", leagueId), selectedDraftId);
           }
         } catch (error: unknown) {
           patchState(store, {
@@ -1352,46 +943,30 @@ export const DraftStore = signalStore(
             error: toErrorMessage(error, "Failed to load draft data."),
           });
         } finally {
-          maybeStartPolling();
+          scheduleNextPoll();
         }
       };
 
       const resetForNoLeague = (): void => {
         stopPolling();
         patchState(store, {
-          loading: false,
-          error: null,
-          staleData: false,
+          ...NO_DRAFT,
+          ...NO_LEAGUE,
           selectedLeagueId: null,
           draftSource: null,
           drafts: [],
-          selectedDraftId: null,
-          draftStatus: null,
-          rosterDisplayNames: {},
-          rosterAvatarIds: {},
-          picks: [],
-          tradedPicks: [],
-          rows: [],
-          starredPlayerIds: [],
-          lastUpdatedAt: null,
-          existingRosterPlayerIds: [],
-          leagueRosters: [],
         });
       };
 
       return {
         async loadForSelectedLeague(): Promise<void> {
           const selectedLeague = appStore.selectedLeague();
-          if (!selectedLeague) {
-            resetForNoLeague();
-            return;
-          }
-
-          await loadForLeague(selectedLeague.league_id, selectedLeague.season);
+          if (selectedLeague) await loadForLeague(selectedLeague);
+          else resetForNoLeague();
         },
         async selectDraft(draftId: string, options?: SelectDraftOptions): Promise<void> {
-          const fallbackLeagueId =
-            store.selectedLeagueId() ?? appStore.selectedLeague()?.league_id ?? null;
+          const selectedLeague = appStore.selectedLeague();
+          const fallbackLeagueId = store.selectedLeagueId() ?? selectedLeague?.league_id ?? null;
 
           patchState(store, {
             selectedDraftId: draftId,
@@ -1400,44 +975,38 @@ export const DraftStore = signalStore(
           });
 
           try {
-            const [draft, picks, tradedPicks] = await firstValueFrom(
-              forkJoin([
-                sleeper.getDraft(draftId),
-                sleeper.getDraftPicks(draftId),
-                sleeper.getTradedDraftPicks(draftId).pipe(catchError(() => of([]))),
-              ]),
-            );
-            const context = await loadDraftContext(
-              draft,
-              fallbackLeagueId,
-              options?.rookieHint === true,
-            );
-
-            const nextDrafts = upsertDraft(store.drafts(), draft);
+            const { draft, picks, tradedPicks } = await fetchDraft(draftId);
+            const selectedLeagueId = draft.league_id || fallbackLeagueId;
+            const league = selectedLeague?.league_id === selectedLeagueId ? selectedLeague : null;
+            const season =
+              draft.season ?? selectedLeague?.season ?? String(new Date().getFullYear());
+            const draftMode = modeFor(draft, league, options?.rookieHint);
+            const [playerNameMap, rows, leagueData] = await Promise.all([
+              loadPlayerNames(),
+              loadRows(draft, league, draftMode, season),
+              selectedLeagueId ? fetchLeague(selectedLeagueId).catch(() => NO_LEAGUE) : NO_LEAGUE,
+            ]);
 
             patchState(store, {
+              ...leagueData,
               loading: false,
-              selectedLeagueId: context.selectedLeagueId,
+              selectedLeagueId,
               draftSource: options?.source ?? store.draftSource() ?? "league",
-              rosterDisplayNames: context.rosterDisplayNames,
-              rosterAvatarIds: context.rosterAvatarIds,
-              playerNameMap: context.playerNameMap,
-              rows: context.rows,
-              drafts: nextDrafts,
+              playerNameMap,
+              rows,
+              drafts: upsertDraft(store.drafts(), draft),
               draftStatus: draft.status ?? null,
-              picks: normalizePicks(draft, picks),
+              picks,
               tradedPicks,
-              draftMode: context.draftMode,
-              rookiesOnly: options?.rookieHint === true ? true : isSleeperRookieDraft(draft),
-              starredPlayerIds: context.starredPlayerIds,
-              leagueRosters: context.leagueRosters,
-              existingRosterPlayerIds: context.existingRosterPlayerIds,
+              draftMode,
+              rookiesOnly: options?.rookieHint || isSleeperRookieDraft(draft),
+              starredPlayerIds: loadStarredPlayerIds(selectedLeagueId),
               staleData: false,
               lastUpdatedAt: Date.now(),
             });
 
-            if (context.selectedLeagueId) {
-              storage.setRawItem(selectedDraftStorageKey(context.selectedLeagueId), draftId);
+            if (selectedLeagueId) {
+              storage.setRawItem(leagueStorageKey("selectedDraft", selectedLeagueId), draftId);
             }
           } catch (error: unknown) {
             patchState(store, {
@@ -1445,25 +1014,17 @@ export const DraftStore = signalStore(
               error: toErrorMessage(error, "Failed to load draft details."),
             });
           } finally {
-            maybeStartPolling();
+            scheduleNextPoll();
           }
         },
         async refreshNow(): Promise<void> {
           await refreshDraft();
         },
         retry(): void {
-          if (store.selectedDraftId()) {
-            void refreshDraft();
-            return;
-          }
-
-          void this.loadForSelectedLeague();
+          void (store.selectedDraftId() ? refreshDraft() : this.loadForSelectedLeague());
         },
         setDraftSource(source: DraftSourceMode): void {
-          patchState(store, {
-            draftSource: source,
-            error: null,
-          });
+          patchState(store, { draftSource: source, error: null });
         },
         /**
          * The mode decides which values and ADP are loaded, so mode and player rows change
@@ -1473,34 +1034,29 @@ export const DraftStore = signalStore(
           const draft = store.selectedDraft();
           if (draft) storage.setRawItem(draftModeStorageKey(draft.draft_id), draftMode);
           const request = ++modeRequest;
-          if (store.rows().length > 0) {
-            const selected = appStore.selectedLeague();
-            const league =
-              selected && selected.league_id === store.selectedLeagueId() ? selected : null;
-            const season = draft?.season ?? selected?.season ?? String(new Date().getFullYear());
-            try {
-              const rows = await loadRows(draft, league, draftMode, season);
-              const stale =
-                request !== modeRequest || store.selectedDraft()?.draft_id !== draft?.draft_id;
-              if (!stale) patchState(store, { draftMode, rows });
-            } catch (error: unknown) {
-              patchState(store, { error: toErrorMessage(error, "Failed to load player data.") });
-            }
+          if (store.rows().length === 0) {
+            patchState(store, { draftMode });
             return;
           }
-          patchState(store, { draftMode });
+          const season =
+            draft?.season ?? appStore.selectedLeague()?.season ?? String(new Date().getFullYear());
+          try {
+            const rows = await loadRows(draft, store.draftLeague(), draftMode, season);
+            const stale =
+              request !== modeRequest || store.selectedDraft()?.draft_id !== draft?.draft_id;
+            if (!stale) patchState(store, { draftMode, rows });
+          } catch (error: unknown) {
+            patchState(store, { error: toErrorMessage(error, "Failed to load player data.") });
+          }
         },
         setTierSource(tierSource: TierSource): void {
           patchState(store, { tierSource });
-        },
-        setValueSource(valueSource: DraftValueSource): void {
-          patchState(store, { valueSource });
         },
         togglePosition(position: DraftPositionFilter): void {
           const next = togglePositionFilter(store.selectedPositions(), position);
           patchState(store, { selectedPositions: next });
           const leagueId = store.selectedLeagueId();
-          if (leagueId) storage.setItem(positionsStorageKey(leagueId), next);
+          if (leagueId) storage.setItem(leagueStorageKey("positions", leagueId), next);
         },
         setRookiesOnly(value: boolean): void {
           patchState(store, { rookiesOnly: value });
@@ -1508,7 +1064,7 @@ export const DraftStore = signalStore(
         setSortSource(sortSource: DraftSortSource): void {
           patchState(store, { sortSource });
           const leagueId = store.selectedLeagueId();
-          if (leagueId) storage.setRawItem(sortSourceStorageKey(leagueId), sortSource);
+          if (leagueId) storage.setRawItem(leagueStorageKey("sortSource", leagueId), sortSource);
         },
         toggleStar(playerId: string): void {
           const current = store.starredPlayerIds();
@@ -1519,42 +1075,31 @@ export const DraftStore = signalStore(
           patchState(store, { starredPlayerIds: next });
 
           const leagueId = store.selectedLeagueId();
-          if (!leagueId) {
-            return;
-          }
-
-          storage.setItem(starStorageKey(leagueId), next);
+          if (leagueId) storage.setItem(leagueStorageKey("draftStars", leagueId), next);
         },
         resetSession(): void {
           stopPolling();
           const leagueId = store.selectedLeagueId();
           if (leagueId) {
-            storage.removeItem(selectedDraftStorageKey(leagueId));
-            storage.removeItem(starStorageKey(leagueId));
-            storage.removeItem(sortSourceStorageKey(leagueId));
-            storage.removeItem(positionsStorageKey(leagueId));
+            for (const name of [
+              "selectedDraft",
+              "draftStars",
+              "sortSource",
+              "positions",
+            ] as const) {
+              storage.removeItem(leagueStorageKey(name, leagueId));
+            }
           }
           patchState(store, {
-            loading: false,
-            error: null,
-            staleData: false,
-            selectedDraftId: null,
-            draftStatus: null,
-            picks: [],
-            tradedPicks: [],
-            rows: [],
-            starredPlayerIds: [],
+            ...NO_DRAFT,
             sortSource: "combinedTier",
             selectedPositions: DEFAULT_POSITIONS,
-            lastUpdatedAt: null,
             searchQuery: "",
             neededPositionsOnly: false,
             tierDropAlerts: [],
           });
         },
-        stopPolling(): void {
-          stopPolling();
-        },
+        stopPolling,
         setSearchQuery(query: string): void {
           patchState(store, { searchQuery: query });
         },
@@ -1572,28 +1117,8 @@ export const DraftStore = signalStore(
       };
     },
   ),
-  withHooks((store, appStore = inject(AppStore)) => {
-    let previousLeagueId: string | null = null;
-    const storeWithMethods = store as typeof store & {
-      loadForSelectedLeague: () => Promise<void>;
-      stopPolling: () => void;
-    };
-
-    return {
-      onInit(): void {
-        effect(() => {
-          const leagueId = appStore.selectedLeague()?.league_id ?? null;
-          if (leagueId === previousLeagueId) {
-            return;
-          }
-
-          previousLeagueId = leagueId;
-          void storeWithMethods.loadForSelectedLeague();
-        });
-      },
-      onDestroy(): void {
-        storeWithMethods.stopPolling();
-      },
-    };
+  withHooks({
+    onInit: (store) => onLeagueChange(() => void store.loadForSelectedLeague()),
+    onDestroy: (store) => store.stopPolling(),
   }),
 );

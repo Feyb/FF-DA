@@ -92,30 +92,3 @@ export function rankForSortSource(row: DraftPlayerRow, src: DraftSortSource): nu
       return row.weightedCompositeScore === null ? null : Math.round(row.weightedCompositeScore);
   }
 }
-
-export function positionalRankForSortSource(
-  row: DraftPlayerRow,
-  src: DraftSortSource,
-): number | null {
-  switch (src) {
-    case "combinedTier":
-      return row.combinedPositionalTier;
-    case "sleeperRank":
-      return null; // Sleeper does not expose a separate positional rank
-    case "ktcRank":
-      return row.positionalTier;
-    case "flockRank":
-      return row.flockAveragePositionalTier;
-    case "combinedPositionalTier":
-      return row.combinedPositionalTier;
-    case "adpDelta":
-      return null;
-    case "valueGap":
-      return null;
-    case "fpAdpRank":
-      return null;
-    case "weightedComposite":
-      // WCS is a whole-pool score; positional-rank is not meaningful.
-      return null;
-  }
-}

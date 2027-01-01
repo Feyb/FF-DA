@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationStart, Router } from "@angular/router";
-import { catchError, filter, of } from "rxjs";
+import { filter } from "rxjs";
 
 import { ZardBadgeComponent } from "@/shared/components/badge";
 import { ZardSidebarImports } from "@/shared/components/sidebar";
 
-import { SleeperService } from "../../../core/adapters/sleeper/sleeper.service";
-import { SleeperCatalogPlayer } from "../../../core/models";
+import { PlayerCatalogService } from "../../../core/services/player-catalog.service";
 import { PlayerSidebarContentDirective, PlayerSidebarHeaderComponent } from "../player-sidebar";
 import { PlayerStatsPanelComponent } from "../player-stats-panel/player-stats-panel.component";
 import { PlayerStatsDrawerService } from "./player-stats-drawer.service";
@@ -26,14 +24,7 @@ import { PlayerStatsDrawerService } from "./player-stats-drawer.service";
 })
 export class PlayerStatsDrawerComponent {
   protected readonly drawer = inject(PlayerStatsDrawerService);
-  private readonly sleeper = inject(SleeperService);
-
-  private readonly catalog = toSignal(
-    this.sleeper
-      .getAllPlayers()
-      .pipe(catchError(() => of({} as Record<string, SleeperCatalogPlayer>))),
-    { initialValue: null },
-  );
+  private readonly catalog = inject(PlayerCatalogService);
 
   private readonly shownId = linkedSignal<string | null, string | null>({
     source: this.drawer.playerId,
@@ -43,12 +34,10 @@ export class PlayerStatsDrawerComponent {
   protected readonly player = computed(() => {
     const id = this.shownId();
     if (!id) return null;
-    const p = this.catalog()?.[id];
-    const name =
-      p?.full_name ?? ([p?.first_name, p?.last_name].filter(Boolean).join(" ") || `Player ${id}`);
+    const p = this.catalog.players()[id];
     return {
       id,
-      name,
+      name: this.catalog.info(id).name,
       position: p?.position ?? null,
       team: p?.team ?? null,
       age: p?.age ?? null,

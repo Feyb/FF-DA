@@ -44,7 +44,6 @@ export function buildMockRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlay
     dominatorRating: null,
     breakoutAge: null,
     ras: null,
-    landingVacatedTargetPct: null,
     ...overrides,
   };
 }

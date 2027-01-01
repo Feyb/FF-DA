@@ -1,5 +1,9 @@
 import { League, SleeperDraft } from "../../models";
-import { SLEEPER_DRAFT_PLAYER_TYPE } from "./sleeper-draft-payload.templates";
+
+export const SLEEPER_DRAFT_PLAYER_TYPE = {
+  ALL_PLAYERS: 0,
+  ROOKIES_ONLY: 1,
+} as const;
 
 export interface SleeperDraftPresentation {
   name: string;
@@ -72,8 +76,9 @@ const firstNonEmpty = (...values: Array<string | null | undefined>): string | nu
   return null;
 };
 
-const isSuperflexLeague = (league: League | null | undefined): boolean =>
-  !!league?.roster_positions?.includes("SUPER_FLEX");
+export const isSuperflexLeague = (
+  league: Pick<League, "roster_positions"> | null | undefined,
+): boolean => !!league?.roster_positions?.includes("SUPER_FLEX");
 
 export const getSleeperDraftStatusLabel = (draft: SleeperDraft): string =>
   titleize(draft.status ?? "unknown");

@@ -112,4 +112,25 @@ describe("DraftStore mode (REQ-DM-01 to REQ-DM-04)", () => {
     await reloaded.selectDraft("startup");
     expect(reloaded.draftMode()).toBe("redraft");
   });
+
+  it("polls faster once the draft starts, and not at all after the page is left", async () => {
+    selectedLeague.set(league("dyn", 2));
+    drafts["live"] = { ...draft("live", "dyn"), status: "pre_draft" };
+    const store = create();
+    const setTimer = spyOn(window, "setTimeout").and.callThrough();
+    const polls = () => setTimer.calls.allArgs().filter(([, ms]) => ms === 1000 || ms === 5000);
+
+    await store.selectDraft("live");
+    expect(polls().at(-1)![1]).toBe(5000);
+
+    drafts["live"].status = "drafting";
+    await store.refreshNow();
+    expect(polls().at(-1)![1]).toBe(1000);
+
+    const before = polls().length;
+    const refresh = store.refreshNow();
+    TestBed.resetTestingModule();
+    await refresh;
+    expect(polls().length).toBe(before);
+  });
 });

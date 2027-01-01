@@ -259,10 +259,6 @@ export const NewsStore = signalStore(
           patchState(store, { lastSeenAt: Date.now() });
           persist();
         },
-
-        itemsForPlayer(playerId: string): NewsItem[] {
-          return store.items().filter((i) => i.playerIds.includes(playerId));
-        },
       };
     },
   ),

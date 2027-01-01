@@ -1,11 +1,7 @@
 /// <reference types="jasmine" />
 
 import { DraftPlayerRow } from "../../core/models";
-import {
-  positionalRankForSortSource,
-  rankForSortSource,
-  sortBySortSource,
-} from "./draft-sort.util";
+import { rankForSortSource, sortBySortSource } from "./draft-sort.util";
 
 function buildRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRow {
   return {
@@ -51,7 +47,6 @@ function buildRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRow {
     dominatorRating: null,
     breakoutAge: null,
     ras: null,
-    landingVacatedTargetPct: null,
     ...overrides,
   };
 }
@@ -111,30 +106,6 @@ describe("draft-sort.util", () => {
       expect(rankForSortSource(row, "adpDelta")).toBe(23);
       expect(rankForSortSource(row, "valueGap")).toBe(29);
       expect(rankForSortSource(row, "fpAdpRank")).toBe(31);
-    });
-  });
-
-  describe("positionalRankForSortSource", () => {
-    it("returns positional values for sources that support them", () => {
-      const row = buildRow({
-        combinedPositionalTier: 4,
-        positionalTier: 5,
-        flockAveragePositionalTier: 6,
-      });
-
-      expect(positionalRankForSortSource(row, "combinedTier")).toBe(4);
-      expect(positionalRankForSortSource(row, "ktcRank")).toBe(5);
-      expect(positionalRankForSortSource(row, "flockRank")).toBe(6);
-      expect(positionalRankForSortSource(row, "combinedPositionalTier")).toBe(4);
-    });
-
-    it("returns null for sources without positional rank", () => {
-      const row = buildRow();
-
-      expect(positionalRankForSortSource(row, "sleeperRank")).toBeNull();
-      expect(positionalRankForSortSource(row, "adpDelta")).toBeNull();
-      expect(positionalRankForSortSource(row, "valueGap")).toBeNull();
-      expect(positionalRankForSortSource(row, "fpAdpRank")).toBeNull();
     });
   });
 });

@@ -32,7 +32,6 @@ import {
   DraftSortSource,
   DraftSourceMode,
   DraftStore,
-  DraftValueSource,
 } from "../draft.store";
 import { TierSource } from "../../../core/models";
 import { StorageService } from "../../../core/services/storage.service";
@@ -89,13 +88,6 @@ export class DraftControlsCardComponent implements OnInit {
     { value: "flock", label: "Flock" },
     { value: "average", label: "Avg KTC+Flock" },
     { value: "ktc", label: "KTC" },
-  ];
-  protected readonly valueSources: Array<{
-    value: DraftValueSource;
-    label: string;
-  }> = [
-    { value: "ktcValue", label: "KTC value" },
-    { value: "averageRank", label: "Flock rank" },
   ];
   protected readonly sortSources: Array<{
     value: DraftSortSource;

@@ -166,10 +166,6 @@ export const NewsFollowStore = signalStore(
           }
         },
 
-        isFollowed(playerId: string): boolean {
-          return store.followedPlayerIds().has(playerId);
-        },
-
         togglePlayer(playerId: string): void {
           setPlayerFollowed(playerId, !store.followedPlayerIds().has(playerId));
         },
