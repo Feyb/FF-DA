@@ -7,7 +7,7 @@
     "ktc:sync": "node ./scripts/fetch-ktc-players.mjs",
     "flock:sync": "node ./scripts/fetch-flock-players.mjs",
     "probe:sources": "node ./scripts/probe-sources.mjs",
-    "fp:sync": "node ./scripts/fetch-fantasypros-adp.mjs",
+    "fp:sync": "node ./scripts/fetch-fantasypros.mjs",
     "fc:sync": "node ./scripts/fetch-fantasycalc.mjs",
     "ffc:sync": "node ./scripts/fetch-ffc-adp.mjs",
     "sleeper:stats:sync": "node ./scripts/fetch-sleeper-stats.mjs",

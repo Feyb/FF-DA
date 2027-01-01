@@ -136,7 +136,7 @@ export function marketKey(
 ): number | null {
   const chain =
     mode === "rookie"
-      ? [row.flockRookieRank, row.ktcRank, row.fpAdpRank, row.averageRank]
+      ? [row.flockRookieRank, row.fpAdpRank, row.ktcRank, row.averageRank]
       : mode === "redraft"
         ? // KTC, Flock and FantasyPros are dynasty rankings and do not count here.
           [row.adpMean, redraftRank]

@@ -72,7 +72,6 @@ jobs:
       - name: Sync data sources
         env:
           CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
-          FANTASYPROS_API_KEY: ${{ secrets.FANTASYPROS_API_KEY }}
         run: pnpm run draft-assistant:sync
 
       - name: Save data for next run

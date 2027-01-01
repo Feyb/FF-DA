@@ -15,7 +15,7 @@ export const SOURCE_WEIGHTS: Record<DraftMode, Record<string, number>> = {
     flock: 0.0,
     flockRookie: 0.45,
     fantasycalc: 0.15,
-    fpAdp: 0.1,
+    fpRookie: 0.1,
     ffcAdp: 0.0,
   },
   redraft: {

@@ -88,7 +88,8 @@ export function buildConsensusInputs(
       sources.push({ source: "flockRookie", rank: row.flockRookieRank });
     if (row.fantasyCalcValue !== null)
       sources.push({ source: "fantasycalc", value: row.fantasyCalcValue });
-    if (row.fpAdpRank !== null) sources.push({ source: "fpAdp", rank: row.fpAdpRank });
+    if (row.fpAdpRank !== null)
+      sources.push({ source: mode === "rookie" ? "fpRookie" : "fpAdp", rank: row.fpAdpRank });
     if (row.adpMean !== null) {
       sources.push(
         adpValue

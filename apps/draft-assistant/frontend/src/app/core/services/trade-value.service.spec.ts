@@ -116,6 +116,37 @@ describe("trade-value.service (pure helpers)", () => {
     expect(isRedraftLeague({ settings: { type: 2 } })).toBeFalse();
   });
 
+  it("REQ-TR-02: FantasyPros counts 15 % and is worth the FantasyCalc value at its place", () => {
+    const fcDynasty = [
+      fc("A", 10000, { position: "RB", sleeperId: "a" }),
+      fc("B", 6000, { position: "RB", sleeperId: "b" }),
+      fc("C", 2000, { position: "RB", sleeperId: "c" }),
+    ];
+    const valueOfB = (fpAdpRank: number | null) => {
+      const player = (playerId: string, ktcValue: number, over: Partial<DraftPlayerRow> = {}) =>
+        ({
+          playerId,
+          fullName: playerId,
+          position: "RB",
+          ktcValue,
+          averageRank: null,
+          fpAdpRank: null,
+          ...over,
+        }) as DraftPlayerRow;
+      return buildTradeValueMap({
+        rows: [player("a", 8000), player("b", 4000, { averageRank: 2, fpAdpRank })],
+        fcDynasty,
+        rosters: [],
+        rosterPositions: [],
+        ownedPicks: new Map(),
+        pickSeasons: [],
+      }).assets.get("b")!.dynastyValue;
+    };
+    // 0.35 x 6000 + 0.35 x 5000 + 0.15 x 6000 (Flock, 2nd) + 0.15 x 2000 (FantasyPros, 3rd)
+    expect(valueOfB(3)).toBeCloseTo(5050);
+    expect(valueOfB(null)).toBeCloseTo(4750 / 0.85);
+  });
+
   it("builds a value map with missing sources and standings-based pick tiers", () => {
     const row = (
       playerId: string,

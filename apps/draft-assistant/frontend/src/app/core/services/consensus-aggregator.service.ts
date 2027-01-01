@@ -29,6 +29,7 @@ export interface ConsensusOutput {
 export const DEFAULT_RANK_DECAY = 100;
 export const RANK_DECAY_BY_SOURCE: Readonly<Record<string, number>> = {
   flockRookie: 25,
+  fpRookie: 25,
 };
 
 export interface AggregateOptions {

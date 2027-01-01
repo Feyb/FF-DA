@@ -3,7 +3,7 @@ import { firstValueFrom, forkJoin, of } from "rxjs";
 import { SleeperService } from "../adapters/sleeper/sleeper.service";
 import { KtcRatingService } from "../adapters/ktc/ktc-rating.service";
 import { FlockRatingService } from "../adapters/flock/flock-rating.service";
-import { FantasyProsAdpService } from "../adapters/fantasypros/fantasypros-adp.service";
+import { FantasyProsList, FantasyProsService } from "../adapters/fantasypros/fantasypros.service";
 import { FantasyCalcFormat, FantasyCalcService } from "../adapters/fantasycalc/fantasycalc.service";
 import { FfcAdpFormat, FfcAdpService } from "../adapters/ffc/ffc-adp.service";
 import {
@@ -55,7 +55,7 @@ export class PlayerNormalizationService {
   private readonly sleeperService = inject(SleeperService);
   private readonly ktcService = inject(KtcRatingService);
   private readonly flockService = inject(FlockRatingService);
-  private readonly fpAdpService = inject(FantasyProsAdpService);
+  private readonly fantasyProsService = inject(FantasyProsService);
   private readonly fcService = inject(FantasyCalcService);
   private readonly ffcService = inject(FfcAdpService);
 
@@ -80,7 +80,7 @@ export class PlayerNormalizationService {
       ktcPlayers,
       flockPlayers,
       flockRookies,
-      fpAdpPlayers,
+      fantasyProsPlayers,
       fcPlayers,
       ffcPlayers,
     ] = await firstValueFrom(
@@ -94,7 +94,7 @@ export class PlayerNormalizationService {
           ? this.flockService.fetchRookies(format.isSuperflex)
           : of([] as FlockPlayer[]),
         wants("fpAdp")
-          ? this.fpAdpService.getAdp(format.isSuperflex)
+          ? this.fantasyProsService.getRankings(pickFantasyProsList(format))
           : of([] as FantasyProsPlayer[]),
         wants("fc") ? this.fcService.getValues(fcFormat) : of([] as FantasyCalcPlayer[]),
         wants("ffc") && ffcFormat ? this.ffcService.getAdp(ffcFormat) : of([] as FfcAdpPlayer[]),
@@ -115,11 +115,11 @@ export class PlayerNormalizationService {
       .filter((p) => p.fullName.length > 0);
 
     // Flock's playerId looks like a Sleeper ID but is a different number for newer players, so
-    // only FantasyCalc is joined by ID.
+    // it is joined by name.
     const ktc = matchPlayers(catalog, ktcPlayers);
     const flock = matchPlayers(catalog, flockPlayers);
     const flockRookie = matchPlayers(catalog, flockRookies);
-    const fpAdp = matchPlayers(catalog, fpAdpPlayers);
+    const fpAdp = matchPlayers(catalog, fantasyProsPlayers, (p) => p.sleeperId);
     const fc = matchPlayers(catalog, fcPlayers, (p) => p.sleeperId);
     const ffc = matchPlayers(catalog, ffcPlayers);
 
@@ -163,7 +163,7 @@ export class PlayerNormalizationService {
     const flockPositionalTier = flockPlayer?.averagePositionalTier ?? null;
     const flockPositionalRank = flockPlayer?.averagePositionalRank ?? null;
     const flockAverageRank = flockPlayer?.averageRank ?? null;
-    const fpAdpRank = fpAdpPlayer?.adpRank ?? null;
+    const fpAdpRank = fpAdpPlayer?.rank ?? null;
 
     // Prospects are missing from Flock's veteran rankings, so their rookie tier stands in.
     const flockRookieTierVal = flockRookiePlayer?.averageTier ?? null;
@@ -260,6 +260,11 @@ export class PlayerNormalizationService {
 function pickFcFormat({ isSuperflex, mode }: LeagueFormat): FantasyCalcFormat {
   const qbs = isSuperflex ? "superflex" : "1qb";
   return mode === "redraft" ? `${qbs}-redraft` : `${qbs}-dynasty`;
+}
+
+function pickFantasyProsList({ isSuperflex, mode }: LeagueFormat): FantasyProsList {
+  if (mode !== "startup") return mode;
+  return isSuperflex ? "superflex" : "1qb";
 }
 
 /** Null when no ADP list exists for the format; the draft page then uses the ranking order. */

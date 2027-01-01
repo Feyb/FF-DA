@@ -129,6 +129,9 @@ describe("mock-draft-engine.util", () => {
       expect(marketKey(r, "redraft")).toBe(30);
       expect(marketKey(r, "startup")).toBe(20);
       expect(marketKey(r, "rookie")).toBe(2);
+      // Both rookie lists count rookies only; the KTC rank counts all players.
+      const noFlock = buildMockRow({ fpAdpRank: 3, ktcRank: 60, flockRookieRank: null });
+      expect(marketKey(noFlock, "rookie")).toBe(3);
       const none = buildMockRow({
         adpMean: null,
         fpAdpRank: null,

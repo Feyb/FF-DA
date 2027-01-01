@@ -1,12 +1,18 @@
 import { TestBed } from "@angular/core/testing";
 import { of } from "rxjs";
 import { FantasyCalcService } from "../adapters/fantasycalc/fantasycalc.service";
-import { FantasyProsAdpService } from "../adapters/fantasypros/fantasypros-adp.service";
+import { FantasyProsService } from "../adapters/fantasypros/fantasypros.service";
 import { FfcAdpService } from "../adapters/ffc/ffc-adp.service";
 import { FlockRatingService } from "../adapters/flock/flock-rating.service";
 import { KtcRatingService } from "../adapters/ktc/ktc-rating.service";
 import { SleeperService } from "../adapters/sleeper/sleeper.service";
-import { FantasyCalcPlayer, FlockPlayer, KtcPlayer, SleeperCatalogPlayer } from "../models";
+import {
+  FantasyCalcPlayer,
+  FantasyProsPlayer,
+  FlockPlayer,
+  KtcPlayer,
+  SleeperCatalogPlayer,
+} from "../models";
 import { LeagueFormat, PlayerNormalizationService } from "./player-normalization.service";
 
 const ktc = (playerName: string, over: Partial<KtcPlayer> = {}): KtcPlayer =>
@@ -28,6 +34,7 @@ describe("PlayerNormalizationService", () => {
   };
   const getValues = jasmine.createSpy("getValues");
   const getAdp = jasmine.createSpy("getAdp");
+  const getRankings = jasmine.createSpy("getRankings");
   let ktcPlayers: KtcPlayer[];
   let flockPlayers: FlockPlayer[];
 
@@ -39,6 +46,8 @@ describe("PlayerNormalizationService", () => {
     flockPlayers = [];
     getValues.calls.reset();
     getAdp.calls.reset();
+    getRankings.calls.reset();
+    getRankings.and.returnValue(of([]));
     getValues.and.returnValue(of([] as FantasyCalcPlayer[]));
     getAdp.and.returnValue(of([]));
     TestBed.configureTestingModule({
@@ -50,8 +59,8 @@ describe("PlayerNormalizationService", () => {
           useValue: { fetchPlayers: () => of(flockPlayers), fetchRookies: () => of([]) },
         },
         {
-          provide: FantasyProsAdpService,
-          useValue: { getAdp: () => of([]) },
+          provide: FantasyProsService,
+          useValue: { getRankings },
         },
         { provide: FantasyCalcService, useValue: { getValues } },
         { provide: FfcAdpService, useValue: { getAdp } },
@@ -92,6 +101,37 @@ describe("PlayerNormalizationService", () => {
       ["1qb-redraft"],
       ["superflex-redraft"],
     ]);
+  });
+
+  it("REQ-SRC-05: loads the FantasyPros list of the draft mode and quarterback format", async () => {
+    await load({ isSuperflex: false, mode: "startup" });
+    await load({ isSuperflex: true, mode: "startup" });
+    await load({ isSuperflex: false, mode: "rookie" });
+    await load({ isSuperflex: true, mode: "rookie" });
+    await load({ isSuperflex: true, mode: "redraft" });
+    expect(getRankings.calls.allArgs()).toEqual([
+      ["1qb"],
+      ["superflex"],
+      ["rookie"],
+      ["rookie"],
+      ["redraft"],
+    ]);
+  });
+
+  it("REQ-MATCH-01: a FantasyPros player is found by Sleeper ID, otherwise by name", async () => {
+    const entry = (over: Partial<FantasyProsPlayer>) =>
+      ({ sleeperId: null, position: "WR", team: null, ...over }) as FantasyProsPlayer;
+    getRankings.and.returnValue(
+      of([
+        entry({ playerName: "S. Else", sleeperId: "13277", rank: 1 }),
+        entry({ playerName: "Omar Cooper Jr.", team: "NYJ", rank: 2 }),
+      ]),
+    );
+    const rows = await load({ isSuperflex: false, mode: "rookie" });
+    const rankOf = (id: string) => rows.find((r) => r.playerId === id)?.fpAdpRank;
+    expect(rankOf("13277")).toBe(1);
+    expect(rankOf("8151")).toBeNull();
+    expect(rankOf("13276")).toBe(2);
   });
 
   it("does not use a 1QB dynasty ADP list for superflex", async () => {

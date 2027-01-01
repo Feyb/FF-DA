@@ -16,7 +16,7 @@ const SOURCES = [
   ["ktc", "fetch-ktc-players.mjs"],
   ["flock", "fetch-flock-players.mjs"],
   ["fantasycalc", "fetch-fantasycalc.mjs"],
-  ["fantasypros", "fetch-fantasypros-adp.mjs"],
+  ["fantasypros", "fetch-fantasypros.mjs"],
   ["ffc", "fetch-ffc-adp.mjs"],
   ["sleeper-stats", "fetch-sleeper-stats.mjs"],
   ["espn-rosters", "fetch-espn-rosters.mjs"],

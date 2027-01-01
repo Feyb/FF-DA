@@ -28,7 +28,7 @@ node apps/draft-assistant/frontend/scripts/sync-all.mjs ktc flock   # only some 
 ```
 
 A failing source keeps its previous files; the runner prints a per-source summary.
-Optional keys (env or GitHub Secrets): `CFBD_API_KEY`, `FANTASYPROS_API_KEY`.
+Optional key (env or GitHub Secrets): `CFBD_API_KEY`.
 
 ### Run locally
 

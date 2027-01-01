@@ -1,6 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runWhenStarted } from "./lib/nflverse.mjs";
+import { writeList } from "./lib/ranking-list.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -88,57 +90,31 @@ async function fetchFormat(formatConfig) {
   return mapPlayers(json);
 }
 
-async function writeJsonFile(path, data) {
-  await writeFile(path, `${JSON.stringify(data)}\n`, "utf8");
-}
-
-async function run() {
-  await mkdir(OUTPUT_DIR, { recursive: true });
-
+export async function syncFantasyCalc(dir = OUTPUT_DIR) {
   const metadata = {
     source: "api.fantasycalc.com",
     generatedAt: new Date().toISOString(),
     formats: {},
   };
-
   const errors = [];
 
-  for (const formatConfig of FORMATS) {
+  for (const { key, output, params } of FORMATS) {
     try {
-      const players = await fetchFormat(formatConfig);
-      const outputPath = resolve(OUTPUT_DIR, formatConfig.output);
-      await writeJsonFile(outputPath, players);
-
-      metadata.formats[formatConfig.key] = {
-        output: formatConfig.output,
-        count: players.length,
-        params: formatConfig.params,
-      };
-
-      console.log(`[fc-sync] wrote ${players.length} players to ${outputPath}`);
+      const players = await fetchFormat({ params });
+      await writeList(resolve(dir, output), players);
+      metadata.formats[key] = { output, count: players.length, params };
+      console.log(`[fc-sync] wrote ${players.length} players to ${output}`);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`[fc-sync] failed format "${formatConfig.key}": ${message}`);
-      errors.push({ key: formatConfig.key, error: message });
       if (STRICT) throw error;
-
-      const outputPath = resolve(OUTPUT_DIR, formatConfig.output);
-      await writeJsonFile(outputPath, []);
+      errors.push(`${key}: ${error.message}`);
     }
   }
 
-  await writeJsonFile(resolve(OUTPUT_DIR, "metadata.json"), metadata);
-
-  if (errors.length > 0) {
-    console.error(
-      `[fc-sync] ${errors.length} format(s) failed: ${errors.map((e) => `${e.key}: ${e.error}`).join(", ")}`,
-    );
-    process.exitCode = 1;
+  await mkdir(dir, { recursive: true });
+  await writeFile(resolve(dir, "metadata.json"), `${JSON.stringify(metadata)}\n`, "utf8");
+  if (errors.length) {
+    throw new Error(`[fc-sync] ${errors.length} format(s) failed: ${errors.join(", ")}`);
   }
 }
 
-run().catch((error) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`[fc-sync] failed: ${message}`);
-  process.exitCode = 1;
-});
+runWhenStarted(import.meta.url, syncFantasyCalc);

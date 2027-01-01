@@ -235,9 +235,17 @@ export interface FlockPlayer {
 
 export interface FantasyProsPlayer {
   playerName: string;
+  sleeperId: string | null;
   position: string;
   team: string | null;
-  adpRank: number;
+  rank: number;
+  averageRank: number | null;
+  best: number | null;
+  worst: number | null;
+  /** Standard deviation of the experts' ranks. */
+  spread: number | null;
+  /** The day of the list, such as 2026-12-25. */
+  date: string;
 }
 
 export interface FantasyCalcPlayer {

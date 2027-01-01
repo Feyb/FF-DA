@@ -31,6 +31,16 @@ The single module that owns the pipeline external sources →
 `DraftPlayerRow[]`. Callers pass a `LeagueFormat`, a season, and the
 `RankingSource`s they care about; they never see adapter Maps.
 
+**FP Rank**
+A player's place in the FantasyPros expert ranking for the draft mode and format. It can differ
+from the order of the average expert ranks, because FantasyPros places a player lower when only a
+few experts ranked him.
+_Avoid_: FP ADP
+
+**Expert spread**
+How far the experts' ranks for one player lie apart (standard deviation). Not the same as
+**Divergence**, which compares the sources.
+
 ## AI Assistant terms
 
 **BYOK (bring your own key)**
@@ -63,7 +73,7 @@ using a seeded RNG.
 
 **Market key / market rank**
 The mode-specific order CPU drafters go by (`marketKey()`): rookie → Flock rookie rank,
-redraft → redraft ADP, then redraft value rank, startup → FantasyPros dynasty ADP, each with
+redraft → redraft ADP, then redraft value rank, startup → FantasyPros dynasty rank, each with
 fallbacks. The market rank is the player's 1-based place in that order.
 
 ## Draft ranking terms

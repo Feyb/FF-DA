@@ -11,7 +11,7 @@ import {
   recentNflRound,
 } from "./wcs-pipeline.util";
 import type { DraftPlayerRow } from "../../../core/models";
-import { SOURCE_WEIGHTS, NEED_LIMITS } from "../config/mode-weights";
+import { type DraftMode, SOURCE_WEIGHTS, NEED_LIMITS } from "../config/mode-weights";
 import { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";
 
 describe("wcs-pipeline.util", () => {
@@ -63,6 +63,23 @@ describe("wcs-pipeline.util", () => {
       "fpAdp",
       "ffcAdp",
     ]);
+  });
+
+  it("REQ-WCS-02: a FantasyPros rookie place is worth as much as the same Flock rookie place", () => {
+    const valueOf = (over: Partial<DraftPlayerRow>, mode: DraftMode) => {
+      const only = { ktcRank: null, averageRank: null, fpAdpRank: null, flockRookieRank: null };
+      const rows = [
+        buildMockRow({ playerId: "first", ...only, fpAdpRank: 1 }),
+        buildMockRow({ playerId: "tenth", ...only, ...over }),
+      ];
+      return new ConsensusAggregatorService()
+        .aggregate(buildConsensusInputs(rows, mode), { weights: SOURCE_WEIGHTS[mode] })
+        .get("tenth")!.baseValue;
+    };
+    // exp(-9 / 25) for a rookie list, exp(-9 / 100) for a list of all players.
+    expect(valueOf({ fpAdpRank: 10 }, "rookie")).toBeCloseTo(69.77, 2);
+    expect(valueOf({ flockRookieRank: 10 }, "rookie")).toBeCloseTo(69.77, 2);
+    expect(valueOf({ fpAdpRank: 10 }, "startup")).toBeCloseTo(91.39, 2);
   });
 
   it("values redraft ADP like the FantasyCalc player drafted at that place", () => {
