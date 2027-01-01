@@ -9,7 +9,13 @@
     "correctness": "error",
     "suspicious": "off"
   },
-  "ignorePatterns": ["dist/**", ".angular/**", "coverage/**"],
+  "ignorePatterns": [
+    "dist/**",
+    ".angular/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**"
+  ],
   "overrides": [
     {
       "files": ["**/*.spec.ts", "**/*.test.ts"],

@@ -11,6 +11,8 @@
     "draft-assistant:build": "pnpm --filter @ff/draft-assistant-frontend run build",
     "draft-assistant:build:ci": "pnpm --filter @ff/draft-assistant-frontend run build:ci",
     "draft-assistant:deploy": "pnpm --filter @ff/draft-assistant-frontend run deploy",
+    "draft-assistant:e2e": "pnpm --filter @ff/draft-assistant-frontend run e2e",
+    "draft-assistant:e2e:ci": "pnpm --filter @ff/draft-assistant-frontend run e2e:ci",
     "draft-assistant:lint": "pnpm --filter @ff/draft-assistant-frontend run lint",
     "draft-assistant:lint:fix": "pnpm --filter @ff/draft-assistant-frontend run lint:fix",
     "draft-assistant:fmt": "pnpm --filter @ff/draft-assistant-frontend run fmt",
@@ -28,7 +30,7 @@
       "oxlint --fix"
     ],
     "**/*.{json,html,scss,css,md,yml,yaml}": [
-      "oxfmt"
+      "oxfmt --no-error-on-unmatched-pattern"
     ]
   },
   "engines": {

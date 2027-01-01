@@ -473,3 +473,19 @@ hook in `draft.store.ts` + `my-rankings-draft-toggle.component.ts`.
   open.
 - **REQ-PS-04** — From 1280 px it moves the page aside like the menu does. Below that it floats over
   the right side of the page; on phones a strip of the page stays visible.
+
+---
+
+## Browser tests (E2E)
+
+- **REQ-E2E-01** — Home, Team, Players, Trades, Draft, Mock, Rankings, Waivers and News of the
+  production build open with a league and a running draft, on 390 x 844 and 1280 x 800, without a
+  console error.
+- **REQ-E2E-02** — The tests never reach the network. Every outside request and every synced data
+  file is answered from a recording. A request without one fails the test and names the missing
+  file.
+- **REQ-E2E-03** — A test can add a league, rosters, a draft and ranking files of its own. A change
+  made while the page is open shows at the app's next request.
+- **REQ-E2E-04** — The tests run with a fixed date (1 January 2027, week 17 of the 2026 season) and
+  without the service worker.
+- **REQ-E2E-05** — A failing test stops the deploy, and its report can be downloaded from the run.

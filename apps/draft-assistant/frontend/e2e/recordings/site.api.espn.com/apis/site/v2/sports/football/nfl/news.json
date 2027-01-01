@@ -1,0 +1,88 @@
+{
+  "header": "NFL News",
+  "articles": [
+    {
+      "id": 90000001,
+      "type": "HeadlineNews",
+      "headline": "Sample article about Saquon Barkley",
+      "description": "An invented text for the tests.",
+      "published": "2027-01-01T10:00:00Z",
+      "lastModified": "2027-01-01T10:00:00Z",
+      "premium": false,
+      "images": [
+        {
+          "url": "https://a.espncdn.com/photo/sample.jpg",
+          "width": 576,
+          "height": 324
+        }
+      ],
+      "categories": [
+        {
+          "type": "athlete",
+          "athleteId": 3929630,
+          "description": "Saquon Barkley"
+        },
+        {
+          "type": "team",
+          "teamId": 21,
+          "description": "Philadelphia Eagles"
+        }
+      ],
+      "links": {
+        "web": {
+          "href": "https://www.espn.com/nfl/story/_/id/90000001"
+        }
+      }
+    },
+    {
+      "id": 90000002,
+      "type": "HeadlineNews",
+      "headline": "Sample article about the Detroit Lions",
+      "description": "An invented text for the tests.",
+      "published": "2026-12-31T18:30:00Z",
+      "lastModified": "2026-12-31T18:30:00Z",
+      "premium": false,
+      "images": [
+        {
+          "url": "https://a.espncdn.com/photo/sample.jpg",
+          "width": 576,
+          "height": 324
+        }
+      ],
+      "categories": [
+        {
+          "type": "team",
+          "teamId": 8,
+          "description": "Detroit Lions"
+        }
+      ],
+      "links": {
+        "web": {
+          "href": "https://www.espn.com/nfl/story/_/id/90000002"
+        }
+      }
+    },
+    {
+      "id": 90000003,
+      "type": "HeadlineNews",
+      "headline": "Sample article about the league",
+      "description": "An invented text for the tests.",
+      "published": "2026-12-30T09:15:00Z",
+      "lastModified": "2026-12-30T09:15:00Z",
+      "premium": false,
+      "images": [
+        {
+          "url": "https://a.espncdn.com/photo/sample.jpg",
+          "width": 576,
+          "height": 324
+        }
+      ],
+      "categories": [],
+      "links": {
+        "web": {
+          "href": "https://www.espn.com/nfl/story/_/id/90000003"
+        }
+      }
+    }
+  ]
+}

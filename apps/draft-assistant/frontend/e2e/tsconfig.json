@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023", "DOM"],
+    "importHelpers": false,
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"]
+}

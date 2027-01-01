@@ -37,6 +37,35 @@ pnpm draft-assistant:sync   # first time, or when you want fresh data
 pnpm draft-assistant:start
 ```
 
+### Browser tests
+
+Playwright opens the production build in Chromium, on phone (390 x 844) and desktop (1280 x 800).
+All outside data comes from `apps/draft-assistant/frontend/e2e/recordings`, so no sync is needed.
+
+```bash
+pnpm --dir apps/draft-assistant/frontend exec playwright install chromium   # once
+pnpm draft-assistant:e2e              # build and run all tests
+pnpm draft-assistant:e2e:ci           # run again without a new build
+```
+
+No network is needed after the install. `draft-assistant:e2e` builds like the deploy, but leaves the
+web fonts as a link, because Angular would otherwise download them for each build.
+
+To look for the cause of a failure, work in `apps/draft-assistant/frontend`:
+
+```bash
+pnpm e2e:ci smoke.spec.ts -g "Trades" --project phone   # one test
+pnpm e2e:ci -g "Trades" --debug                         # step through it in the inspector
+pnpm e2e:ci -g "Trades" --trace on                      # record every step
+pnpm exec playwright show-report                        # open the last report, with its traces
+```
+
+"The app asked for data that has no recording" means a request was not recorded. The message names
+the file to add. `e2e/README.md` explains recordings and how to write a test.
+
+When a test fails in the Deploy workflow, the site stays as it is. Download `playwright-report` from
+the run's page, unzip it and open it with `pnpm exec playwright show-report <folder>`.
+
 ### Build
 
 ```bash
@@ -57,6 +86,7 @@ The site is deployed to **GitHub Pages** via **GitHub Actions** using the offici
    - Installs dependencies with `pnpm`.
    - Restores the last good data from the Actions cache, fetches all sources fresh (`sync-all.mjs`) and saves the result back to the cache. Failed sources fall back to their cached data and show up as warnings in the run summary.
    - Builds the Angular app with `--base-href /FF-DA/` so all asset and route paths are relative to the project sub-path.
+   - Runs the browser tests against the build. A failure stops the deploy.
    - Uploads the build output as a Pages artifact.
    - Deploys the artifact to GitHub Pages.
 2. The **Probe data sources** workflow (`.github/workflows/probe-sources.yml`, manual) checks whether the scraped sources (KTC, Flock) are reachable from GitHub runners.
@@ -64,9 +94,11 @@ The site is deployed to **GitHub Pages** via **GitHub Actions** using the offici
 ### Required repository settings
 
 In **Settings → Pages**:
+
 - **Source**: `GitHub Actions` (not a branch).
 
 The workflow requires the following repository permissions (already configured in the workflow file):
+
 - `pages: write`
 - `id-token: write`
 

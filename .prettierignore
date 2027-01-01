@@ -1,0 +1,2 @@
+# The pre-commit hook formats from here and does not read the .oxfmtrc.json of the frontend.
+apps/draft-assistant/frontend/e2e/recordings/**/*.json
