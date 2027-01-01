@@ -50,7 +50,7 @@ export async function writeAsset(file, players, dir = ASSET_DIR) {
   if (!players.length) throw new Error(`No players for ${file}; keeping the last good data`);
   await mkdir(dir, { recursive: true });
   const output = { generatedAt: new Date().toISOString(), players };
-  await writeFile(resolve(dir, file), JSON.stringify(output, null, 2), "utf8");
+  await writeFile(resolve(dir, file), JSON.stringify(output), "utf8");
   console.log(`Wrote ${players.length} players → ${file}`);
 }
 

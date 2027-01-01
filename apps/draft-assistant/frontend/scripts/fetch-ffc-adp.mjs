@@ -76,7 +76,7 @@ async function fetchFormat(formatConfig) {
 }
 
 async function writeJsonFile(path, data) {
-  await writeFile(path, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+  await writeFile(path, `${JSON.stringify(data)}\n`, "utf8");
 }
 
 async function run() {

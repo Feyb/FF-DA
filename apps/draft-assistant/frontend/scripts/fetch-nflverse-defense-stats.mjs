@@ -156,7 +156,7 @@ async function main() {
   };
 
   await mkdir(OUTPUT_DIR, { recursive: true });
-  await writeFile(OUTPUT_FILE, JSON.stringify(output, null, 2), "utf8");
+  await writeFile(OUTPUT_FILE, JSON.stringify(output), "utf8");
   console.log(
     `Wrote defense stats for ${allTeams.size} teams, schedule for ${Object.keys(schedule).length} teams ` +
       `(season ${SEASON}, maxPlayedWeek=${maxPlayedWeek}) → ${OUTPUT_FILE}`,

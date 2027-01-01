@@ -1,4 +1,5 @@
 import { PlayerStatsDrawerComponent } from "./shared/components/player-stats-drawer/player-stats-drawer.component";
+import { PlayerStatsDrawerService } from "./shared/components/player-stats-drawer/player-stats-drawer.service";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { ZardSidebarImports } from "@/shared/components/sidebar";
@@ -24,4 +25,5 @@ import { SiteHeaderComponent } from "./shared/components/site-header";
 })
 export class AppComponent {
   protected readonly appStore = inject(AppStore);
+  protected readonly statsDrawer = inject(PlayerStatsDrawerService);
 }

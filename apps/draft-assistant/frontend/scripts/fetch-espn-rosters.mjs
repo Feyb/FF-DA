@@ -62,7 +62,7 @@ async function main() {
 
   const output = { generatedAt: new Date().toISOString(), players: allPlayers };
   await mkdir(OUTPUT_DIR, { recursive: true });
-  await writeFile(OUTPUT_FILE, JSON.stringify(output, null, 2), "utf8");
+  await writeFile(OUTPUT_FILE, JSON.stringify(output), "utf8");
   console.log(`Wrote → ${OUTPUT_FILE}`);
 }
 
