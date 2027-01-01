@@ -17,6 +17,9 @@ import {
 
 const BASE = "https://api.sleeper.app/v1";
 
+/** Projected stats by player ID. ADP per draft format is among them. */
+export type SleeperSeasonProjections = Record<string, Record<string, unknown> | null>;
+
 @Injectable({ providedIn: "root" })
 export class SleeperService {
   private readonly http = inject(HttpClient);
@@ -87,6 +90,10 @@ export class SleeperService {
     return this.http.get<Record<string, SleeperWeeklyProjection>>(
       `${BASE}/projections/nfl/regular/${season}/${week}`,
     );
+  }
+
+  getSeasonProjections(season: number): Observable<SleeperSeasonProjections> {
+    return this.http.get<SleeperSeasonProjections>(`${BASE}/projections/nfl/regular/${season}`);
   }
 
   getLeagueMatchups(leagueId: string, week: number): Observable<SleeperMatchupEntry[]> {

@@ -157,6 +157,13 @@ export class PlayerDetailDrawerComponent {
             ),
             isNumber(row.adpStd) ? { ...ffcAdp, note: `±${num(row.adpStd, 1)}` } : ffcAdp,
           ],
+          [
+            metric(
+              "Sleeper ADP",
+              "Average pick in Sleeper drafts of this kind. Decides the chance that he is still there",
+              num(row.sleeperAdp, 1),
+            ),
+          ],
         ],
       },
       {

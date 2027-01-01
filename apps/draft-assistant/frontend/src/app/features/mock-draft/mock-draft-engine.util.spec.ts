@@ -152,6 +152,18 @@ describe("mock-draft-engine.util", () => {
       expect(pool).toEqual([rows[1], rows[0]]);
     });
 
+    it("REQ-MD-06: follows Sleeper ADP first, and puts players without one behind it", () => {
+      const rows = [
+        buildMockRow({ playerId: "late", fpAdpRank: 1, adpMean: 1, sleeperAdp: 30 }),
+        buildMockRow({ playerId: "missing", fpAdpRank: 2, adpMean: 2 }),
+        buildMockRow({ playerId: "early", fpAdpRank: 50, adpMean: 50, sleeperAdp: 4 }),
+      ];
+      for (const mode of ["startup", "redraft"] as const) {
+        const pool = buildMarketPool(rows, mode);
+        expect(pool.map((r) => r.playerId)).toEqual(["early", "late", "missing"]);
+      }
+    });
+
     it("keeps only rookies in rookie mode", () => {
       const pool = buildMarketPool(buildMockPool(30), "rookie");
       expect(pool.every((r) => r.rookie)).toBeTrue();

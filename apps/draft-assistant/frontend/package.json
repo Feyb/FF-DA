@@ -11,6 +11,7 @@
     "fc:sync": "node ./scripts/fetch-fantasycalc.mjs",
     "ffc:sync": "node ./scripts/fetch-ffc-adp.mjs",
     "sleeper:stats:sync": "node ./scripts/fetch-sleeper-stats.mjs",
+    "sleeper:adp:sync": "node ./scripts/fetch-sleeper-adp.mjs",
     "nflverse:player-stats:sync": "node ./scripts/fetch-nflverse-player-stats.mjs",
     "nflverse:pfr:sync": "node ./scripts/fetch-nflverse-pfr-advstats.mjs",
     "nflverse:ngs:sync": "node ./scripts/fetch-nflverse-ngs.mjs",

@@ -34,6 +34,7 @@ function buildRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRow {
     fantasyCalcTrend30Day: null,
     adpMean: null,
     adpStd: null,
+    sleeperAdp: null,
     byeWeek: null,
     baseValue: null,
     baseValueDivergence: null,

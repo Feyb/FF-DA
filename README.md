@@ -19,7 +19,7 @@ pnpm install
 
 ### Data
 
-Player data (KTC, Flock, FantasyCalc, FFC, FantasyPros, Sleeper stats, nflverse, ESPN, CFBD) is **not committed**.
+Player data (KTC, Flock, FantasyCalc, FFC, FantasyPros, Sleeper stats and ADP, nflverse, ESPN, CFBD) is **not committed**.
 It is fetched by `apps/draft-assistant/frontend/scripts/sync-all.mjs` into `src/assets/<source>/` (git-ignored).
 
 ```bash

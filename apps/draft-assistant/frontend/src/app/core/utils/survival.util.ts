@@ -8,6 +8,9 @@ export interface ExpectedPick {
   std: number;
 }
 
+/** A real ADP list has far more players than this; fewer means the source is broken. */
+export const MIN_ADP_PLAYERS = 24;
+
 const HALF_LOG_2PI = 0.5 * Math.log(2 * Math.PI);
 
 /** Stays accurate far into the tail (relative error below 2e-7 before logs). */

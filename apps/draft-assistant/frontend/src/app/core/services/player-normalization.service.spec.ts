@@ -5,6 +5,7 @@ import { FantasyProsAdpService } from "../adapters/fantasypros/fantasypros-adp.s
 import { FfcAdpService } from "../adapters/ffc/ffc-adp.service";
 import { FlockRatingService } from "../adapters/flock/flock-rating.service";
 import { KtcRatingService } from "../adapters/ktc/ktc-rating.service";
+import { SleeperAdpService } from "../adapters/sleeper/sleeper-adp.service";
 import { SleeperService } from "../adapters/sleeper/sleeper.service";
 import { FantasyCalcPlayer, FlockPlayer, KtcPlayer, SleeperCatalogPlayer } from "../models";
 import { LeagueFormat, PlayerNormalizationService } from "./player-normalization.service";
@@ -28,6 +29,7 @@ describe("PlayerNormalizationService", () => {
   };
   const getValues = jasmine.createSpy("getValues");
   const getAdp = jasmine.createSpy("getAdp");
+  const getSleeperAdp = jasmine.createSpy("getSleeperAdp");
   let ktcPlayers: KtcPlayer[];
   let flockPlayers: FlockPlayer[];
 
@@ -41,6 +43,8 @@ describe("PlayerNormalizationService", () => {
     getAdp.calls.reset();
     getValues.and.returnValue(of([] as FantasyCalcPlayer[]));
     getAdp.and.returnValue(of([]));
+    getSleeperAdp.calls.reset();
+    getSleeperAdp.and.returnValue(of(new Map([["8151", 12.3]])));
     TestBed.configureTestingModule({
       providers: [
         { provide: SleeperService, useValue: { getAllPlayers: () => of(catalog) } },
@@ -55,6 +59,7 @@ describe("PlayerNormalizationService", () => {
         },
         { provide: FantasyCalcService, useValue: { getValues } },
         { provide: FfcAdpService, useValue: { getAdp } },
+        { provide: SleeperAdpService, useValue: { getAdp: getSleeperAdp } },
       ],
     });
   });
@@ -98,5 +103,30 @@ describe("PlayerNormalizationService", () => {
     await load({ isSuperflex: true, mode: "startup" });
     await load({ isSuperflex: true, mode: "rookie" });
     expect(getAdp).not.toHaveBeenCalled();
+  });
+
+  it("REQ-SRC-05: loads the Sleeper ADP list that fits the draft", async () => {
+    const lists: [LeagueFormat, string][] = [
+      [{ isSuperflex: true, mode: "startup", receptionPoints: 1 }, "adp_dynasty_2qb"],
+      [{ isSuperflex: false, mode: "startup", receptionPoints: 1 }, "adp_dynasty_ppr"],
+      [{ isSuperflex: false, mode: "startup", receptionPoints: 0.5 }, "adp_dynasty_half_ppr"],
+      [{ isSuperflex: false, mode: "startup", receptionPoints: 0 }, "adp_dynasty_std"],
+      [{ isSuperflex: true, mode: "redraft", receptionPoints: 0.5 }, "adp_2qb"],
+      [{ isSuperflex: false, mode: "redraft", receptionPoints: 1 }, "adp_ppr"],
+      [{ isSuperflex: false, mode: "redraft", receptionPoints: 0.5 }, "adp_half_ppr"],
+      [{ isSuperflex: false, mode: "redraft", receptionPoints: 0 }, "adp_std"],
+    ];
+    for (const [format, list] of lists) {
+      const rows = await load(format);
+      expect(getSleeperAdp.calls.mostRecent().args).toEqual([2026, list]);
+      expect(rows.find((r) => r.playerId === "8151")?.sleeperAdp).toBe(12.3);
+      expect(rows.find((r) => r.playerId === "13277")?.sleeperAdp).toBeNull();
+    }
+  });
+
+  it("REQ-SRC-07: loads no Sleeper ADP for a rookie draft", async () => {
+    const rows = await load({ isSuperflex: true, mode: "rookie" });
+    expect(getSleeperAdp).not.toHaveBeenCalled();
+    expect(rows.every((r) => r.sleeperAdp === null)).toBeTrue();
   });
 });

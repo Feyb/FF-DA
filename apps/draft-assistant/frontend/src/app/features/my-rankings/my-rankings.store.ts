@@ -176,6 +176,7 @@ export const MyRankingsStore = signalStore(
               receptionPoints: receptionPoints(null, appStore.selectedLeague()),
             },
             season: season(),
+            sources: ["ktc", "flock", "flockRookie", "fpAdp", "fc", "ffc"],
           });
           // Ignore a stale response when the board changed meanwhile.
           if (rowsKeyFor(store.boardKey(), season()) !== rowsKey) return;

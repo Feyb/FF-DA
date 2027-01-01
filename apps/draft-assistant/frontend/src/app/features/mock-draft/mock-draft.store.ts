@@ -16,7 +16,7 @@ import { PlayerNormalizationService } from "../../core/services/player-normaliza
 import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
 import { NflverseService } from "../../core/adapters/nflverse/nflverse.service";
 import { CfbdService } from "../../core/adapters/cfbd/cfbd.service";
-import { nflSeason } from "../../core/utils/season.util";
+import { rookieClass } from "../../core/utils/season.util";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { receptionPoints } from "../draft/utils/draft-format.util";
 import { boardSignals } from "../draft/utils/board-signals.util";
@@ -473,7 +473,8 @@ export const MockDraftStore = signalStore(
         const key = `${isSuperflex}|${settings.mode}|${rec}`;
         let rows = rowsCache.get(key);
         if (!rows) {
-          const season = Number(appStore.selectedLeague()?.season ?? nflSeason());
+          // From May on people draft for the coming season, which starts in September.
+          const season = Number(appStore.selectedLeague()?.season ?? rookieClass() - 1);
           rows = await playerNorm.buildPlayerRows({
             format: { isSuperflex, mode: settings.mode, receptionPoints: rec },
             season,

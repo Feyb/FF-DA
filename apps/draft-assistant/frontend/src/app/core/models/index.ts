@@ -92,6 +92,8 @@ export interface DraftPlayerRow {
   fantasyCalcTrend30Day: number | null;
   adpMean: number | null;
   adpStd: number | null;
+  /** Null for every player when Sleeper has no list for the draft, as in rookie drafts. */
+  sleeperAdp: number | null;
   byeWeek: number | null;
   baseValue: number | null;
   baseValueDivergence: number | null;

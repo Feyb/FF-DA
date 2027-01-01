@@ -43,6 +43,7 @@ function makeRow(overrides: Partial<DraftPlayerRow> & { playerId: string }): Dra
     fantasyCalcTrend30Day: null,
     adpMean: null,
     adpStd: null,
+    sleeperAdp: null,
     byeWeek: null,
     baseValue: null,
     baseValueDivergence: null,

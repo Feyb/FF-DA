@@ -19,6 +19,7 @@ const SOURCES = [
   ["fantasypros", "fetch-fantasypros-adp.mjs"],
   ["ffc", "fetch-ffc-adp.mjs"],
   ["sleeper-stats", "fetch-sleeper-stats.mjs"],
+  ["sleeper-adp", "fetch-sleeper-adp.mjs"],
   ["espn-rosters", "fetch-espn-rosters.mjs"],
   ["nflverse-rosters", "fetch-nflverse-rosters.mjs"],
   ["nflverse-player-stats", "fetch-nflverse-player-stats.mjs", ["nflverse-rosters"]],
