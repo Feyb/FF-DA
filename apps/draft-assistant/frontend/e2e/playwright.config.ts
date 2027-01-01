@@ -13,6 +13,8 @@ export default defineConfig({
   forbidOnly: onCi,
   retries: onCi ? 1 : 0,
   reporter: [["list"], ["html", { open: "never", outputFolder: "../playwright-report" }]],
+  // The Trades page calculates its suggestions for seconds on a busy machine.
+  expect: { timeout: 15_000 },
   use: {
     baseURL,
     actionTimeout: 10_000,
