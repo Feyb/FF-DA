@@ -17,11 +17,8 @@ Use [Zard UI](https://zardui.com) (shadcn-style, Angular, copy-in components) an
 `@angular/material` completely.
 
 - **Tailwind v4** (required by Zard) via `@tailwindcss/postcss` (`.postcssrc.json`). Preflight is on.
-  Component SCSS files that use `@apply` start with `@reference "<path>/styles.css";`.
-- **Global styles:** `src/styles.css` holds Tailwind, Zard's core CSS and the theme tokens
-  (neutral base, violet primary, `.dark` overrides). `src/styles.scss` holds the app's own
-  tokens (tiers, positions, semantic colours) and shared partials. The app's surface aliases
-  (`--surface`, `--on-surface`, …) now point at Zard tokens, so light/dark follow the Zard theme.
+- **Global styles:** `src/styles.css` holds Tailwind, Zard's core CSS and all theme tokens. It is the
+  only style file; see [0009](0009-tailwind-and-zard-only.md).
 - **Components** live in `src/app/shared/components/<name>` (Zard CLI, `components.json`), imported
   via the `@/` path alias. They are owned code and may be edited.
 - **Icons:** Lucide via `@ng-icons`. Every icon used in templates is registered once in
@@ -40,12 +37,10 @@ Use [Zard UI](https://zardui.com) (shadcn-style, Angular, copy-in components) an
   the footer) and a site header (`app-site-header`: sidebar trigger, page title, unread-alerts
   shortcut). Nav entries come from `nav-links.constant.ts` (`group: "main" | "tools"`). On phones
   (< 768 px) the same sidebar opens as an off-canvas sheet; the old mobile bottom nav is removed.
-- **Density setting removed.** It only worked through Material theming. The legacy
-  `draftAssistant.materialDensity` localStorage key is cleared on start.
+- **Density setting removed.** It only worked through Material theming.
 
 ## Consequences
 
 - One styling system (Tailwind tokens); smaller CSS (no per-density Material themes).
 - Updating a Zard component means re-running `npx zard-cli add <name> --overwrite` and
-  re-applying any local edits (the vendored `sonner` and `core/i18n` files had trivial lint
-  autofixes).
+  re-applying any local edits (`core/i18n` was removed, because nothing used it).

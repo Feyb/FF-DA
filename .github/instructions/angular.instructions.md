@@ -12,7 +12,7 @@ Do not place KIP business architecture or project workflow rules here.
 
 - Use standalone components, directives, and pipes.
 - Do not add `standalone: true` in decorators unless explicitly needed for compatibility.
-- Prefer signals for local reactive state.
+- The app runs without Zone.js: anything a template shows that can change outside an event handler must be a signal.
 - Use `input()` and `output()` functions instead of decorator-based inputs and outputs.
 - Use `computed()` for derived values.
 - Use `effect()` for side effects, and keep effects narrow and deterministic.
@@ -33,7 +33,8 @@ Do not place KIP business architecture or project workflow rules here.
 - Keep components focused on one responsibility.
 - Use small presentational components when a template becomes hard to reason about.
 - Use `host` metadata for host bindings/listeners instead of `@HostBinding` and `@HostListener`.
-- Use external HTML/SCSS files for medium/large components; inline is acceptable for very small components.
+- Use external HTML files for medium/large components; inline is acceptable for very small components.
+- Style with Tailwind and Zard only. No component style files (`docs/adr/0009-tailwind-and-zard-only.md`).
 
 ## State And Data Flow
 

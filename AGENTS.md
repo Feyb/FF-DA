@@ -23,3 +23,7 @@ Everything else has its own place:
 - Requirement numbers (`REQ-…`) stay in `REQUIREMENTS.md` and test names.
 
 Copied Zard UI components (`shared/components/<zard name>`, `shared/core`, `shared/utils`) keep their upstream comments.
+
+### Styling
+
+Tailwind classes and Zard components only. `src/styles.css` is the one style file; components get no `styles:` or `styleUrl`. See `docs/adr/0009-tailwind-and-zard-only.md`.
