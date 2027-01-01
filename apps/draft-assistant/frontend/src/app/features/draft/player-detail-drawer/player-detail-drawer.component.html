@@ -53,6 +53,9 @@
           @if (section.note) {
             <p class="mt-2 px-2 text-xs text-muted-foreground">{{ section.note }}</p>
           }
+          @if (section.title === "FantasyPros") {
+            <app-fantasypros-credit class="mt-2 px-2" />
+          }
         </div>
         @if (section.title === "Draft Score") {
           <div z-sidebar-group>

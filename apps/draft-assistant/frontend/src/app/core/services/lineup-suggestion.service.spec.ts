@@ -31,6 +31,7 @@ function player(id: string, position: string, extra: Partial<TeamViewPlayer> = {
     adpDelta: null,
     valueGap: null,
     fpAdpRank: null,
+    fpDetails: null,
     ...extra,
   };
 }

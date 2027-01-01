@@ -34,8 +34,8 @@ The single module that owns the pipeline external sources →
 **FP Rank**
 A player's place in the FantasyPros expert ranking for the draft mode and format. It can differ
 from the order of the average expert ranks, because FantasyPros places a player lower when only a
-few experts ranked him.
-_Avoid_: FP ADP
+few experts ranked him. Code names: `fpAdpRank`, `fpAdp` (kept because saved sorts use them).
+_Avoid_: FP ADP in the UI
 
 **Expert spread**
 How far the experts' ranks for one player lie apart (standard deviation). Not the same as

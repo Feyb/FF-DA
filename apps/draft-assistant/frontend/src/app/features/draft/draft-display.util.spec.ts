@@ -3,7 +3,7 @@
 import { adpDeltaLabel, sortSourceRankLabel } from "./draft-display.util";
 
 describe("draft-display.util", () => {
-  it("maps sort sources to the expected display labels", () => {
+  it("REQ-SRC-12: maps sort sources to the expected display labels", () => {
     expect(sortSourceRankLabel("combinedTier")).toBe("Comb. Tier");
     expect(sortSourceRankLabel("sleeperRank")).toBe("Sleeper Rank");
     expect(sortSourceRankLabel("ktcRank")).toBe("KTC Rank");
@@ -11,7 +11,7 @@ describe("draft-display.util", () => {
     expect(sortSourceRankLabel("combinedPositionalTier")).toBe("Comb. Pos. Tier");
     expect(sortSourceRankLabel("adpDelta")).toBe("ADP Delta");
     expect(sortSourceRankLabel("valueGap")).toBe("Value Gap");
-    expect(sortSourceRankLabel("fpAdpRank")).toBe("FP ADP");
+    expect(sortSourceRankLabel("fpAdpRank")).toBe("FP Rank");
   });
 
   it("formats adp delta labels", () => {

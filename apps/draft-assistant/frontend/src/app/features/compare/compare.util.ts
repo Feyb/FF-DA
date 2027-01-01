@@ -289,6 +289,14 @@ const ROW_DEFS: readonly CompareRowDef[] = [
     format: fmtRank,
   },
   {
+    key: "fpRank",
+    label: "FP Rank",
+    group: "Values & ranks",
+    better: "lower",
+    value: (p) => p.fpAdpRank,
+    format: fmtRank,
+  },
+  {
     key: "sleeperRank",
     label: "Sleeper rank",
     group: "Values & ranks",
@@ -350,14 +358,6 @@ const ROW_DEFS: readonly CompareRowDef[] = [
     better: "lower",
     value: (p) => p.flockAveragePositionalTier,
     format: fmtTier,
-  },
-  {
-    key: "fpAdp",
-    label: "FantasyPros ADP",
-    group: "ADP",
-    better: "lower",
-    value: (p) => p.fpAdpRank,
-    format: fmtRank,
   },
   { key: "ffcAdp", label: "FFC ADP", group: "ADP", better: "lower", value: (p) => p.adpMean },
   {

@@ -6,6 +6,7 @@ import { ZardBadgeComponent } from "@/shared/components/badge";
 import { ZardSidebarImports } from "@/shared/components/sidebar";
 
 import { PlayerCatalogService } from "../../../core/services/player-catalog.service";
+import { FantasyProsCreditComponent } from "../fantasypros-credit/fantasypros-credit.component";
 import { PlayerSidebarContentDirective, PlayerSidebarHeaderComponent } from "../player-sidebar";
 import { PlayerStatsPanelComponent } from "../player-stats-panel/player-stats-panel.component";
 import { PlayerStatsDrawerService } from "./player-stats-drawer.service";
@@ -15,6 +16,7 @@ import { PlayerStatsDrawerService } from "./player-stats-drawer.service";
   templateUrl: "./player-stats-drawer.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FantasyProsCreditComponent,
     PlayerSidebarContentDirective,
     PlayerSidebarHeaderComponent,
     PlayerStatsPanelComponent,

@@ -230,6 +230,14 @@ export class PlayerNormalizationService {
       adpRank,
       valueGap,
       fpAdpRank,
+      fpDetails: fpAdpPlayer
+        ? {
+            best: fpAdpPlayer.best,
+            worst: fpAdpPlayer.worst,
+            spread: fpAdpPlayer.spread,
+            date: fpAdpPlayer.date,
+          }
+        : null,
       fantasyCalcValue: fcPlayer?.value ?? null,
       fantasyCalcTrend30Day: fcPlayer?.trend30Day ?? null,
       adpMean: ffcPlayer?.adp ?? null,

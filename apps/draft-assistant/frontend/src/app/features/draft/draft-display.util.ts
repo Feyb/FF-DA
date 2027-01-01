@@ -8,7 +8,7 @@ const SORT_LABELS: Record<DraftSortSource, { long: string; short: string }> = {
   combinedPositionalTier: { long: "Comb. Pos. Tier", short: "CPT" },
   adpDelta: { long: "ADP Delta", short: "ΔADP" },
   valueGap: { long: "Value Gap", short: "Gap" },
-  fpAdpRank: { long: "FP ADP", short: "FP" },
+  fpAdpRank: { long: "FP Rank", short: "FP" },
   weightedComposite: { long: "Draft ranking", short: "WCS" },
 };
 

@@ -30,6 +30,7 @@ function buildRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRow {
     adpDelta: 1,
     valueGap: 1,
     fpAdpRank: 18,
+    fpDetails: null,
     fantasyCalcValue: null,
     fantasyCalcTrend30Day: null,
     adpMean: null,

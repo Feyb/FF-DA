@@ -9,6 +9,7 @@ export type DraftSortSource =
   | "combinedPositionalTier"
   | "adpDelta"
   | "valueGap"
+  // FP Rank was called FP ADP once. Browsers have saved the sort under this name.
   | "fpAdpRank"
   | "weightedComposite";
 

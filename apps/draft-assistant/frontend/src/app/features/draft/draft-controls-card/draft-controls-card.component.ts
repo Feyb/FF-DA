@@ -97,6 +97,7 @@ export class DraftControlsCardComponent implements OnInit {
     { value: "combinedTier", label: "Combined Tier" },
     { value: "ktcRank", label: "KTC Rank" },
     { value: "flockRank", label: "Flock Rank" },
+    { value: "fpAdpRank", label: "FP Rank" },
     { value: "sleeperRank", label: "Sleeper Rank" },
     { value: "combinedPositionalTier", label: "Comb. pos tier" },
     { value: "adpDelta", label: "ADP value Δ" },
