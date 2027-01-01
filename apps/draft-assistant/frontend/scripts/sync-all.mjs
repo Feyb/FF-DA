@@ -25,6 +25,7 @@ const SOURCES = [
   ["nflverse-pfr", "fetch-nflverse-pfr-advstats.mjs", ["nflverse-rosters"]],
   ["nflverse-ngs", "fetch-nflverse-ngs.mjs", ["nflverse-rosters"]],
   ["nflverse-ff-opportunity", "fetch-nflverse-ff-opportunity.mjs", ["nflverse-rosters"]],
+  ["expected-points", "fetch-expected-points.mjs", ["nflverse-rosters"]],
   ["nflverse-draft-picks", "fetch-nflverse-draft-picks.mjs", ["nflverse-rosters"]],
   ["nflverse-combine", "fetch-nflverse-combine.mjs", ["nflverse-rosters"]],
   ["nflverse-defense", "fetch-nflverse-defense-stats.mjs"],

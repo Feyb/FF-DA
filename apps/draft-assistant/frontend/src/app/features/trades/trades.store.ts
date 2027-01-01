@@ -58,6 +58,9 @@ interface TradesState {
   partners: TradePartnerOption[];
   trades: TradeSuggestion[];
   hasUserRoster: boolean;
+  userRosterId: number | null;
+  /** Every rostered player, also those without a trade value, on injured reserve or taxi. */
+  owners: Map<string, TradePartnerOption>;
   calcContext: TradeCalcContext | null;
 }
 
@@ -89,6 +92,8 @@ export const TradesStore = signalStore(
     partners: [],
     trades: [],
     hasUserRoster: true,
+    userRosterId: null,
+    owners: new Map(),
     calcContext: null,
   }),
   withComputed((store) => ({
@@ -204,6 +209,8 @@ export const TradesStore = signalStore(
           partnerFilter: null,
           deadlinePassed: false,
           hasUserRoster: true,
+          userRosterId: null,
+          owners: new Map(),
           calcContext: null,
         });
       };
@@ -259,6 +266,13 @@ export const TradesStore = signalStore(
           patchState(store, {
             loading: false,
             hasUserRoster: !!userRoster,
+            userRosterId,
+            owners: new Map(
+              rosters.flatMap((r) => {
+                const owner = { rosterId: r.roster_id, name: ownerName(r) };
+                return (r.players ?? []).map((id) => [id, owner] as const);
+              }),
+            ),
             calcContext: userRoster
               ? {
                   rosterPositions: selected.roster_positions ?? [],

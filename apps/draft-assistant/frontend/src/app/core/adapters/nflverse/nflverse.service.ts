@@ -2,6 +2,7 @@ import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { catchError, map, Observable, of, shareReplay } from "rxjs";
 import { NflDefenseStatsAsset } from "../../models";
+import type { PlayerWeek } from "../../utils/trade-hint.util";
 
 export interface NflversePlayerStats {
   player_id: string;
@@ -53,6 +54,13 @@ export interface NflverseFfOpportunity {
   weighted_opportunity: number;
 }
 
+/** Written by scripts/fetch-expected-points.mjs with Sleeper's stat names. */
+export interface NflverseExpectedPoints {
+  player_id: string;
+  season: number;
+  weeks: PlayerWeek[];
+}
+
 export interface NflverseDraftPick {
   player_id: string;
   season: number;
@@ -85,6 +93,8 @@ export class NflverseService {
   readonly ngsStats$ = this.load<NflverseNgsStats>("ngs-stats.json");
 
   readonly ffOpportunity$ = this.load<NflverseFfOpportunity>("ff-opportunity.json");
+
+  readonly expectedPoints$ = this.load<NflverseExpectedPoints>("expected-points.json");
 
   readonly draftPicks$ = this.load<NflverseDraftPick>("draft-picks.json");
 
