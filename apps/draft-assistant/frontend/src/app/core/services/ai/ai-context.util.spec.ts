@@ -167,4 +167,55 @@ describe("buildDraftContext", () => {
     const ctx = buildDraftContext(makeInput(2));
     expect(contextPlayerIds(ctx)).toEqual(["900", "1", "2"]);
   });
+
+  describe("likely picks", () => {
+    const hint = (playerId: string, chance: number) => ({ playerId, chance, reason: "Any reason" });
+    const likelyPicks = [
+      {
+        pickNo: 15,
+        round: 2,
+        slot: 10,
+        rosterId: 4,
+        managerId: "user-4",
+        isOnClock: true,
+        draftCount: 9,
+        hints: [hint("1", 0.41234), hint("40", 0.2)],
+      },
+    ];
+
+    it("REQ-AI-23: names the manager by draft slot and each player with his chance", () => {
+      const ctx = buildDraftContext(makeInput(45, { likelyPicks }));
+      expect(ctx.likelyPicks).toEqual([
+        {
+          pick: 15,
+          slot: 10,
+          drafts: 9,
+          players: [
+            { id: "1", name: "Player 1", pos: "WR", chance: 0.41 },
+            { id: "40", name: "Player 40", pos: "WR", chance: 0.2 },
+          ],
+        },
+      ]);
+    });
+
+    it("REQ-AI-13: a likely pick outside the top 30 is a known player, listed once", () => {
+      const ids = contextPlayerIds(buildDraftContext(makeInput(45, { likelyPicks })));
+      expect(ids).toContain("40");
+      expect(ids.filter((id) => id === "1")).toEqual(["1"]);
+    });
+
+    it("REQ-AI-25: a manager without history keeps his likely picks with 0 drafts", () => {
+      const ctx = buildDraftContext(
+        makeInput(45, { likelyPicks: [{ ...likelyPicks[0], managerId: null, draftCount: 0 }] }),
+      );
+      expect(ctx.likelyPicks?.[0].drafts).toBe(0);
+      expect(ctx.likelyPicks?.[0].players.length).toBe(2);
+    });
+
+    it("REQ-AI-25: the field is left out when nobody picks before the user", () => {
+      const ctx = buildDraftContext(makeInput(3, { likelyPicks: [] }));
+      expect("likelyPicks" in ctx).toBeFalse();
+      expect(ctx.available.length).toBe(3);
+    });
+  });
 });

@@ -1,7 +1,8 @@
 import type { DraftPlayerRow } from "../../models";
 import type { DraftMode } from "../../../features/draft/config/mode-weights";
 import type { ExplanationSignals } from "../../../features/draft/score-explanation.util";
-import type { AiDraftContext, AiPlayer, AiRosterPlayer } from "./ai.types";
+import type { LikelyPicks } from "../../../features/draft/utils/likely-picks.util";
+import type { AiDraftContext, AiLikelyPicks, AiPlayer, AiRosterPlayer } from "./ai.types";
 
 export const AI_CONTEXT_MAX_AVAILABLE = 30;
 
@@ -29,6 +30,7 @@ export interface AiDraftContextInput {
   rowsById: ReadonlyMap<string, DraftPlayerRow>;
   signalsByPlayer: ReadonlyMap<string, ExplanationSignals>;
   explanationsByPlayer: ReadonlyMap<string, string>;
+  likelyPicks?: readonly LikelyPicks[];
   focusPlayerId?: string;
 }
 
@@ -74,6 +76,21 @@ function toAiPlayer(row: DraftPlayerRow, rank: number, input: AiDraftContextInpu
     injury: row.injuryStatus,
     ruleExplanation: input.explanationsByPlayer.get(row.playerId) || null,
     signals: signals ? { ...signals } : {},
+  };
+}
+
+function toAiLikelyPicks(
+  { pickNo, slot, draftCount, hints }: LikelyPicks,
+  rowsById: AiDraftContextInput["rowsById"],
+): AiLikelyPicks {
+  return {
+    pick: pickNo,
+    slot,
+    drafts: draftCount,
+    players: hints.flatMap(({ playerId, chance }) => {
+      const row = rowsById.get(playerId);
+      return row ? [{ id: playerId, name: row.fullName, pos: row.position, chance }] : [];
+    }),
   };
 }
 
@@ -130,6 +147,9 @@ export function buildDraftContext(input: AiDraftContextInput): AiDraftContext {
       isNeed: n.isNeed,
     })),
     available,
+    likelyPicks: input.likelyPicks?.length
+      ? input.likelyPicks.map((pick) => toAiLikelyPicks(pick, input.rowsById))
+      : undefined,
     focusPlayerId: focusId,
   };
   return compactAi(context);
@@ -140,5 +160,8 @@ export function serializeDraftContext(context: AiDraftContext): string {
 }
 
 export function contextPlayerIds(context: AiDraftContext): string[] {
-  return [...context.myRoster.map((p) => p.id), ...context.available.map((p) => p.id)];
+  const likely = (context.likelyPicks ?? []).flatMap((pick) => pick.players);
+  return [
+    ...new Set([...context.myRoster, ...context.available, ...likely].map((player) => player.id)),
+  ];
 }

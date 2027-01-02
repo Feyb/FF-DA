@@ -124,6 +124,7 @@ export const AiAssistantStore = signalStore(
           rowsById: new Map(rows.map((r) => [r.playerId, r] as const)),
           signalsByPlayer: draftStore.wcsSignalsByPlayer(),
           explanationsByPlayer: draftStore.wcsExplanationByPlayer(),
+          likelyPicks: draftStore.likelyPicks(),
           focusPlayerId,
         });
       };

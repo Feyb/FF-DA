@@ -88,6 +88,14 @@ export interface AiRosterPlayer {
   age: number | null;
 }
 
+/** What the manager in a draft slot will probably take with one pick. */
+export interface AiLikelyPicks {
+  pick: number;
+  slot: number;
+  drafts: number;
+  players: { id: string; name: string; pos: string; chance: number }[];
+}
+
 export interface AiDraftContext {
   league: {
     name: string;
@@ -109,5 +117,6 @@ export interface AiDraftContext {
   needs: { pos: string; need: number }[];
   positionRanks?: { pos: string; rank: number; teams: number; isNeed: boolean }[];
   available: AiPlayer[];
+  likelyPicks?: AiLikelyPicks[];
   focusPlayerId?: string;
 }

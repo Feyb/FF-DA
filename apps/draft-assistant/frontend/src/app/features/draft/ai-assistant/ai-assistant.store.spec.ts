@@ -111,6 +111,18 @@ describe("AiAssistantStore", () => {
       wcsSignalsByPlayer: signal(new Map()),
       wcsExplanationByPlayer: signal(new Map()),
       draftMode: signal("startup"),
+      likelyPicks: signal([
+        {
+          pickNo: 7,
+          round: 1,
+          slot: 7,
+          rosterId: 3,
+          managerId: "user-id-3",
+          isOnClock: true,
+          draftCount: 4,
+          hints: [{ playerId: "2", chance: 0.3, reason: "Took him in 3 of 4 drafts" }],
+        },
+      ]),
       selectDetailPlayer: () => undefined,
     };
     const storage = jasmine.createSpyObj<StorageService>("StorageService", [
@@ -166,6 +178,19 @@ describe("AiAssistantStore", () => {
     const content = request.messages[0].content as { text: string }[];
     expect(content[0].text).toMatch(/^<draft_context>\{.*\}<\/draft_context>$/);
     expect(content[1].text).toBe("Any fallers worth grabbing?");
+    client.last.end();
+  });
+
+  it("REQ-AI-23, REQ-AI-24: sends the likely picks and explains their chances", async () => {
+    void store.send("Will he still be there?");
+    await tick();
+    const request = client.requests[0];
+    const content = request.messages[0].content as { text: string }[];
+    expect(content[0].text).toContain(
+      '"likelyPicks":[{"pick":7,"slot":7,"drafts":4,"players":[{"id":"2","name":"Player 2","pos":"RB","chance":0.3}]}]',
+    );
+    expect(content[0].text).not.toContain("user-id-3");
+    expect(request.system?.[0].text).toContain("likelyPicks");
     client.last.end();
   });
 

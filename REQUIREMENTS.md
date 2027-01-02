@@ -53,10 +53,20 @@ keep working without a key.
   `<draft_context>…</draft_context>` followed by the question. `max_tokens` is 450 for "Why this
   pick?" and 800 for chat; `temperature` is not set.
 
+- **REQ-AI-23** — The Draft context holds the likely picks (REQ-LP-06) in compact form: pick number,
+  draft slot, number of finished drafts, and the 5 players with id, name, position and chance.
+  Managers are named only by their draft slot. Names and user IDs of managers are not sent.
+- **REQ-AI-24** — The system prompt explains what a chance means (REQ-LP-02), that a player's chances
+  over all picks add up to the minimum chance that he is gone, and what 0 finished drafts means. "Will
+  he still be there?" is answered from the likely picks, and from the survival odds for a player who
+  is not among them.
+- **REQ-AI-25** — A manager without history keeps his likely picks with 0 drafts. When there are no
+  likely picks, the field is left out.
+
 ### Hallucination guard
 
-- **REQ-AI-13** — Player references whose id is in the request's Draft context (roster +
-  available) render as a player chip (name + position) that opens the player detail drawer.
+- **REQ-AI-13** — Player references whose id is in the request's Draft context (roster,
+  available and likely picks) render as a player chip (name + position) that opens the player detail drawer.
 - **REQ-AI-14** — Player references with an unknown id render as the plain name with a ⚠ icon and
   the tooltip "Not in FF-DA data — verify". Bare names without `[[…]]` stay plain text (no fuzzy
   matching).
