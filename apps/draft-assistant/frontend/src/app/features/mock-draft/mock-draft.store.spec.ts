@@ -6,6 +6,7 @@ import { NEVER, type Observable, of, throwError } from "rxjs";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { NflverseService } from "../../core/adapters/nflverse/nflverse.service";
 import { CfbdService } from "../../core/adapters/cfbd/cfbd.service";
+import { FantasyCalcService } from "../../core/adapters/fantasycalc/fantasycalc.service";
 import { StorageService } from "../../core/services/storage.service";
 import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
 import { DraftHistoryStore } from "../../core/services/draft-history/draft-history.store";
@@ -14,6 +15,14 @@ import type { League, LeagueRoster, LeagueUser } from "../../core/models";
 import { AppStore } from "../../core/state/app.store";
 import { MOCK_SETTINGS_STORAGE_KEY, MockDraftStore } from "./mock-draft.store";
 import { buildMockPool, earlyQbDraft } from "./mock-draft.testing";
+
+const SETTINGS = {
+  teams: 8,
+  rounds: 4,
+  userSlot: 3,
+  speed: "instant",
+  mode: "startup",
+} as const;
 
 describe("MockDraftStore", () => {
   let store: InstanceType<typeof MockDraftStore>;
@@ -58,6 +67,7 @@ describe("MockDraftStore", () => {
         {
           provide: SleeperService,
           useValue: {
+            getLeaguesByUserId: () => of([]),
             getLeagueRosters: () => rosters$,
             getLeagueUsers: () =>
               of(
@@ -68,6 +78,7 @@ describe("MockDraftStore", () => {
               ),
           },
         },
+        { provide: FantasyCalcService, useValue: { getValues: () => of([]) } },
         { provide: DraftHistoryStore, useValue: history },
         { provide: CfbdService, useValue: { rookieMetricsByName$: emptyMap$ } },
         {
@@ -83,13 +94,15 @@ describe("MockDraftStore", () => {
       ],
     });
     store = TestBed.inject(MockDraftStore);
-    store.updateSettings({ teams: 8, rounds: 4, userSlot: 3, speed: "instant", mode: "startup" });
+    TestBed.tick();
+    store.updateSettings(SETTINGS);
   });
 
-  it("persists settings", () => {
-    expect(saved.get(MOCK_SETTINGS_STORAGE_KEY)).toEqual(
-      jasmine.objectContaining({ teams: 8, rounds: 4, userSlot: 3 }),
-    );
+  it("REQ-MD-05: remembers only the speed and the league mate switch", () => {
+    expect(saved.get(MOCK_SETTINGS_STORAGE_KEY)).toEqual({
+      speed: "instant",
+      likeLeagueMates: true,
+    });
   });
 
   it("runs CPU picks until the user's slot and recommends players", async () => {
@@ -177,10 +190,13 @@ describe("MockDraftStore", () => {
   describe("like my league mates", () => {
     const league = { league_id: "league1", previous_league_id: null } as League;
     const selectLeague = () => {
+      // A running draft would keep its league.
+      store.restart();
       const app = TestBed.inject(AppStore);
       app.setUser({ user_id: "m1", username: "me", display_name: "Me", avatar: null });
       app.setSelectedLeague(league);
       TestBed.tick();
+      store.updateSettings(SETTINGS);
     };
     const picksFor = async (seed: number): Promise<string[]> => {
       await store.start(seed);

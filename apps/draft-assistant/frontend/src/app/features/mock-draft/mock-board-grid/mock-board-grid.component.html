@@ -1,30 +1,71 @@
-<div class="w-full overflow-x-auto">
-  <div class="grid gap-0.5 min-w-[max-content]" [style.grid-template-columns]="columns()">
-    <div class="text-[0.75rem] text-ink-muted flex items-center justify-center"></div>
-    @for (team of teams(); track team.slot) {
+@switch (view()) {
+  @case ("board") {
+    <div class="grid gap-0.5" [style.grid-template-columns]="columns()">
       <div
-        class="text-[0.75rem] font-semibold text-center px-1 py-1.5 truncate data-head-mine:text-primary data-head-mine:shadow-[inset_0_-3px_0_var(--primary)]"
-        [attr.data-head-mine]="team.isUser || null"
-      >
-        {{ team.name }}
-      </div>
-    }
-    @for (round of grid(); track $index; let r = $index) {
-      <div class="text-[0.75rem] text-ink-muted flex items-center justify-center">R{{ r + 1 }}</div>
-      @for (pick of round; track $index) {
-        @let player = row(pick);
+        class="sticky top-0 data-below-bar:top-14 z-2 bg-card"
+        [attr.data-below-bar]="belowBar() || null"
+      ></div>
+      @for (team of teams(); track team.slot) {
         <div
-          class="flex min-h-11 min-w-0 animate-in flex-col justify-center rounded-[6px] border border-line px-1.5 py-1 pos-tint duration-180 fade-in zoom-in-92 data-empty:animate-none data-empty:border-dashed data-empty:opacity-50 data-mine:outline-2 data-mine:-outline-offset-2 data-mine:outline-primary/45 motion-reduce:animate-none"
-          [attr.data-pos]="player?.position"
-          [attr.data-empty]="!pick || null"
-          [attr.data-mine]="teams()[$index].isUser || null"
+          class="sticky top-0 data-below-bar:top-14 z-2 bg-card text-[0.75rem] font-semibold text-center px-1 py-1.5 truncate data-head-mine:text-primary data-head-mine:shadow-[inset_0_-3px_0_var(--primary)]"
+          [attr.data-below-bar]="belowBar() || null"
+          [attr.data-head-mine]="team.isUser || null"
+          [title]="team.name"
         >
-          @if (pick && player) {
-            <span class="text-[0.75rem] font-semibold truncate">{{ player.fullName }}</span>
-            <span class="text-2xs">{{ player.position }} · {{ pick.pickNo }}</span>
-          }
+          {{ team.name }}
         </div>
       }
-    }
-  </div>
-</div>
+      @for (round of rounds(); track $index; let r = $index) {
+        <div class="text-[0.75rem] text-ink-muted flex items-center justify-center">
+          R{{ r + 1 }}
+        </div>
+        @for (cell of round; track $index) {
+          <div
+            class="flex min-h-14 min-w-0 animate-in flex-col justify-center rounded-[6px] border border-line px-1 py-1 leading-tight pos-tint duration-180 fade-in zoom-in-92 data-empty:animate-none data-empty:border-dashed data-empty:opacity-50 data-mine:outline-2 data-mine:-outline-offset-2 data-mine:outline-primary/45 motion-reduce:animate-none"
+            [attr.data-pos]="cell.player?.position"
+            [attr.data-empty]="!cell.pick || null"
+            [attr.data-mine]="cell.isUser || null"
+            [title]="cell.player?.fullName ?? ''"
+          >
+            @if (cell.player; as player) {
+              <span class="text-2xs truncate">{{ player.firstName }}</span>
+              <span class="text-[0.75rem] font-semibold truncate">{{ player.lastName }}</span>
+              <span class="text-2xs">{{ player.position }} · {{ cell.pick?.pickNo }}</span>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+  @case ("team") {
+    <label class="mb-3 flex flex-col gap-1">
+      <span class="text-xs leading-none font-medium text-muted-foreground">Team</span>
+      <select
+        z-native-select
+        aria-label="Team"
+        [ngModel]="shownSlot()"
+        (ngModelChange)="shownSlot.set($event)"
+      >
+        @for (team of teams(); track team.slot) {
+          <option [ngValue]="team.slot">{{ team.slot }}. {{ team.name }}</option>
+        }
+      </select>
+    </label>
+    <ol class="flex flex-col gap-1" aria-label="Picks of the team">
+      @for (round of rounds(); track $index; let r = $index) {
+        @let cell = round[shownSlot() - 1];
+        <li
+          class="grid min-h-10 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2 rounded-[6px] border border-line px-2 py-1 pos-tint data-empty:border-dashed data-empty:opacity-50"
+          [attr.data-pos]="cell.player?.position"
+          [attr.data-empty]="!cell.pick || null"
+        >
+          <span class="text-[0.75rem] text-ink-muted">R{{ r + 1 }}</span>
+          <span class="text-[0.875rem] font-semibold truncate">{{ cell.player?.fullName }}</span>
+          @if (cell.player; as player) {
+            <span class="text-[0.75rem]">{{ player.position }} · {{ cell.pick?.pickNo }}</span>
+          }
+        </li>
+      }
+    </ol>
+  }
+}

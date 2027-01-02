@@ -311,10 +311,10 @@ Route `/mock-draft` (nav entry "Mock"). Fully client-side practice draft against
 opponents; nothing is written to Sleeper.
 
 - **REQ-MD-01** — A lazy-loaded route `/mock-draft` and a "Mock" nav entry with its own nav icon (draft clock).
-- **REQ-MD-02** — Setup form: teams (8–14), user draft slot (1..teams or Random), rounds (1–40), format (1QB / Superflex), draft mode (`DraftMode`: startup / rookie / redraft), CPU speed.
-- **REQ-MD-03** — Defaults come from the selected Sleeper league (teams = `total_rosters` clamped to 8–14, rounds = roster size, Superflex if the league has `SUPER_FLEX`); otherwise 12 teams, 15 rounds, 1QB, startup, random slot.
+- **REQ-MD-02** — Setup form: league (REQ-MD-20), teams (4–16), user draft slot (1..teams or Random), rounds (1–40), format (1QB / Superflex), draft mode (`DraftMode`: startup / rookie / redraft), rookie class (REQ-MD-21), CPU speed. A league with more than 16 teams starts with 16 and a note.
+- **REQ-MD-03** — Settings come from the **mock league**: teams, Superflex if the league has `SUPER_FLEX`, reception points, starter slots and season. Dynasty gives a rookie mock with the league's rookie rounds, keeper a startup mock, redraft a redraft mock, the last two with one round per roster spot. Without a league: 12 teams, 15 rounds, 1QB, startup. The slot is random. A change of the mode sets the rounds of that mode.
 - **REQ-MD-04** — Startup and redraft use snake order; rookie drafts use linear order.
-- **REQ-MD-05** — The last-used settings are persisted via `StorageService` (`draftAssistant.mockDraft.settings`) and restored (clamped) on load; saved settings win over league defaults.
+- **REQ-MD-05** — Every visit starts with the settings of the league. Changes by hand last for the visit. Only CPU speed and the league mate switch are saved (`draftAssistant.mockDraft.settings`).
 - **REQ-MD-06** — The player pool is built by `PlayerNormalizationService` for the chosen `LeagueFormat` with the same sources as a real draft (rookies only in rookie mode) and ordered by Sleeper ADP (REQ-SRC-07); players without one follow in the order of the mode's **market key**, which also orders rookie drafts. CPU drafters use the 1-based place in this order (**market rank**) as ADP. The rows themselves stay unchanged.
 - **REQ-MD-07** — Player rows are cached per format/rookie combination for the page lifetime, so restarting does not refetch.
 - **REQ-MD-08** — On the user's turn, players are ranked by the same code as on the Draft page (`draft-score.util`, tiers, needs, position runs, My Rankings). The same board gives the same order (tested over whole startup, rookie and redraft drafts).
@@ -326,9 +326,12 @@ opponents; nothing is written to Sleeper.
 - **REQ-MD-14** — On the user's turn the page shows the top 5 players of the ranking with explanations (`PickExplanationComponent`) and a searchable, position-filterable list of available players; clicking Draft makes the pick.
 - **REQ-MD-15** — CPU picks animate with a selectable speed: Instant (synchronous), Fast (120 ms), Normal (600 ms). The speed can be changed during the draft.
 - **REQ-MD-16** — Undo removes the user's last pick and all CPU picks after it, returning the user to the clock.
-- **REQ-MD-17** — A board grid (rounds × teams) shows every pick, coloured by position, with the user's column highlighted.
-- **REQ-MD-18** — Restart returns to the setup form; the draft ends when all `teams × rounds` picks are made or the pool is exhausted.
+- **REQ-MD-17** — A board (rounds × teams) shows every pick, coloured by position, during and after the draft. All teams fit the page width; the user's column is highlighted and the team names stay visible while scrolling down. Where a column would be narrower than 72 px, one team shows at a time, the user's first, with a team picker.
+- **REQ-MD-18** — Restart returns to the setup form; the draft ends when all `teams × rounds` picks are made or the pool is exhausted. In the second case the end screen says so.
 - **REQ-MD-19** — End screen: the user's roster by position, all teams' roster grid, and a grade per team from the same grading as the Draft report (REQ-DG-17), best team first.
+- **REQ-MD-20** — The setup lists the user's leagues of the season and "No league". The choice counts for the mock only. It starts as the selected league and follows a change of it while the setup is open. If the leagues cannot be loaded, the selected league still works.
+- **REQ-MD-21** — A rookie mock drafts one **rookie class**. From September to April the next class is the default and the class before it can be chosen; from May to August the current class is the default and the next one can be chosen. **Prospects** whom Sleeper does not list yet come from Flock's prospect ranking, by its draft year.
+- **REQ-MD-22** — From September to April a startup mock has the switch "Include … rookies", off by default. The nth prospect gets the FantasyCalc value of the nth pick of his class (12 teams, interpolated between Early, Mid and Late), and in every other list the place that this value has among the veterans. He is marked as an estimate. Redraft mocks and all other pages have no prospects.
 
 ## Mock opponents like league mates (LM)
 

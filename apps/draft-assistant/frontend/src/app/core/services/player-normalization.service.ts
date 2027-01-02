@@ -19,6 +19,7 @@ import {
 import type { DraftMode } from "../../features/draft/config/mode-weights";
 import { matchPlayers } from "../utils/player-match.util";
 import { fullNameOf } from "../utils/player-name.util";
+import { prospectId } from "../utils/prospect.util";
 import { rookieYearOf } from "../utils/rookie-year.util";
 
 type ActivePositions = readonly ("QB" | "RB" | "WR" | "TE")[];
@@ -49,6 +50,11 @@ export interface BuildPlayerRowsInput {
   /** For a page that shows FP Rank beside dynasty values. The default is the mode of the format. */
   fpRankMode?: DraftMode;
   positions?: ActivePositions;
+  /**
+   * The rookies are the class of this draft year, with the prospects Sleeper does not list yet.
+   * The default is the class of the season, without prospects.
+   */
+  rookieClass?: number;
 }
 
 interface PlayerSources {
@@ -59,6 +65,14 @@ interface PlayerSources {
   fc?: FantasyCalcPlayer;
   ffc?: FfcAdpPlayer;
   sleeperAdp?: number;
+}
+
+interface CatalogEntry {
+  playerId: string;
+  fullName: string;
+  position: string;
+  team: string | null;
+  source: SleeperCatalogPlayer;
 }
 
 type UnrankedRow = Omit<DraftPlayerRow, "sleeperRank" | "adpDelta">;
@@ -123,7 +137,7 @@ export class PlayerNormalizationService {
     );
 
     const positionSet = new Set<string>(positions);
-    const catalog = Object.entries(playersById)
+    const listed = Object.entries(playersById)
       .filter(([, source]) => this.isActivePlayer(source))
       .filter(([, source]) => positionSet.has(source.position ?? ""))
       .map(([playerId, source]) => ({
@@ -134,6 +148,20 @@ export class PlayerNormalizationService {
         source,
       }))
       .filter((p) => p.fullName.length > 0);
+    const rookieClass = input.rookieClass ?? season;
+    const catalog =
+      input.rookieClass === undefined
+        ? listed
+        : [
+            ...listed,
+            ...missingProspects(
+              listed,
+              flockRookies.filter(
+                (p) => p.draftYear === rookieClass && positionSet.has(p.position),
+              ),
+              rookieClass,
+            ),
+          ];
 
     // Flock's playerId looks like a Sleeper ID but is a different number for newer players, so
     // it is joined by name.
@@ -144,10 +172,15 @@ export class PlayerNormalizationService {
     const fc = matchPlayers(catalog, fcPlayers, (p) => p.sleeperId);
     const ffc = matchPlayers(catalog, ffcPlayers);
 
+    // KTC marks the rookies of the season, but does not name the class.
+    const isRookie = (source: SleeperCatalogPlayer, ktcPlayer: KtcPlayer | undefined): boolean =>
+      (rookieClass === season ? ktcPlayer?.rookie : undefined) ??
+      rookieYearOf(source) === rookieClass;
+
     return this.rankRows(
       catalog
         .map(({ playerId, fullName, source }) =>
-          this.normalizePlayer(playerId, fullName, source, season, {
+          this.normalizePlayer(playerId, fullName, source, isRookie, {
             ktc: ktc.get(playerId),
             flock: flock.get(playerId),
             flockRookie: flockRookie.get(playerId),
@@ -165,7 +198,7 @@ export class PlayerNormalizationService {
     playerId: string,
     fullName: string,
     source: SleeperCatalogPlayer,
-    currentSeason: number,
+    isRookie: (source: SleeperCatalogPlayer, ktc: KtcPlayer | undefined) => boolean,
     sources: PlayerSources,
   ): UnrankedRow {
     const position = (source.position ?? "") as DraftPlayerRow["position"];
@@ -218,7 +251,7 @@ export class PlayerNormalizationService {
       team: source.team ?? null,
       age: source.age ?? null,
       yearsExp: source.years_exp ?? null,
-      rookie: ktcPlayer?.rookie ?? rookieYearOf(source) === currentSeason,
+      rookie: isRookie(source, ktcPlayer),
       ktcValue: ktcPlayer?.value ?? null,
       ktcRank: ktcPlayer?.rank ?? null,
       ktcPositionalRank,
@@ -286,6 +319,34 @@ export class PlayerNormalizationService {
       return { ...row, sleeperRank, adpDelta };
     });
   }
+}
+
+/** A veteran can share the name of a prospect, so only players who may be of the class are compared. */
+function missingProspects(
+  listed: readonly CatalogEntry[],
+  prospects: readonly FlockPlayer[],
+  rookieClass: number,
+): CatalogEntry[] {
+  const newcomers = listed.filter(({ source }) => {
+    const year = rookieYearOf(source);
+    return year === rookieClass || (year === null && !source.years_exp);
+  });
+  const found = new Set(matchPlayers(newcomers, prospects).values());
+  return prospects
+    .filter((prospect) => !found.has(prospect))
+    .map(({ playerName, position }) => ({
+      playerId: prospectId(playerName, position),
+      fullName: playerName,
+      position,
+      team: null,
+      source: {
+        full_name: playerName,
+        position,
+        team: null,
+        years_exp: 0,
+        metadata: { rookie_year: String(rookieClass) },
+      } as SleeperCatalogPlayer,
+    }));
 }
 
 // FantasyCalc has no rookie-only feed; its dynasty values include the rookies.

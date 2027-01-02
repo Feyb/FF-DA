@@ -72,8 +72,19 @@ A simulated opponent in a mock draft. Picks via `chooseCpuPick()`: samples the
 top-N available players by market rank, weighted by ADP proximity × roster need,
 using a seeded RNG.
 
+**Mock league**
+The league whose settings a mock draft uses. Starts as the selected league and can differ from it.
+
+**Rookie class**
+The players of one NFL draft year.
+
+**Prospect**
+A player of the next **Rookie class** whom Sleeper does not list yet. Exists only in mock drafts and
+has a temporary ID.
+_Avoid_: devy player, college player
+
 **League mate**
-A **Manager** of the selected league other than the user. In a mock draft a CPU drafter can stand for
+A **Manager** of the **Mock league** other than the user. In a mock draft a CPU drafter can stand for
 one and take their **Draft habits** (REQ-LM).
 
 **Market key / market rank**

@@ -18,3 +18,6 @@ well is left out, because a missing value is better than another player's value.
 
 - `fetch-nflverse-rosters.mjs` must run before the other nflverse scripts.
 - A player whose name is spelled differently in a source has no value from it.
+- Prospects of the next rookie class are not in Sleeper before the NFL draft. Only the mock draft
+  asks for them. They get a temporary ID from position and name, which is never saved or sent to
+  Sleeper, and their Sleeper row replaces it once it exists.

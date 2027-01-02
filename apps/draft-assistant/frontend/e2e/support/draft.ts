@@ -32,6 +32,18 @@ export interface DraftFixture {
 /** The app asks for the drafts of every season since Sleeper exists. */
 const SEASONS = Array.from({ length: 11 }, (_, i) => String(2017 + i));
 
+const userDraftsUrlOf = (n: number, year: string) =>
+  `${SLEEPER}/user/${managerId(n)}/drafts/nfl/${year}`;
+
+/** Answers for the seasons without a draft. A league without `addDraft` needs it on the mock page. */
+export function addDraftHistory(data: Recordings, teams = 12): void {
+  for (let n = 1; n <= teams; n++) {
+    for (const year of SEASONS) {
+      data.change<SleeperDraft[]>(userDraftsUrlOf(n, year), (drafts = []) => drafts);
+    }
+  }
+}
+
 /** Adds a draft in which manager 1, the user, picks first. */
 export function addDraft(data: Recordings, options: DraftOptions = {}): DraftFixture {
   const { league, status = "drafting", tradedPicks = [] } = options;
@@ -42,8 +54,7 @@ export function addDraft(data: Recordings, options: DraftOptions = {}): DraftFix
     league?.info.roster_positions.includes("SUPER_FLEX") ?? options.superflex ?? false;
   const season = options.season ?? league?.info.season ?? "2026";
   const slots = Array.from({ length: teams }, (_, i) => i + 1);
-  const userDraftsUrl = (n: number, year = season) =>
-    `${SLEEPER}/user/${managerId(n)}/drafts/nfl/${year}`;
+  const userDraftsUrl = (n: number) => userDraftsUrlOf(n, season);
   const number = (data.get<SleeperDraft[]>(userDraftsUrl(1))?.length ?? 0) + 1;
 
   const info: SleeperDraft = {
@@ -89,12 +100,8 @@ export function addDraft(data: Recordings, options: DraftOptions = {}): DraftFix
   const addTo = (url: string) =>
     data.change<SleeperDraft[]>(url, (drafts = []) => [info, ...drafts]);
   if (league) addTo(`${SLEEPER}/league/${info.league_id}/drafts`);
-  for (const slot of slots) {
-    addTo(userDraftsUrl(slot));
-    for (const year of SEASONS) {
-      data.change<SleeperDraft[]>(userDraftsUrl(slot, year), (drafts = []) => drafts);
-    }
-  }
+  for (const slot of slots) addTo(userDraftsUrl(slot));
+  addDraftHistory(data, teams);
   const url = `${SLEEPER}/draft/${info.draft_id}`;
   data.set(url, info);
   data.set(`${url}/picks`, draft.picks);
