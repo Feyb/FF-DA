@@ -18,12 +18,7 @@ import { PlayerNormalizationService } from "../../../core/services/player-normal
 import { StorageService } from "../../../core/services/storage.service";
 import { AppStore, onLeagueChange } from "../../../core/state/app.store";
 import { toErrorMessage } from "../../../core/utils/error.util";
-import {
-  buildConsensusInputs,
-  valueModeForLeague,
-  waiverSourceWeights,
-  WaiverValueMode,
-} from "../../waivers/waivers.util";
+import { buildConsensusInputs, waiverSourceWeights } from "../../waivers/waivers.util";
 import {
   buildPickValueCurve,
   DEFAULT_KEEPER_RULES,
@@ -58,7 +53,6 @@ interface KeepersState {
   loading: boolean;
   error: string | null;
   leagueId: string | null;
-  valueMode: WaiverValueMode;
   costDraftSeason: string | null;
   totalRounds: number;
   teams: number;
@@ -73,7 +67,6 @@ const initialState = (): KeepersState => ({
   loading: false,
   error: null,
   leagueId: null,
-  valueMode: "dynasty",
   costDraftSeason: null,
   totalRounds: 15,
   teams: 12,
@@ -170,7 +163,6 @@ export const KeepersStore = signalStore(
 
         try {
           const isSuperflex = isSuperflexLeague(league);
-          const valueMode = valueModeForLeague(league.settings);
           const [rosters, users, rows, fcDynasty, costDraft] = await Promise.all([
             firstValueFrom(sleeper.getLeagueRosters(league.league_id)),
             firstValueFrom(sleeper.getLeagueUsers(league.league_id).pipe(catchError(() => of([])))),
@@ -181,15 +173,13 @@ export const KeepersStore = signalStore(
                 receptionPoints: receptionPoints(null, league),
               },
               season: Number(league.season),
-              sources: valueMode === "dynasty" ? ["ktc", "flock"] : ["fc", "ffc", "fpAdp"],
+              sources: ["ktc", "flock"],
             }),
-            valueMode === "dynasty"
-              ? firstValueFrom(
-                  fcService
-                    .getValues(isSuperflex ? "superflex-dynasty" : "1qb-dynasty")
-                    .pipe(catchError(() => of([] as FantasyCalcPlayer[]))),
-                )
-              : Promise.resolve([] as FantasyCalcPlayer[]),
+            firstValueFrom(
+              fcService
+                .getValues(isSuperflex ? "superflex-dynasty" : "1qb-dynasty")
+                .pipe(catchError(() => of([] as FantasyCalcPlayer[]))),
+            ),
             findCostDraft(league),
           ]);
           const picks = costDraft
@@ -204,8 +194,8 @@ export const KeepersStore = signalStore(
           const fcDynastyById = new Map<string, number>();
           for (const fc of fcDynasty) if (fc.sleeperId) fcDynastyById.set(fc.sleeperId, fc.value);
           const consensus = aggregator.aggregate(
-            buildConsensusInputs(rows, valueMode, fcDynastyById),
-            { weights: waiverSourceWeights(valueMode, isSuperflex) },
+            buildConsensusInputs(rows, "dynasty", fcDynastyById),
+            { weights: waiverSourceWeights("dynasty", isSuperflex) },
           );
           const valueOf = (pid: string): number => consensus.get(pid)?.baseValue ?? 0;
           const rowById = new Map(rows.map((r) => [r.playerId, r]));
@@ -238,7 +228,6 @@ export const KeepersStore = signalStore(
 
           patchState(store, {
             loading: false,
-            valueMode,
             costDraftSeason: costDraft ? (costDraft.season ?? "?") : null,
             totalRounds: resolveDraftRounds(costDraft, league.roster_positions),
             teams: Math.max(1, league.total_rosters || rosters.length || 12),

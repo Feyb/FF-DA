@@ -56,12 +56,14 @@ export function isWaiverPosition(position: string): position is WaiverPosition {
   return (WAIVER_POSITIONS as readonly string[]).includes(position);
 }
 
-/** Sleeper `league.settings.type`: 0 redraft, 1 keeper, 2 dynasty. Keeper uses dynasty values. */
+/**
+ * Sleeper `league.settings.type`: 0 redraft, 1 keeper, 2 dynasty. Most of a keeper roster is
+ * drafted anew each year, so a free agent there counts for this season only.
+ */
 export function valueModeForLeague(
   settings: Record<string, unknown> | null | undefined,
 ): WaiverValueMode {
-  const type = Number(settings?.["type"] ?? 0);
-  return type === 1 || type === 2 ? "dynasty" : "redraft";
+  return Number(settings?.["type"]) === 2 ? "dynasty" : "redraft";
 }
 
 export function fillLineup(

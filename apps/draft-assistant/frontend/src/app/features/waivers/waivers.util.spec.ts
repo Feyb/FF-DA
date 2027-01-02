@@ -44,9 +44,9 @@ const fa = (overrides: Partial<FreeAgentInput> = {}): FreeAgentInput => ({
 
 describe("waivers.util", () => {
   describe("valueModeForLeague", () => {
-    it("maps keeper and dynasty to dynasty, everything else to redraft", () => {
+    it("maps dynasty to dynasty, keeper and everything else to redraft", () => {
       expect(valueModeForLeague({ type: 2 })).toBe("dynasty");
-      expect(valueModeForLeague({ type: 1 })).toBe("dynasty");
+      expect(valueModeForLeague({ type: 1 })).toBe("redraft");
       expect(valueModeForLeague({ type: 0 })).toBe("redraft");
       expect(valueModeForLeague({})).toBe("redraft");
       expect(valueModeForLeague(null)).toBe("redraft");

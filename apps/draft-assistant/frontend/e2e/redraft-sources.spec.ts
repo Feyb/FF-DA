@@ -26,42 +26,47 @@ test("REQ-SRC-10: a redraft shows the redraft place of a player who is high in d
   expect(data.requestsTo("assets/fantasypros/players-1qb.json")).toBe(0);
 });
 
-test("REQ-SRC-11: Waivers values a free agent of a redraft league by all three sources", async ({
-  app,
-  data,
-  page,
-}) => {
-  const values: Record<string, number> = {
-    "Jahmyr Gibbs": 1000,
-    "Bijan Robinson": 600,
-    "Jaxon Smith-Njigba": 200,
-  };
-  data.change<{ player: { name: string }; value: number }[]>(fcRedraft(1), (list = []) =>
-    list
-      .filter(({ player }) => player.name in values)
-      .map((entry) => ({ ...entry, value: values[entry.player.name] })),
-  );
-  data.set(
-    "assets/ffc/adp-half-ppr-12team.json",
-    rankedRows(data, ["Jahmyr Gibbs", "Jaxon Smith-Njigba", "Bijan Robinson"], (adp) => ({ adp })),
-  );
-  data.set(
-    "assets/fantasypros/players-redraft.json",
-    rankedRows(data, ["Bijan Robinson", "Jahmyr Gibbs", "Jaxon Smith-Njigba"], (rank) => ({
-      rank,
-      date: "2026-12-25",
-    })),
-  );
-  const league = addLeague(data, { type: "redraft", teams: 2, rosters: { 1: [], 2: [] } });
-  await app.open("/waivers", { league });
+for (const type of ["redraft", "keeper"] as const) {
+  test(`REQ-SRC-11: Waivers values a free agent of a ${type} league by all three sources`, async ({
+    app,
+    data,
+    page,
+  }) => {
+    const values: Record<string, number> = {
+      "Jahmyr Gibbs": 1000,
+      "Bijan Robinson": 600,
+      "Jaxon Smith-Njigba": 200,
+    };
+    data.change<{ player: { name: string }; value: number }[]>(fcRedraft(1), (list = []) =>
+      list
+        .filter(({ player }) => player.name in values)
+        .map((entry) => ({ ...entry, value: values[entry.player.name] })),
+    );
+    data.set(
+      "assets/ffc/adp-half-ppr-12team.json",
+      rankedRows(data, ["Jahmyr Gibbs", "Jaxon Smith-Njigba", "Bijan Robinson"], (adp) => ({
+        adp,
+      })),
+    );
+    data.set(
+      "assets/fantasypros/players-redraft.json",
+      rankedRows(data, ["Bijan Robinson", "Jahmyr Gibbs", "Jaxon Smith-Njigba"], (rank) => ({
+        rank,
+        date: "2026-12-25",
+      })),
+    );
+    const league = addLeague(data, { type, teams: 2, rosters: { 1: [], 2: [] } });
+    await app.open("/waivers", { league });
 
-  const scoreOf = (name: string) =>
-    page.getByRole("listitem").filter({ hasText: name }).getByTitle("Score = value");
-  // Gibbs 1000 + 1000 + 600 = 2600, Robinson 600 + 200 + 1000 = 1800, Smith-Njigba 200 + 600 + 200 = 1000.
-  await expect(scoreOf("Jahmyr Gibbs")).toContainText("(100 val");
-  await expect(scoreOf("Bijan Robinson")).toContainText("(69 val");
-  await expect(scoreOf("Jaxon Smith-Njigba")).toContainText("(38 val");
-});
+    await expect(page.getByText("Redraft values")).toBeVisible();
+    const scoreOf = (name: string) =>
+      page.getByRole("listitem").filter({ hasText: name }).getByTitle("Score = value");
+    // Gibbs 1000 + 1000 + 600 = 2600, Robinson 600 + 200 + 1000 = 1800, Smith-Njigba 200 + 600 + 200 = 1000.
+    await expect(scoreOf("Jahmyr Gibbs")).toContainText("(100 val");
+    await expect(scoreOf("Bijan Robinson")).toContainText("(69 val");
+    await expect(scoreOf("Jaxon Smith-Njigba")).toContainText("(38 val");
+  });
+}
 
 test("REQ-SRC-10: in a superflex redraft FP Rank shows, but does not count", async ({
   app,
