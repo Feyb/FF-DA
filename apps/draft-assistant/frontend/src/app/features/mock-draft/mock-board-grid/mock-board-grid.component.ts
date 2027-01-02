@@ -77,9 +77,9 @@ export class MockBoardGridComponent {
   }
 
   private playerOf(pick: MockBoardCell["pick"]): Cell["player"] {
-    const row = pick && this.rowById().get(pick.playerId);
-    if (!row) return null;
-    const { fullName, position } = row;
+    const player = pick && (this.rowById().get(pick.playerId) ?? pick.keptPlayer);
+    if (!player) return null;
+    const { fullName, position } = player;
     const [firstName, ...rest] = fullName.split(" ");
     return { firstName, lastName: rest.join(" "), fullName, position };
   }

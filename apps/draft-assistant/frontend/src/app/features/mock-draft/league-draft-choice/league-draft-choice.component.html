@@ -1,0 +1,11 @@
+@if (!onlyProblems() && isReady()) {
+  <z-switch
+    [zChecked]="store.settings().useLeagueDraft"
+    (zCheckedChange)="store.updateSettings({ useLeagueDraft: $event })"
+  >
+    Use the league's draft
+  </z-switch>
+}
+@if (note(); as text) {
+  <p class="mt-1 text-ink-muted text-[0.8125rem]" role="status">{{ text }}</p>
+}

@@ -16,6 +16,8 @@ export interface MockChoices {
   teams?: number;
   slot?: number;
   rounds?: number;
+  /** The default is instant. */
+  speed?: "Instant" | "Fast" | "Normal";
 }
 
 /** The setup and the board of the mock draft page. */
@@ -44,7 +46,7 @@ export class MockDraft {
       .filter({ has: page.getByRole("button", { name: "Draft" }) });
   }
 
-  async choose({ mode, teams, slot, rounds }: MockChoices): Promise<void> {
+  async choose({ mode, teams, slot, rounds, speed = "Instant" }: MockChoices): Promise<void> {
     if (mode) await this.mode.selectOption({ label: mode });
     if (teams) await this.teams.selectOption({ label: String(teams) });
     if (slot) await this.page.getByLabel("Your draft slot").selectOption({ label: String(slot) });
@@ -52,7 +54,7 @@ export class MockDraft {
       await this.rounds.fill(String(rounds));
       await this.rounds.blur();
     }
-    await this.page.getByRole("button", { name: "Instant" }).click();
+    await this.page.getByRole("button", { name: speed }).click();
   }
 
   /** A choice of "Format" or "CPU speed". */

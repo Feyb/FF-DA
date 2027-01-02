@@ -17,6 +17,8 @@ export interface MockDraftSettings {
   speed: MockSpeed;
   /** Has no effect without a selected league. */
   likeLeagueMates: boolean;
+  /** Off gives a free mock. Has no effect without a draft of the league. */
+  useLeagueDraft: boolean;
   /** The draft year of the players in a rookie mock. */
   rookieClass: number;
   /** Only in a startup mock, see `canIncludeProspects()`. */
@@ -37,6 +39,8 @@ export interface MockPick {
   /** Made by the user in this mock, so never a keeper. */
   isUser: boolean;
   isKeeper: boolean;
+  /** Of a keeper, as Sleeper has it. A kicker or defence is in no ranking. */
+  keptPlayer?: { fullName: string; position: string };
 }
 
 export const MOCK_MIN_TEAMS = 4;
@@ -107,6 +111,7 @@ export function normalizeSettings(
     speed: VALID_SPEEDS.includes(p.speed as MockSpeed) ? (p.speed as MockSpeed) : defaults.speed,
     likeLeagueMates:
       typeof p.likeLeagueMates === "boolean" ? p.likeLeagueMates : defaults.likeLeagueMates,
+    useLeagueDraft: p.useLeagueDraft ?? defaults.useLeagueDraft,
     rookieClass: p.rookieClass ?? defaults.rookieClass,
     includeProspects: p.includeProspects ?? defaults.includeProspects,
   };
@@ -127,6 +132,7 @@ export function defaultSettingsFromLeague(league: MockLeagueShape | null): MockD
     mode,
     speed: "fast",
     likeLeagueMates: true,
+    useLeagueDraft: true,
     rookieClass: defaultRookieClass(),
     includeProspects: false,
   };

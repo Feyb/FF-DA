@@ -8,6 +8,10 @@
     <app-error-state [message]="store.error()" retryLabel="Try again" (retry)="start()" />
   }
 
+  @if (store.phase() === "drafting" || store.phase() === "complete") {
+    <app-league-draft-choice [onlyProblems]="true" />
+  }
+
   @switch (store.phase()) {
     @case ("setup") {
       <z-card class="p-4">
@@ -40,12 +44,14 @@
             }
           </label>
         }
+        <app-league-draft-choice class="mb-4 block" />
         <div class="mb-4 grid gap-x-4 gap-y-3 grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
           <label class="inline-flex min-w-0 flex-col gap-1">
             <span class="text-xs leading-none font-medium text-muted-foreground">Teams</span>
             <select
               z-native-select
               [ngModel]="store.settings().teams"
+              [disabled]="store.hasLeagueOrder()"
               (ngModelChange)="setTeams($event)"
             >
               @for (n of teamOptions; track n) {
@@ -60,7 +66,8 @@
             >
             <select
               z-native-select
-              [ngModel]="store.settings().userSlot ?? 'random'"
+              [ngModel]="store.leagueSeat() ?? store.settings().userSlot ?? 'random'"
+              [disabled]="store.leagueSeat() !== null"
               (ngModelChange)="setSlot($event)"
             >
               <option ngValue="random">Random</option>

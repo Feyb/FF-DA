@@ -1,5 +1,5 @@
 import { computed, inject } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
+import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import {
   patchState,
   signalStore,
@@ -9,7 +9,17 @@ import {
   withState,
 } from "@ngrx/signals";
 import { rxMethod } from "@ngrx/signals/rxjs-interop";
-import { catchError, EMPTY, firstValueFrom, forkJoin, map, pipe, switchMap, tap } from "rxjs";
+import {
+  catchError,
+  EMPTY,
+  filter,
+  firstValueFrom,
+  forkJoin,
+  map,
+  pipe,
+  switchMap,
+  tap,
+} from "rxjs";
 import type { DraftPlayerRow, League, SleeperDraftPick } from "../../core/models";
 import { FantasyCalcService } from "../../core/adapters/fantasycalc/fantasycalc.service";
 import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
@@ -70,6 +80,7 @@ import {
   type DraftSituation,
   type MockDraftDescription,
 } from "./mock-draft-description.util";
+import { type LeagueDraft, LeagueDraftLoader, type LeagueDrafts } from "./league-draft.loader";
 import { applySafetyRule, drawPlayer } from "./mock-opponent.util";
 import { placeProspects } from "./prospect-place.util";
 import { sortLeaguesForSwitcher } from "../../shared/components/app-nav/league-switcher.util";
@@ -125,8 +136,15 @@ export interface MockTeamGrade {
 
 interface LeagueMate {
   managerId: string;
+  rosterId: number;
   name: string;
 }
+
+const keptPlayer = ({ player_id, metadata }: SleeperDraftPick): MockPick["keptPlayer"] => ({
+  fullName:
+    [metadata?.["first_name"], metadata?.["last_name"]].filter(Boolean).join(" ") || player_id,
+  position: metadata?.["position"] ?? "",
+});
 
 const toSleeperPick = (pick: MockPick): SleeperDraftPick => ({
   player_id: pick.playerId,
@@ -145,6 +163,8 @@ interface MockDraftState {
   leagues: League[];
   leaguesFailed: boolean;
   settings: MockDraftSettings;
+  /** Of the league with the ID in it, which is the mock league once they are loaded. */
+  loadedDrafts: LeagueDrafts | null;
   /** For the next start. A draft that was started keeps its own. */
   situation: DraftSituation | null;
   started: MockDraftDescription | null;
@@ -168,6 +188,7 @@ export const MockDraftStore = signalStore(
     leagues: [],
     leaguesFailed: false,
     settings: defaultSettingsFromLeague(null),
+    loadedDrafts: null,
     situation: null,
     started: null,
     userSlot: 1,
@@ -213,7 +234,19 @@ export const MockDraftStore = signalStore(
     const rosterTemplate = computed(() =>
       starterTemplate(store.settings().format, store.league()?.roster_positions),
     );
+    const leagueDrafts = computed(() => {
+      const drafts = store.loadedDrafts();
+      return drafts && drafts.leagueId === store.league()?.league_id ? drafts : null;
+    });
     return {
+      leagueDraftsLoading: computed(() => store.league() !== null && leagueDrafts() === null),
+      /** The league's unfinished draft of the chosen type, used or not. */
+      leagueDraft: computed(
+        (): LeagueDraft | null => leagueDrafts()?.byMode[store.settings().mode] ?? null,
+      ),
+      hasLeagueOrder: computed(() => description().hasLeagueOrder),
+      /** The seat of the user's team, or null if the user can choose one. */
+      leagueSeat: computed(() => description().userSlot),
       draft,
       tradedPicks,
       owners,
@@ -242,6 +275,15 @@ export const MockDraftStore = signalStore(
     const mateBySlot = computed((): Map<number, LeagueMate> => {
       const { teams, likeLeagueMates } = store.settings();
       if (!likeLeagueMates) return new Map();
+      if (store.hasLeagueOrder()) {
+        const mateByRoster = new Map(store.leagueMates().map((mate) => [mate.rosterId, mate]));
+        return new Map(
+          Object.entries(store.draft().slot_to_roster_id).flatMap(([slot, rosterId]) => {
+            const mate = mateByRoster.get(rosterId);
+            return mate && Number(slot) !== store.userSlot() ? [[Number(slot), mate] as const] : [];
+          }),
+        );
+      }
       const opponentSlots = Array.from({ length: teams }, (_, i) => i + 1).filter(
         (slot) => slot !== store.userSlot(),
       );
@@ -578,9 +620,11 @@ export const MockDraftStore = signalStore(
       playerNorm = inject(PlayerNormalizationService),
       sleeper = inject(SleeperService),
       history = inject(DraftHistoryStore),
+      leagueDraftLoader = inject(LeagueDraftLoader),
       fantasyCalc = inject(FantasyCalcService),
     ) => {
       let timer: ReturnType<typeof setTimeout> | null = null;
+      const leagueDraftsLoading$ = toObservable(store.leagueDraftsLoading);
       const rowsCache = new Map<string, DraftPlayerRow[]>();
 
       const cancelTimer = (): void => {
@@ -719,6 +763,7 @@ export const MockDraftStore = signalStore(
                 ? [
                     {
                       managerId: owner_id,
+                      rosterId: roster_id,
                       name: usersById[owner_id]?.display_name ?? `Roster ${roster_id}`,
                     },
                   ]
@@ -727,7 +772,41 @@ export const MockDraftStore = signalStore(
           }),
         );
 
+      /** The form must not contradict the order, so its teams and rounds follow the draft. */
+      const followLeagueDraft = (): void => {
+        if (store.league() === null || store.leagueDraftsLoading()) return;
+        const { useLeagueDraft, mode, rounds } = store.settings();
+        const draft = store.leagueDraft();
+        const used = useLeagueDraft && draft?.state === "ready" ? draft : null;
+        if (!used) {
+          patchState(store, { situation: null });
+          return;
+        }
+        const isNew = used.situation !== store.situation();
+        const isChosen = rounds !== roundsForMock(mode, store.league());
+        const settings = {
+          ...store.settings(),
+          teams: used.teams,
+          rounds: isNew && !isChosen ? (used.rounds ?? rounds) : rounds,
+        };
+        patchState(store, {
+          situation: used.situation,
+          settings: normalizeSettings(settings, store.settings()),
+        });
+      };
+
       return {
+        loadLeagueDrafts: rxMethod<League | null>(
+          pipe(
+            switchMap((league) =>
+              league ? leagueDraftLoader.load(league, appStore.user()?.user_id ?? null) : EMPTY,
+            ),
+            tap((loadedDrafts) => {
+              patchState(store, { loadedDrafts });
+              followLeagueDraft();
+            }),
+          ),
+        ),
         /** The draft does not wait for it; opponents take the habits once they are there. */
         loadLeagueMates: rxMethod<League | null>(
           pipe(
@@ -759,6 +838,7 @@ export const MockDraftStore = signalStore(
               defaultSettingsFromLeague(league),
             ),
           });
+          followLeagueDraft();
         },
         /**
          * The one way to give the mock a league's order, trades, keepers and the user's team. Counts
@@ -788,12 +868,12 @@ export const MockDraftStore = signalStore(
               : before.rounds;
           const settings = normalizeSettings({ ...before, rounds, ...partial }, before);
           patchState(store, { settings });
+          followLeagueDraft();
           const { speed, likeLeagueMates } = settings;
           storage.setItem(MOCK_SETTINGS_STORAGE_KEY, { speed, likeLeagueMates });
         },
         async start(seed?: number): Promise<void> {
           cancelTimer();
-          const settings = store.settings();
           const resolvedSeed = (seed ?? Date.now()) >>> 0;
           patchState(store, {
             phase: "loading",
@@ -803,6 +883,10 @@ export const MockDraftStore = signalStore(
             searchQuery: "",
           });
           try {
+            if (store.leagueDraftsLoading()) {
+              await firstValueFrom(leagueDraftsLoading$.pipe(filter((loading) => !loading)));
+            }
+            const settings = store.settings();
             const allRows = await loadRows(settings);
             const rows = buildMarketPool(allRows, settings.mode);
             if (rows.length === 0) throw new Error("No players with rankings available.");
@@ -824,6 +908,7 @@ export const MockDraftStore = signalStore(
                 playerId: keeper.player_id,
                 isUser: false,
                 isKeeper: true,
+                keptPlayer: keptPlayer(keeper),
               })),
               phase: "drafting",
             });
@@ -881,6 +966,11 @@ export const MockDraftStore = signalStore(
         }
         void store.loadLeagues();
       });
+      store.loadLeagueDrafts(
+        computed(() => store.league(), {
+          equal: (a, b) => a?.league_id === b?.league_id,
+        }),
+      );
       store.loadLeagueMates(
         computed(() => (store.settings().likeLeagueMates ? store.league() : null), {
           // The league object is replaced when its data is refreshed.

@@ -336,6 +336,11 @@ opponents; nothing is written to Sleeper.
 - **REQ-MD-22** — From September to April a startup mock has the switch "Include … rookies", off by default. The nth prospect gets the FantasyCalc value of the nth pick of his class (12 teams, interpolated between Early, Mid and Late), and in every other list the place that this value has among the veterans. He is marked as an estimate. Redraft mocks and all other pages have no prospects.
 - **REQ-MD-23** — A mock can hold a **draft situation**: order, type, reversal round, traded picks, keepers and the user's team. Traded picks belong to the new owner, keepers are gone and their picks are skipped. It counts from the start of a draft to its end, and only for the mock league and its number of teams.
 - **REQ-MD-24** — A rookie mock without rosters has no needs, neither for opponents nor for the suggestions.
+- **REQ-MD-25** — The mock uses the **league's draft** if it is of the chosen mode, not complete, no auction and has a whole order in Sleeper. It sets type, reversal round, number of teams and the user's seat, which are then fixed in the form, and the default number of rounds.
+- **REQ-MD-26** — Traded picks come from the league's draft, only those of its season.
+- **REQ-MD-27** — Of the picks in the league's draft only keepers count, also while it is running. A keeper without a ranking, such as a kicker, has his name from Sleeper on the board.
+- **REQ-MD-28** — The switch "Use the league's draft" shows when there is one. It is on at every visit; off gives a **free mock**.
+- **REQ-MD-29** — One line in the setup says where the order comes from or what could not be loaded; in a started mock only the latter shows. A start waits for the league's draft, at most 10 seconds per request. Without the draft it is a free mock, without traded picks or keepers the order still counts.
 
 ## Mock opponents like league mates (LM)
 
@@ -343,7 +348,8 @@ opponents; nothing is written to Sleeper.
   league mates". It is on until the user turns it off, and the choice is saved with the other
   settings. Without a league the switch is absent. While it is off, nothing is loaded for it.
 - **REQ-LM-02** — Each opponent stands for one manager of the league, in the order of their rosters,
-  and has the manager's name. Opponents without a league mate left draft as in REQ-MD-11. An opponent
+  and has the manager's name. With the order of the league's draft (REQ-MD-25) each one has their
+  real seat. Opponents without a league mate left draft as in REQ-MD-11. An opponent
   whose league mate has a draft history has the habits of this manager in his chances, as in the
   likely picks (REQ-LP-04) and with the limit of REQ-HO-03.
 - **REQ-LM-03** — The safety rule of REQ-MD-12 holds for league mates, too.

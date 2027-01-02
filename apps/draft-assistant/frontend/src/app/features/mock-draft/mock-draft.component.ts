@@ -18,6 +18,7 @@ import { DraftHistoryStatusComponent } from "../draft/draft-history-status/draft
 import { PickExplanationComponent } from "../draft/pick-explanation/pick-explanation.component";
 import { DRAFT_MODE_LABELS, DraftMode } from "../draft/config/mode-weights";
 import { MockBoardGridComponent } from "./mock-board-grid/mock-board-grid.component";
+import { LeagueDraftChoiceComponent } from "./league-draft-choice/league-draft-choice.component";
 import { MockDraftStore, MockPositionFilter } from "./mock-draft.store";
 import type { DraftPlayerRow } from "../../core/models";
 import { isProspect } from "../../core/utils/prospect.util";
@@ -54,6 +55,7 @@ import {
     LoadingStateComponent,
     ErrorStateComponent,
     PickExplanationComponent,
+    LeagueDraftChoiceComponent,
     MockBoardGridComponent,
   ],
 })

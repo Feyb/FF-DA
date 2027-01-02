@@ -83,6 +83,13 @@ Order, traded picks and keepers that a mock draft takes over from a league, and 
 drafts for. Without one, slot N belongs to team N. `describeMockDraft()` turns it into the same kind
 of draft object that Sleeper delivers.
 
+**League's draft**
+The unfinished Sleeper draft of the **Mock league** that fits the chosen draft mode. Gives the
+**Draft situation**. Code: `LeagueDraftLoader`.
+
+**Free mock**
+A mock draft without a **Draft situation**.
+
 **Rookie class**
 The players of one NFL draft year.
 

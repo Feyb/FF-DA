@@ -70,6 +70,7 @@ describe("MockDraftStore", () => {
           provide: SleeperService,
           useValue: {
             getLeaguesByUserId: () => of([]),
+            getLeagueDrafts: () => of([]),
             getLeagueRosters: () => rosters$,
             getLeagueUsers: () =>
               of(

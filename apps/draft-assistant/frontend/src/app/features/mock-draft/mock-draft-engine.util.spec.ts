@@ -46,6 +46,7 @@ describe("mock-draft-engine.util", () => {
         mode: "startup",
         speed: "fast",
         likeLeagueMates: true,
+        useLeagueDraft: true,
         rookieClass: defaultRookieClass(),
         includeProspects: false,
       });

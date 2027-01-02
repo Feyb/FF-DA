@@ -20,6 +20,8 @@ export interface MockDraftDescription {
   tradedPicks: readonly SleeperTradedPick[];
   keepers: readonly SleeperDraftPick[];
   userSlot: number | null;
+  /** Whether slots and roster IDs are those of the league. */
+  hasLeagueOrder: boolean;
 }
 
 /** Whether the order has one roster for each slot of the mock, and no more. */
@@ -62,5 +64,6 @@ export function describeMockDraft(
         roster_id: pick.roster_id ?? owners.get(pick.pick_no)?.rosterId ?? null,
       })),
     userSlot: userSeat ? Number(userSeat[0]) : null,
+    hasLeagueOrder: used !== null,
   };
 }
