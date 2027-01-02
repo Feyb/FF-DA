@@ -7,12 +7,16 @@
       ></div>
       @for (team of teams(); track team.slot) {
         <div
-          class="sticky top-0 data-below-bar:top-14 z-2 bg-card text-[0.75rem] font-semibold text-center px-1 py-1.5 truncate data-head-mine:text-primary data-head-mine:shadow-[inset_0_-3px_0_var(--primary)]"
+          class="sticky top-0 data-below-bar:top-14 z-2 bg-card min-w-0 rounded-[6px_6px_0_0] text-center px-1 py-1.5 data-head-mine:text-primary data-head-mine:shadow-[inset_0_-3px_0_var(--primary)]"
           [attr.data-below-bar]="belowBar() || null"
           [attr.data-head-mine]="team.isUser || null"
-          [title]="team.name"
         >
-          {{ team.name }}
+          <span class="block truncate text-[0.75rem] font-semibold" [title]="team.name">{{
+            team.name
+          }}</span>
+          @if (managerNotes().get(team.rosterId); as note) {
+            <app-manager-note [note]="note" [manager]="team.name" (opened)="openManager(team)" />
+          }
         </div>
       }
       @for (round of rounds(); track $index; let r = $index) {
@@ -59,6 +63,13 @@
         }
       </select>
     </label>
+    @if (shownTeam(); as team) {
+      @if (managerNotes().get(team.rosterId); as note) {
+        <div class="relative mb-3 rounded-[6px] border border-line px-2 py-1.5">
+          <app-manager-note [note]="note" [manager]="team.name" (opened)="openManager(team)" />
+        </div>
+      }
+    }
     <ol class="flex flex-col gap-1" aria-label="Picks of the team">
       @for (cell of teamCells(); track cell.pickNo) {
         <li

@@ -319,7 +319,7 @@ opponents; nothing is written to Sleeper.
 - **REQ-MD-05** — Every visit starts with the settings of the league. Changes by hand last for the visit. Only CPU speed and the league mate switch are saved (`draftAssistant.mockDraft.settings`).
 - **REQ-MD-06** — The player pool is built by `PlayerNormalizationService` for the chosen `LeagueFormat` with the same sources as a real draft (rookies only in rookie mode) and ordered by Sleeper ADP (REQ-SRC-07); players without one follow in the order of the mode's **market key**, which also orders rookie drafts. The rows themselves stay unchanged.
 - **REQ-MD-07** — Player rows are cached per format/rookie combination for the page lifetime, so restarting does not refetch.
-- **REQ-MD-08** — On the user's turn, players are ranked by the same code as on the Draft page (`draft-score.util`, tiers, needs, position runs, My Rankings). The same board gives the same order (tested over whole startup, rookie and redraft drafts).
+- **REQ-MD-08** — During the whole draft, players are ranked by the same code as on the Draft page (`draft-score.util`, tiers, needs, position runs, My Rankings). The same board gives the same order (tested over whole startup, rookie and redraft drafts).
 - **REQ-MD-09** — Survival odds and the waiting bonus use the user's _following_ pick when they are on the clock.
 - **REQ-MD-10** — The user's roster needs use the league's starter slots when the league format matches the mock format, else a default template (QB, 2 RB, 3 WR, TE, 2 FLEX [+ SUPER_FLEX]).
 - **REQ-MD-11** — CPU drafters draw from the chances of the live likely picks (REQ-LP), with the same expected picks, weights and limits ([ADR 0014](docs/adr/0014-mock-opponents-use-the-live-prediction.md)).
@@ -336,6 +336,9 @@ opponents; nothing is written to Sleeper.
 - **REQ-MD-22** — From September to April a startup mock has the switch "Include … rookies", off by default. The nth prospect gets the FantasyCalc value of the nth pick of his class (12 teams, interpolated between Early, Mid and Late), and in every other list the place that this value has among the veterans. He is marked as an estimate. Redraft mocks and all other pages have no prospects.
 - **REQ-MD-23** — A mock can hold a **draft situation**: order, type, reversal round, traded picks, keepers and the user's team. Traded picks belong to the new owner, keepers are gone and their picks are skipped. It counts from the start of a draft to its end, and only for the mock league and its number of teams.
 - **REQ-MD-24** — A rookie mock without rosters has no needs, neither for opponents nor for the suggestions.
+- **REQ-MD-30** — During a mock draft the "Likely Picks" card of the Draft page (REQ-LP-06 to REQ-LP-10) shows the chances the opponents draw from, without the safety rule (REQ-MD-12). It follows every pick and undo. Opponents who stand for no league mate have likely picks, but no note about a draft history.
+- **REQ-MD-31** — Ranking, need multipliers and survival odds come from the same code as on the Draft page (`draft-scores.ts`), also between the user's turns, and belong to the mock league.
+- **REQ-MD-32** — The board shows the draft habits of each league mate, as on the Draft page (REQ-MP-01). A tap opens the manager profile in the side panel (REQ-PS-01). Without league mates there are none. A restart closes the panel.
 
 ## Mock opponents like league mates (LM)
 

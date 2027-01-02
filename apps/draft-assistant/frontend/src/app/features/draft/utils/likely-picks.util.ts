@@ -40,10 +40,14 @@ export interface LikelyPlayer {
   reason: string;
 }
 
-export interface LikelyPicks extends UpcomingPick {
+export interface UpcomingManagerPick extends UpcomingPick {
   managerId: string | null;
+  /** Finished drafts of the manager. Null for an opponent of a mock draft who is no manager. */
+  draftCount: number | null;
+}
+
+export interface LikelyPicks extends UpcomingManagerPick {
   isOnClock: boolean;
-  draftCount: number;
   players: LikelyPlayer[];
 }
 
@@ -100,7 +104,7 @@ export function predictionPlayers(
   });
 }
 
-export function likelyPlayers(input: PredictionInput, adpFromRanking: boolean): LikelyPlayer[][] {
+function likelyPlayers(input: PredictionInput, adpFromRanking: boolean): LikelyPlayer[][] {
   const playerById = new Map(input.players.map((player) => [player.playerId, player]));
   return predictPicks(input).map((chances, index) => {
     const pick: PredictedPick = input.picks[index];
@@ -117,4 +121,23 @@ export function likelyPlayers(input: PredictionInput, adpFromRanking: boolean): 
         }),
       }));
   });
+}
+
+/** `managers` names who makes each of the picks in `input`, in the same order. */
+export function likelyPicksOf(
+  input: PredictionInput,
+  managers: readonly UpcomingManagerPick[],
+  { adpFromRanking, currentPickNo }: { adpFromRanking: boolean; currentPickNo: number },
+): LikelyPicks[] {
+  const likely = likelyPlayers(input, adpFromRanking);
+  return managers.map(({ pickNo, round, slot, rosterId, managerId, draftCount }, i) => ({
+    pickNo,
+    round,
+    slot,
+    rosterId,
+    managerId,
+    draftCount,
+    isOnClock: pickNo === currentPickNo,
+    players: likely[i],
+  }));
 }

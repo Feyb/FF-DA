@@ -1,5 +1,5 @@
 import { computed, DestroyRef, effect, inject, untracked } from "@angular/core";
-import { toObservable, toSignal } from "@angular/core/rxjs-interop";
+import { toSignal } from "@angular/core/rxjs-interop";
 import {
   patchState,
   signalStore,
@@ -9,7 +9,7 @@ import {
   withState,
 } from "@ngrx/signals";
 import { forkJoin, firstValueFrom, of } from "rxjs";
-import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from "rxjs/operators";
+import { catchError } from "rxjs/operators";
 import { isSleeperRookieDraft } from "../../core/adapters/sleeper/sleeper-draft.util";
 import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
 import {
@@ -27,28 +27,22 @@ import { mapRosterAvatarIds } from "./draft-board-grid/draft-board-grid.util";
 import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
 import { DraftHistoryStore } from "../../core/services/draft-history/draft-history.store";
-import type { CurrentDraft } from "../../core/services/draft-history/draft-history.util";
+import { injectCurrentDraft } from "../../core/services/draft-history/current-draft";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
 import { NflverseService } from "../../core/adapters/nflverse/nflverse.service";
-import { CfbdService, normalizeCfbdName } from "../../core/adapters/cfbd/cfbd.service";
-import { DraftMcService, McSimRequest } from "../../core/services/draft-mc.service";
-import { buildRookieScoreMap } from "./utils/rookie-score.util";
+import { CfbdService } from "../../core/adapters/cfbd/cfbd.service";
 import { ExplanationSignals, generateExplanation } from "./score-explanation.util";
 import { boardSignals } from "./utils/board-signals.util";
 import { fullNameOf } from "../../core/utils/player-name.util";
 import { buildEffScoreInputs, computeEffScores } from "./utils/efficiency-score.util";
-import { buildSchemeFitMap } from "./utils/scheme-fit.util";
-import { runHazardFactors } from "./utils/board-state.util";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { togglePositionFilter } from "../../core/utils/position-filter.util";
 import { toMapById } from "../../core/utils/array-mapping.util";
 import { DraftSortSource, rankForSortSource, sortBySortSource } from "./draft-sort.util";
 import { DraftMode, DRAFT_MODE_LABELS, NEED_WEIGHTS } from "./config/mode-weights";
 import {
-  buildRookieScoreInputs,
   buildRosterFillInfo,
-  buildSchemeFitInputs,
   computeNeedMultipliers,
   computeSmartNeeds,
   countByeWeeks,
@@ -58,17 +52,11 @@ import {
 } from "./utils/wcs-pipeline.util";
 import { countByPosition, positionStarterNeeds } from "./utils/starter-needs.util";
 import { TeamRoster } from "./utils/roster-strength.util";
-import {
-  currentPickNumber,
-  isUserOnClock,
-  nextUserPick,
-  openPicksBefore,
-  roundForPick,
-} from "./utils/pick-order.util";
+import { currentPickNumber, isUserOnClock, nextUserPick } from "./utils/pick-order.util";
 import { BoardTierInfo, computeBoardTiers, headingTiers } from "./board-tier.util";
-import { prepareBoard, scoreBoard, sortByRanking } from "./utils/draft-score.util";
+import { prepareBoard } from "./utils/draft-score.util";
 import {
-  likelyPlayers,
+  likelyPicksOf,
   type LikelyPicks,
   predictionPlayers,
   starterSlotsOf,
@@ -76,7 +64,7 @@ import {
   upcomingPicks,
 } from "./utils/likely-picks.util";
 import { managerHabits } from "./utils/draft-habits.util";
-import { oddsHabitFactors } from "./utils/pick-prediction.util";
+import { enrichedRowsOf, injectDraftScores } from "./utils/draft-scores";
 import { MyRankingsRepository } from "../my-rankings/my-rankings.repository";
 import { avoidLast, MyRankingContext } from "../my-rankings/my-rankings.util";
 
@@ -348,19 +336,10 @@ export const DraftStore = signalStore(
       managerIdBySlot().get(slot) ??
       null;
 
-    const currentDraft = computed(
-      (): CurrentDraft => ({
-        mode: store.draftMode(),
-        superflex: store.isSuperflex(),
-        ownLeagueIds: history.ownLeagueIds(),
-        now: Date.now(),
-      }),
-      // Each poll brings a new draft object.
-      {
-        equal: (a, b) =>
-          a.mode === b.mode && a.superflex === b.superflex && a.ownLeagueIds === b.ownLeagueIds,
-      },
-    );
+    const currentDraft = injectCurrentDraft(() => ({
+      mode: store.draftMode(),
+      superflex: store.isSuperflex(),
+    }));
 
     const habitsByManager = computed(() => {
       const current = currentDraft();
@@ -374,7 +353,6 @@ export const DraftStore = signalStore(
 
     return {
       picksMade,
-      /** What earlier drafts are weighted against. */
       currentDraft,
       /** The open picks before the user's next turn with their managers and habits. */
       upcomingManagerPicks: computed(() =>
@@ -393,7 +371,6 @@ export const DraftStore = signalStore(
       appStore = inject(AppStore),
       nflverse = inject(NflverseService),
       cfbd = inject(CfbdService),
-      mcService = inject(DraftMcService),
       sleeperService = inject(SleeperService),
       myRankingsRepo = inject(MyRankingsRepository),
     ) => {
@@ -432,31 +409,6 @@ export const DraftStore = signalStore(
         prepareBoard(store.rows(), format(), { aggregator, myRanking: myRanking() }),
       );
       const baseValueByPlayer = computed(() => preparedBoard().base);
-
-      const opponentPicks = computed((): number[] | null => {
-        const next = store.userNextPickNumber();
-        // The user's own pick on the clock is not an opponent's pick.
-        return next === null
-          ? null
-          : openPicksBefore(store.picks(), next).slice(store.isUserOnClock() ? 1 : 0);
-      });
-
-      const positionById = computed(
-        () => new Map(store.rows().map((r) => [r.playerId, r.position as string])),
-      );
-      const hazardFactors = computed(() => runHazardFactors(store.picks(), positionById()));
-
-      const habitFactors = computed(() => {
-        const habitsByPick = new Map(
-          store.upcomingManagerPicks().map(({ pickNo, habits }) => [pickNo, habits]),
-        );
-        const teams = Number(store.selectedDraft()?.settings?.["teams"]);
-        const picks = (opponentPicks() ?? []).map((pickNo) => ({
-          round: roundForPick(pickNo, teams),
-          habits: habitsByPick.get(pickNo) ?? null,
-        }));
-        return oddsHabitFactors(store.rows(), picks);
-      });
 
       const myPickRows = computed(() =>
         store.rows().filter((row) => store.myPickIds().has(row.playerId)),
@@ -511,40 +463,23 @@ export const DraftStore = signalStore(
         return computeEffScores(inputs);
       });
 
-      const schemeFitByPlayer = computed(() =>
-        buildSchemeFitMap(buildSchemeFitInputs(store.rows())),
-      );
-
-      const rookieScoreByPlayer = computed(() =>
-        buildRookieScoreMap(
-          buildRookieScoreInputs(store.rows(), draftPicksMap(), cfbdMetricsByName()),
-        ),
-      );
-
-      const scoreByPlayer = computed(() =>
-        scoreBoard({
-          rows: store.rows(),
-          board: preparedBoard(),
-          pickedIds: store.pickedPlayerIds(),
-          opponentPicks: opponentPicks(),
-          needMultipliers: needMultiplierByPlayer(),
-          hazardFactors: hazardFactors(),
-          habitFactors: habitFactors(),
-          avoidIds: myRanking()?.avoidIds ?? null,
-        }),
-      );
+      const { scoreByPlayer, rankedAvailable, mcConfidenceByPlayer } = injectDraftScores({
+        rows: store.rows,
+        board: preparedBoard,
+        picks: store.picks,
+        pickedIds: store.pickedPlayerIds,
+        teams: computed(() => Number(store.selectedDraft()?.settings?.["teams"])),
+        userNextPickNumber: store.userNextPickNumber,
+        isUserOnClock: store.isUserOnClock,
+        upcomingManagerPicks: store.upcomingManagerPicks,
+        needMultiplierByPlayer,
+        avoidIds: computed(() => myRanking()?.avoidIds ?? null),
+        selectedDetailPlayerId: store.selectedDetailPlayerId,
+        simulateTies: true,
+      });
       const weightedCompositeByPlayer = computed(
         () => new Map([...scoreByPlayer()].map(([playerId, s]) => [playerId, s.score])),
       );
-
-      const rankedAvailable = computed((): DraftPlayerRow[] => {
-        const picked = store.pickedPlayerIds();
-        return sortByRanking(
-          store.rows().filter((r) => !picked.has(r.playerId)),
-          preparedBoard().tiers,
-          scoreByPlayer(),
-        );
-      });
 
       const rankingPlaceByPlayer = computed(
         () => new Map(rankedAvailable().map((r, i) => [r.playerId, i + 1])),
@@ -593,89 +528,6 @@ export const DraftStore = signalStore(
         return out;
       });
 
-      // The player open in the detail drawer is always simulated, because the drawer shows the
-      // survival odds.
-      const mcTriggerSignal = computed((): McSimRequest | null => {
-        const pickNumbers = opponentPicks();
-        if (!pickNumbers || pickNumbers.length === 0) return null;
-        const scores = scoreByPlayer();
-        const { expected, tiers } = preparedBoard();
-        const undrafted = rankedAvailable().filter((r) => scores.has(r.playerId));
-        const top3 = undrafted.slice(0, 3);
-        const selectedDetailPlayerId = store.selectedDetailPlayerId();
-        const selectedInPool =
-          selectedDetailPlayerId !== null &&
-          undrafted.some((r) => r.playerId === selectedDetailPlayerId);
-
-        const topScores = top3.map((r) => scores.get(r.playerId)!.score);
-        const isTie =
-          top3.length >= 2 &&
-          top3.every((r) => tiers.get(r.playerId) === tiers.get(top3[0].playerId)) &&
-          Math.max(...topScores) - Math.min(...topScores) <= 2;
-        const tieBreakTargets = isTie ? top3.map((r) => r.playerId) : [];
-
-        const targetPlayerIds = new Set<string>(tieBreakTargets);
-        if (selectedInPool && selectedDetailPlayerId !== null) {
-          targetPlayerIds.add(selectedDetailPlayerId);
-        }
-        if (targetPlayerIds.size === 0) return null;
-
-        const simPlayers = undrafted.flatMap((r) => {
-          const pick = expected.get(r.playerId);
-          return pick
-            ? [
-                {
-                  playerId: r.playerId,
-                  ...pick,
-                  hazardFactor: hazardFactors()[r.position] ?? 1,
-                  habitFactors: habitFactors().get(r.playerId),
-                },
-              ]
-            : [];
-        });
-        const simPlayerIds = new Set(simPlayers.map((player) => player.playerId));
-        const validTargetPlayerIds = [...targetPlayerIds].filter((playerId) =>
-          simPlayerIds.has(playerId),
-        );
-        if (validTargetPlayerIds.length === 0) return null;
-
-        return {
-          players: simPlayers,
-          pickNumbers,
-          targetPlayerIds: validTargetPlayerIds,
-          trials: 1000,
-        };
-      });
-
-      const mcReqKey = (req: McSimRequest | null): string =>
-        req === null
-          ? "null"
-          : JSON.stringify([
-              req.pickNumbers,
-              [...req.targetPlayerIds].sort(),
-              // They change when the draft history has loaded.
-              req.players
-                .filter((p) => req.targetPlayerIds.includes(p.playerId))
-                .map((p) => p.habitFactors),
-            ]);
-
-      const mcConfidenceByPlayer = toSignal(
-        toObservable(mcTriggerSignal).pipe(
-          distinctUntilChanged((a, b) => mcReqKey(a) === mcReqKey(b)),
-          debounceTime(150),
-          switchMap((req) => (req ? mcService.runSimulation(req) : of({ confidence: [] }))),
-          map((result) => {
-            const m = new Map<string, number>();
-            for (const { playerId, survivalRate } of result.confidence) {
-              m.set(playerId, survivalRate);
-            }
-            return m;
-          }),
-          catchError(() => of(new Map<string, number>())),
-        ),
-        { initialValue: new Map<string, number>() },
-      );
-
       return {
         smartNeeds,
         myRanking,
@@ -697,32 +549,12 @@ export const DraftStore = signalStore(
         ngsStatsMap,
         ffOppMap,
         draftPicksMap,
-        enrichedRows: computed((): DraftPlayerRow[] => {
-          const baseMap = baseValueByPlayer();
-          const scores = scoreByPlayer();
-          const { tiers } = preparedBoard();
-          const schemeMap = schemeFitByPlayer();
-          const rookieMap = rookieScoreByPlayer();
-          const cfbdMap = cfbdMetricsByName();
-          return store.rows().map((row) => {
-            const base = baseMap.get(row.playerId);
-            const score = scores.get(row.playerId);
-            const cfbd = cfbdMap.get(normalizeCfbdName(row.fullName)) ?? null;
-            return {
-              ...row,
-              baseValue: base?.baseValue ?? null,
-              baseValueDivergence: base?.divergence ?? null,
-              pAvailAtNext: score?.pAvailAtNext ?? null,
-              waitingBonus: score?.waitingBonus ?? null,
-              rankingTier: tiers.get(row.playerId) ?? null,
-              weightedCompositeScore: score?.score ?? null,
-              rookieScore: rookieMap.get(row.playerId) ?? null,
-              schemeFit: schemeMap.get(row.playerId) ?? null,
-              dominatorRating: cfbd?.dominatorRating ?? null,
-              breakoutAge: cfbd?.breakoutAge ?? null,
-              ras: cfbd?.ras ?? null,
-            };
-          });
+        enrichedRows: enrichedRowsOf({
+          rows: store.rows,
+          board: preparedBoard,
+          scores: scoreByPlayer,
+          cfbdByName: cfbdMetricsByName,
+          nflDraftPicks: draftPicksMap,
         }),
       };
     },
@@ -757,20 +589,11 @@ export const DraftStore = signalStore(
           manager: pick.slot,
           filled: filledBy(pick),
         }));
-        const likely = likelyPlayers(
+        return likelyPicksOf(
           { mode: store.draftMode(), players, starterSlots: starterSlots(), picks: predicted },
-          adpFromRanking,
+          predicted.map((pick) => ({ ...pick, draftCount: pick.habits?.draftCount ?? 0 })),
+          { adpFromRanking, currentPickNo: currentPickNumber(picks) },
         );
-        return predicted.map(({ pickNo, round, slot, rosterId, managerId, habits }, i) => ({
-          pickNo,
-          round,
-          slot,
-          rosterId,
-          managerId,
-          isOnClock: pickNo === currentPickNumber(picks),
-          draftCount: habits?.draftCount ?? 0,
-          players: likely[i],
-        }));
       }),
     };
   }),

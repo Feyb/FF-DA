@@ -13,18 +13,25 @@ import { catchError, EMPTY, firstValueFrom, forkJoin, map, pipe, switchMap, tap 
 import type { DraftPlayerRow, League, SleeperDraftPick } from "../../core/models";
 import { FantasyCalcService } from "../../core/adapters/fantasycalc/fantasycalc.service";
 import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
+import { injectCurrentDraft } from "../../core/services/draft-history/current-draft";
 import { DraftHistoryStore } from "../../core/services/draft-history/draft-history.store";
 import { toMapById } from "../../core/utils/array-mapping.util";
 import { managerHabits, type ManagerHabits } from "../draft/utils/draft-habits.util";
+import { enrichedRowsOf, injectDraftScores } from "../draft/utils/draft-scores";
 import {
   currentPickNumber,
   nextUserPick,
-  openPicksBefore,
   pickNumberFor,
   pickOwners,
   roundForPick,
 } from "../draft/utils/pick-order.util";
-import { predictionPlayers, type UpcomingPick } from "../draft/utils/likely-picks.util";
+import {
+  type LikelyPicks,
+  likelyPicksOf,
+  predictionPlayers,
+  type UpcomingPick,
+  upcomingPicks,
+} from "../draft/utils/likely-picks.util";
 import { type PredictionInput, predictPicks } from "../draft/utils/pick-prediction.util";
 import { countByPosition, countSlots } from "../draft/utils/starter-needs.util";
 import { gradeDraftReport } from "../draft/draft-report/grade-draft-report.util";
@@ -38,9 +45,8 @@ import { rookieClass } from "../../core/utils/season.util";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { receptionPoints } from "../draft/utils/draft-format.util";
 import { boardSignals } from "../draft/utils/board-signals.util";
-import { runHazardFactors } from "../draft/utils/board-state.util";
 import { generateExplanation } from "../draft/score-explanation.util";
-import { prepareBoard, scoreBoard, sortByRanking } from "../draft/utils/draft-score.util";
+import { prepareBoard } from "../draft/utils/draft-score.util";
 import {
   buildRosterFillInfo,
   computeNeedMultipliers,
@@ -126,6 +132,7 @@ export interface MockTeamGrade {
 interface LeagueMate {
   managerId: string;
   name: string;
+  avatarId: string | null;
 }
 
 const toSleeperPick = (pick: MockPick): SleeperDraftPick => ({
@@ -158,6 +165,7 @@ interface MockDraftState {
   /** The managers of the selected league without the user, in the order of their rosters. */
   leagueMates: LeagueMate[];
   leagueMatesFailed: boolean;
+  selectedDetailPlayerId: string | null;
 }
 
 export const MockDraftStore = signalStore(
@@ -179,6 +187,7 @@ export const MockDraftStore = signalStore(
     positionFilter: "ALL",
     leagueMates: [],
     leagueMatesFailed: false,
+    selectedDetailPlayerId: null,
   }),
   withComputed((store) => {
     const description = computed(
@@ -252,25 +261,55 @@ export const MockDraftStore = signalStore(
           .map((mate, i) => [opponentSlots[i], mate]),
       );
     });
+    const mateByRoster = computed(
+      () =>
+        new Map(
+          [...mateBySlot()].map(([slot, mate]) => [
+            store.draft().slot_to_roster_id[String(slot)],
+            mate,
+          ]),
+        ),
+    );
+    const currentDraft = injectCurrentDraft(() => {
+      const { mode, format } = store.settings();
+      return { mode, superflex: format === "sf" };
+    });
+    const habitsBySlot = computed((): Map<number, ManagerHabits> => {
+      const drafts = history.draftsByManager();
+      return new Map(
+        [...mateBySlot()].flatMap(([slot, { managerId }]) => {
+          const habits = managerHabits(managerId, drafts.get(managerId) ?? [], currentDraft());
+          return habits ? [[slot, habits] as const] : [];
+        }),
+      );
+    });
     return {
       leagueMatesAvailable: computed(() => store.league() !== null),
       mateBySlot,
-      habitsBySlot: computed((): Map<number, ManagerHabits> => {
-        const { mode, format } = store.settings();
-        const current = {
-          mode,
-          superflex: format === "sf",
-          ownLeagueIds: history.ownLeagueIds(),
-          now: Date.now(),
-        };
-        const drafts = history.draftsByManager();
-        return new Map(
-          [...mateBySlot()].flatMap(([slot, { managerId }]) => {
-            const habits = managerHabits(managerId, drafts.get(managerId) ?? [], current);
-            return habits ? [[slot, habits] as const] : [];
-          }),
-        );
-      }),
+      habitsBySlot,
+      currentDraft,
+      /** Empty while the opponents stand for nobody. */
+      managerIdByRoster: computed(
+        () => new Map([...mateByRoster()].map(([rosterId, mate]) => [rosterId, mate.managerId])),
+      ),
+      rosterAvatarIds: computed(() =>
+        Object.fromEntries(
+          [...mateByRoster()].map(([rosterId, mate]) => [String(rosterId), mate.avatarId]),
+        ),
+      ),
+      /** The open picks before the user's next turn with their managers and habits. */
+      upcomingManagerPicks: computed(() =>
+        upcomingPicks(
+          store.draft(),
+          store.sleeperPicks(),
+          store.tradedPicks(),
+          store.userSlot(),
+        ).map((pick) => ({
+          ...pick,
+          managerId: mateByRoster().get(pick.rosterId ?? NaN)?.managerId ?? null,
+          habits: habitsBySlot().get(pick.slot) ?? null,
+        })),
+      ),
     };
   }),
 
@@ -304,15 +343,17 @@ export const MockDraftStore = signalStore(
       });
       const baseValueByPlayer = computed(() => preparedBoard().base);
 
-      const wcsBoard = computed((): Map<string, { wcs: number; explanation: string }> => {
-        const out = new Map<string, { wcs: number; explanation: string }>();
-        if (!store.isUserTurn()) return out;
-        const rows = store.rows();
-        const mode = store.settings().mode;
-        const nextPick = store.userNextPickNumber();
-        const currentPick = store.currentPickNo();
-        const board = preparedBoard();
+      const userRoster = computed(() =>
+        store
+          .picks()
+          .filter((p) => p.rosterId === store.userRosterId())
+          .flatMap((p) => store.rowById().get(p.playerId) ?? []),
+      );
 
+      const needMultiplierByPlayer = computed((): Map<string, number> => {
+        const rows = store.rows();
+        if (!store.hasNeeds()) return new Map(rows.map((r) => [r.playerId, 1]));
+        const mode = store.settings().mode;
         const picks = store.sleeperPicks();
         const { configuredByPos, filledByPos } = buildRosterFillInfo(
           store.rosterTemplate(),
@@ -321,12 +362,6 @@ export const MockDraftStore = signalStore(
           store.allRows(),
           [],
         );
-        const mine = store
-          .picks()
-          .filter((p) => p.rosterId === store.userRosterId())
-          .flatMap((p) => store.rowById().get(p.playerId) ?? []);
-        const qbByTeam = qbNameByTeam(mine);
-        const available = store.availableRows();
         // Same needs as in a real league, where every mock team starts with an empty roster.
         const smart = computeSmartNeeds({
           mode,
@@ -339,96 +374,91 @@ export const MockDraftStore = signalStore(
           userRosterId: store.userRosterId(),
           existingRosterPlayerIds: [],
           rows,
-          base: board.base,
+          base: preparedBoard().base,
         });
-        const needMultipliers = store.hasNeeds()
-          ? computeNeedMultipliers(
-              available,
-              mode,
-              configuredByPos,
-              filledByPos,
-              qbByTeam,
-              countByeWeeks(mine),
-              smart.active ? new Map(smart.needs.map((n) => [n.position, n])) : null,
-            )
-          : new Map<string, number>();
-        const positionById = new Map(rows.map((r) => [r.playerId, r.position as string]));
-        const scores = scoreBoard({
+        return computeNeedMultipliers(
           rows,
-          board,
-          pickedIds: store.pickedIds(),
-          opponentPicks: nextPick === null ? null : openPicksBefore(picks, nextPick).slice(1),
-          needMultipliers,
-          hazardFactors: runHazardFactors(picks, positionById),
-          avoidIds: myRanking()?.avoidIds ?? null,
-        });
-        const ranked = sortByRanking(available, board.tiers, scores);
-        const signals = boardSignals({
-          rows: ranked,
-          ranked,
-          board,
-          scores,
-          needMultipliers,
-          picks,
-          currentPickNumber: currentPick,
           mode,
-          qbByTeam,
-          cfbdByName: cfbdMetricsByName(),
-          nflDraftPicks: draftPicksMap(),
-        });
-        // Insertion order is the ranking order.
-        for (const [playerId, signal] of signals) {
-          out.set(playerId, {
-            wcs: scores.get(playerId)!.score,
-            explanation: generateExplanation(signal),
-          });
-        }
-        return out;
+          configuredByPos,
+          filledByPos,
+          qbNameByTeam(userRoster()),
+          countByeWeeks(userRoster()),
+          smart.active ? new Map(smart.needs.map((n) => [n.position, n])) : null,
+        );
+      });
+
+      const scores = injectDraftScores({
+        rows: store.rows,
+        board: preparedBoard,
+        picks: store.sleeperPicks,
+        pickedIds: store.pickedIds,
+        teams: computed(() => store.settings().teams),
+        userNextPickNumber: store.userNextPickNumber,
+        isUserOnClock: store.isUserTurn,
+        upcomingManagerPicks: store.upcomingManagerPicks,
+        needMultiplierByPlayer,
+        avoidIds: computed(() => myRanking()?.avoidIds ?? null),
+        selectedDetailPlayerId: store.selectedDetailPlayerId,
+        simulateTies: false,
       });
 
       return {
         preparedBoard,
         baseValueByPlayer,
         adpByPlayer: computed(() => preparedBoard().adp),
-        wcsBoard,
+        needMultiplierByPlayer,
+        ...scores,
+        enrichedRows: enrichedRowsOf({
+          rows: store.allRows,
+          board: preparedBoard,
+          scores: scores.scoreByPlayer,
+          cfbdByName: cfbdMetricsByName,
+          nflDraftPicks: draftPicksMap,
+        }),
+        recommendations: computed((): MockRecommendation[] => {
+          if (!store.isUserTurn()) return [];
+          const ranked = scores.rankedAvailable();
+          const signals = boardSignals({
+            rows: ranked,
+            ranked,
+            board: preparedBoard(),
+            scores: scores.scoreByPlayer(),
+            needMultipliers: needMultiplierByPlayer(),
+            picks: store.sleeperPicks(),
+            currentPickNumber: store.currentPickNo(),
+            mode: store.settings().mode,
+            qbByTeam: qbNameByTeam(userRoster()),
+            cfbdByName: cfbdMetricsByName(),
+            nflDraftPicks: draftPicksMap(),
+          });
+          return ranked
+            .filter((row) => signals.has(row.playerId))
+            .slice(0, RECOMMENDATION_COUNT)
+            .map((row) => ({
+              row,
+              adp: preparedBoard().adp.get(row.playerId) ?? null,
+              wcs: scores.scoreByPlayer().get(row.playerId)!.score,
+              explanation: generateExplanation(signals.get(row.playerId)!),
+            }));
+        }),
       };
     },
   ),
 
   withComputed((store) => ({
-    recommendations: computed((): MockRecommendation[] => {
-      const board = store.wcsBoard();
-      const rowById = store.rowById();
-      return [...board.entries()]
-        .slice(0, RECOMMENDATION_COUNT)
-        .map(([pid, v]) => ({
-          row: rowById.get(pid)!,
-          adp: store.adpByPlayer().get(pid) ?? null,
-          wcs: v.wcs,
-          explanation: v.explanation,
-        }))
-        .filter((r) => !!r.row);
-    }),
-
     playerList: computed((): MockListRow[] => {
       const q = store.searchQuery().toLowerCase().trim();
       const pos = store.positionFilter();
-      const board = store.wcsBoard();
-      const list = store
-        .availableRows()
+      return store
+        .rankedAvailable()
         .filter((r) => pos === "ALL" || r.position === pos)
         .filter((r) => !q || r.fullName.toLowerCase().includes(q))
+        .slice(0, MAX_LIST_ROWS)
         .map((row) => ({
           row,
           adp: store.adpByPlayer().get(row.playerId) ?? null,
-          wcs: board.get(row.playerId)?.wcs ?? null,
+          wcs: store.scoreByPlayer().get(row.playerId)?.score ?? null,
         }));
-      if (board.size > 0) {
-        const place = new Map([...board.keys()].map((id, i) => [id, i]));
-        const placeOf = (r: MockListRow): number => place.get(r.row.playerId) ?? place.size;
-        list.sort((a, b) => placeOf(a) - placeOf(b));
-      }
-      return list.slice(0, MAX_LIST_ROWS);
     }),
 
     teamRosters: computed((): MockTeamRoster[] => {
@@ -456,6 +486,10 @@ export const MockDraftStore = signalStore(
   })),
 
   withComputed((store) => ({
+    rosterDisplayNames: computed(() =>
+      Object.fromEntries(store.teamRosters().map((team) => [String(team.rosterId), team.name])),
+    ),
+
     /** Rounds × slots. A cell stays in the column of the slot, whoever owns the pick. */
     boardGrid: computed((): MockBoardCell[][] => {
       const draft = store.draft();
@@ -568,6 +602,25 @@ export const MockDraftStore = signalStore(
       );
       return chances;
     },
+  })),
+
+  withComputed((store) => ({
+    selectedDraft: store.draft,
+    /** What each opponent before the user's next turn will probably take, without the safety rule. */
+    likelyPicks: computed((): LikelyPicks[] => {
+      const upcoming = store.upcomingManagerPicks();
+      return likelyPicksOf(
+        store.predictionFor(upcoming),
+        upcoming.map((pick) => ({
+          ...pick,
+          draftCount: pick.managerId === null ? null : (pick.habits?.draftCount ?? 0),
+        })),
+        {
+          adpFromRanking: store.preparedBoard().adpFromRanking,
+          currentPickNo: store.currentPickNo(),
+        },
+      );
+    }),
   })),
 
   withMethods(
@@ -720,6 +773,7 @@ export const MockDraftStore = signalStore(
                     {
                       managerId: owner_id,
                       name: usersById[owner_id]?.display_name ?? `Roster ${roster_id}`,
+                      avatarId: usersById[owner_id]?.avatar ?? null,
                     },
                   ]
                 : [],
@@ -801,6 +855,7 @@ export const MockDraftStore = signalStore(
             started: null,
             picks: [],
             searchQuery: "",
+            selectedDetailPlayerId: null,
           });
           try {
             const allRows = await loadRows(settings);
@@ -856,7 +911,11 @@ export const MockDraftStore = signalStore(
             picks: [],
             error: null,
             searchQuery: "",
+            selectedDetailPlayerId: null,
           });
+        },
+        selectDetailPlayer(selectedDetailPlayerId: string | null): void {
+          patchState(store, { selectedDetailPlayerId });
         },
         setSearchQuery(searchQuery: string): void {
           patchState(store, { searchQuery });

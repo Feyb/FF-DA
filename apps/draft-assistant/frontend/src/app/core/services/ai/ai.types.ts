@@ -92,7 +92,7 @@ export interface AiRosterPlayer {
 export interface AiLikelyPicks {
   pick: number;
   slot: number;
-  drafts: number;
+  drafts: number | null;
   players: { id: string; name: string; pos: string; chance: number }[];
 }
 

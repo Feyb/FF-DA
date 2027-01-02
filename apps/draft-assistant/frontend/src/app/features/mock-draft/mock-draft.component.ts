@@ -15,6 +15,10 @@ import { PageHeaderComponent } from "../../shared/components/page-header";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
 import { DraftHistoryStatusComponent } from "../draft/draft-history-status/draft-history-status.component";
+import { provideDraftCards } from "../draft/draft-cards-source";
+import { LikelyPicksCardComponent } from "../draft/likely-picks-card/likely-picks-card.component";
+import { ManagerProfileComponent } from "../draft/manager-profile/manager-profile.component";
+import { ManagerProfilesService } from "../draft/manager-profile/manager-profiles.service";
 import { PickExplanationComponent } from "../draft/pick-explanation/pick-explanation.component";
 import { DRAFT_MODE_LABELS, DraftMode } from "../draft/config/mode-weights";
 import { MockBoardGridComponent } from "./mock-board-grid/mock-board-grid.component";
@@ -38,7 +42,7 @@ import {
   selector: "app-mock-draft",
   templateUrl: "./mock-draft.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [MockDraftStore],
+  providers: [MockDraftStore, provideDraftCards(MockDraftStore), ManagerProfilesService],
   imports: [
     DecimalPipe,
     FormsModule,
@@ -50,6 +54,8 @@ import {
     ZardNativeSelectDirective,
     ZardSwitchComponent,
     DraftHistoryStatusComponent,
+    LikelyPicksCardComponent,
+    ManagerProfileComponent,
     PageHeaderComponent,
     LoadingStateComponent,
     ErrorStateComponent,
@@ -59,6 +65,7 @@ import {
 })
 export class MockDraftComponent {
   protected readonly store = inject(MockDraftStore);
+  protected readonly managerProfiles = inject(ManagerProfilesService);
 
   protected readonly teamOptions = Array.from(
     { length: MOCK_MAX_TEAMS - MOCK_MIN_TEAMS + 1 },
@@ -185,6 +192,11 @@ export class MockDraftComponent {
 
   protected start(): void {
     void this.store.start();
+  }
+
+  protected restart(): void {
+    this.managerProfiles.openRosterId.set(null);
+    this.store.restart();
   }
 
   protected onSearch(event: Event): void {
