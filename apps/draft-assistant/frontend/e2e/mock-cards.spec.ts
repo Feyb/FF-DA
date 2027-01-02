@@ -93,3 +93,74 @@ test("REQ-MD-30: without league mates there are likely picks, but no profiles", 
   await expect(likelyPicks(page)).not.toContainText("No draft history");
   await expect(page.getByRole("button", { name: /^Draft habits of/ })).toHaveCount(0);
 });
+
+const details = (page: Page) => panel(page, "Player details");
+/** The panel keeps its last content off the page. */
+const expectClosed = (page: Page) =>
+  expect(panel(page, "Player details").locator("h2")).not.toBeInViewport();
+const oddsIn = (page: Page) =>
+  details(page)
+    .getByRole("cell", { name: "Still there" })
+    .locator("xpath=following-sibling::td[1]");
+
+test("REQ-MD-33: suggestions, player list and board open the player details", async ({
+  app,
+  data,
+  page,
+}) => {
+  for (const { player_id } of allPlayers(data)) {
+    data.set(`https://api.sleeper.com/stats/nfl/player/${player_id}`, {});
+  }
+  await app.open("/mock-draft", { league: addMockLeague(data) });
+  const mock = new MockDraft(page);
+  await mock.choose({ mode: "Startup / Dynasty", slot: 5, rounds: 4 });
+  await mock.start();
+
+  const suggestion = page.locator("ol > li").filter({ hasText: "ADP" }).first();
+  const name = await suggestion.getByRole("button").first().innerText();
+  await suggestion.click({ position: { x: 5, y: 5 } });
+  await expect(details(page).getByRole("heading", { name })).toBeVisible();
+  await expect(oddsIn(page)).toHaveText(/^\s*\d+%/);
+  await expect(details(page).getByRole("cell", { name: "Simulated" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expectClosed(page);
+
+  await page.getByPlaceholder("Search players").fill("Trey McBride");
+  await mock.players.last().getByRole("button", { name: "Trey McBride" }).click();
+  await expect(details(page).getByRole("heading", { name: "Trey McBride" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByPlaceholder("Search players")).toHaveValue("Trey McBride");
+  await expect(mock.players.last()).toContainText("Trey McBride");
+
+  // The button still drafts and opens nothing.
+  await mock.players.last().getByRole("button", { name: "Draft", exact: true }).click();
+  await expect(page.getByText("Pick 20 ·")).toBeVisible();
+  await expectClosed(page);
+
+  const board = page.locator("app-mock-board-grid");
+  await board.getByRole("button", { name: "Trey McBride" }).click();
+  await expect(details(page).getByRole("heading", { name: "Trey McBride" })).toBeVisible();
+  await expect(oddsIn(page)).toHaveText("—");
+  expect(await mock.overflow()).toBeLessThanOrEqual(0);
+  await details(page).getByRole("button", { name: "Close" }).click();
+  await expectClosed(page);
+  await expect(page.getByText("Pick 20 ·")).toBeVisible();
+});
+
+test("REQ-MD-34: a prospect opens without a request for his games", async ({ app, data, page }) => {
+  await app.open("/mock-draft", { league: addMockLeague(data) });
+  const mock = new MockDraft(page);
+  await mock.choose({ slot: 1 });
+  await mock.start();
+  await mock.players.last().waitFor();
+  await page.getByPlaceholder("Search players").fill("Jeremiah Smith");
+  await mock.players.last().getByRole("button", { name: "Jeremiah Smith" }).click();
+
+  await expect(details(page).getByRole("heading", { name: "Jeremiah Smith" })).toBeVisible();
+  await expect(details(page).getByText("Prospect")).toBeVisible();
+  await expect(details(page).getByText(/No NFL regular-season games/)).toBeVisible();
+  await expect(oddsIn(page)).toHaveText(/^\s*(\d+|<1)%/);
+  await expect(details(page).getByRole("cell", { name: "×1.00" })).toBeVisible();
+  // The recordings answer every unknown address with an error.
+  expect(app.consoleErrors).toEqual([]);
+});

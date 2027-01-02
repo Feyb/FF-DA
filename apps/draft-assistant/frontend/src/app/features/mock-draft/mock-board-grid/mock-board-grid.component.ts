@@ -44,6 +44,7 @@ export class MockBoardGridComponent {
   readonly managerNotes = input<ReadonlyMap<number, BoardNote>>(new Map());
 
   readonly managerOpened = output<number>();
+  readonly playerOpened = output<string>();
 
   private readonly width = signal<number | null>(null);
 
@@ -91,6 +92,12 @@ export class MockBoardGridComponent {
   protected openManager({ slot, rosterId }: MockTeamRoster): void {
     this.shownSlot.set(slot);
     this.managerOpened.emit(rosterId);
+  }
+
+  protected openPlayer({ pick, rosterId }: Cell): void {
+    const owner = this.teams().find((t) => t.rosterId === rosterId);
+    if (owner) this.shownSlot.set(owner.slot);
+    this.playerOpened.emit(pick!.playerId);
   }
 
   private playerOf(pick: MockBoardCell["pick"]): Cell["player"] {

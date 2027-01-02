@@ -339,6 +339,8 @@ opponents; nothing is written to Sleeper.
 - **REQ-MD-30** — During a mock draft the "Likely Picks" card of the Draft page (REQ-LP-06 to REQ-LP-10) shows the chances the opponents draw from, without the safety rule (REQ-MD-12). It follows every pick and undo. Opponents who stand for no league mate have likely picks, but no note about a draft history.
 - **REQ-MD-31** — Ranking, need multipliers and survival odds come from the same code as on the Draft page (`draft-scores.ts`), also between the user's turns, and belong to the mock league.
 - **REQ-MD-32** — The board shows the draft habits of each league mate, as on the Draft page (REQ-MP-01). A tap opens the manager profile in the side panel (REQ-PS-01). Without league mates there are none. A restart closes the panel.
+- **REQ-MD-33** — A tap on a player in the suggestions, the player list or the board opens the player details of the Draft page in the side panel (REQ-PS-01), with the scores and odds of the mock draft. "Draft" only drafts. Closing the details changes nothing in the mock.
+- **REQ-MD-34** — Details of a prospect open without a request to Sleeper for his picture or games.
 
 ## Mock opponents like league mates (LM)
 

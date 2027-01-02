@@ -20,6 +20,7 @@ import { LikelyPicksCardComponent } from "../draft/likely-picks-card/likely-pick
 import { ManagerProfileComponent } from "../draft/manager-profile/manager-profile.component";
 import { ManagerProfilesService } from "../draft/manager-profile/manager-profiles.service";
 import { PickExplanationComponent } from "../draft/pick-explanation/pick-explanation.component";
+import { PlayerDetailDrawerComponent } from "../draft/player-detail-drawer/player-detail-drawer.component";
 import { DRAFT_MODE_LABELS, DraftMode } from "../draft/config/mode-weights";
 import { MockBoardGridComponent } from "./mock-board-grid/mock-board-grid.component";
 import { MockDraftStore, MockPositionFilter } from "./mock-draft.store";
@@ -60,6 +61,7 @@ import {
     LoadingStateComponent,
     ErrorStateComponent,
     PickExplanationComponent,
+    PlayerDetailDrawerComponent,
     MockBoardGridComponent,
   ],
 })

@@ -10,10 +10,9 @@
           class="sticky top-0 data-below-bar:top-14 z-2 bg-card min-w-0 rounded-[6px_6px_0_0] text-center px-1 py-1.5 data-head-mine:text-primary data-head-mine:shadow-[inset_0_-3px_0_var(--primary)]"
           [attr.data-below-bar]="belowBar() || null"
           [attr.data-head-mine]="team.isUser || null"
+          [title]="team.name"
         >
-          <span class="block truncate text-[0.75rem] font-semibold" [title]="team.name">{{
-            team.name
-          }}</span>
+          <span class="block truncate text-[0.75rem] font-semibold">{{ team.name }}</span>
           @if (managerNotes().get(team.rosterId); as note) {
             <app-manager-note [note]="note" [manager]="team.name" (opened)="openManager(team)" />
           }
@@ -25,7 +24,7 @@
         </div>
         @for (cell of round; track $index) {
           <div
-            class="flex min-h-14 min-w-0 animate-in flex-col justify-center rounded-[6px] border border-line px-1 py-1 leading-tight pos-tint duration-180 fade-in zoom-in-92 data-empty:animate-none data-empty:border-dashed data-empty:opacity-50 data-mine:outline-2 data-mine:-outline-offset-2 data-mine:outline-primary/45 not-data-pos:data-traded:border-warning-border data-traded:shadow-[inset_3px_0_0_var(--color-warning-border)] motion-reduce:animate-none"
+            class="relative flex min-h-14 min-w-0 animate-in flex-col justify-center rounded-[6px] border border-line px-1 py-1 leading-tight pos-tint duration-180 fade-in zoom-in-92 data-empty:animate-none data-empty:border-dashed data-empty:opacity-50 data-mine:outline-2 data-mine:-outline-offset-2 data-mine:outline-primary/45 not-data-pos:data-traded:border-warning-border data-traded:shadow-[inset_3px_0_0_var(--color-warning-border)] motion-reduce:animate-none"
             [attr.data-pos]="cell.player?.position"
             [attr.data-empty]="!cell.pick || null"
             [attr.data-mine]="cell.isUser || null"
@@ -33,8 +32,15 @@
             [title]="cell.player?.fullName ?? ''"
           >
             @if (cell.player; as player) {
-              <span class="text-2xs truncate">{{ player.firstName }}</span>
-              <span class="text-[0.75rem] font-semibold truncate">{{ player.lastName }}</span>
+              <button
+                type="button"
+                class="flex min-w-0 cursor-pointer flex-col text-left before:absolute before:inset-0 before:rounded-[6px] hover:before:bg-primary/8 focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:-outline-offset-2 focus-visible:before:outline-ring"
+                [attr.aria-label]="player.fullName"
+                (click)="openPlayer(cell)"
+              >
+                <span class="text-2xs truncate">{{ player.firstName }}</span>
+                <span class="text-[0.75rem] font-semibold truncate">{{ player.lastName }}</span>
+              </button>
               <span class="text-2xs">{{ player.position }} · {{ cell.pick?.pickNo }}</span>
             }
             @if (cell.tradedTo) {
@@ -73,13 +79,19 @@
     <ol class="flex flex-col gap-1" aria-label="Picks of the team">
       @for (cell of teamCells(); track cell.pickNo) {
         <li
-          class="grid min-h-10 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2 rounded-[6px] border border-line px-2 py-1 pos-tint data-empty:border-dashed data-empty:opacity-50"
+          class="relative grid min-h-10 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2 rounded-[6px] border border-line px-2 py-1 pos-tint data-empty:border-dashed data-empty:opacity-50"
           [attr.data-pos]="cell.player?.position"
           [attr.data-empty]="!cell.pick || null"
         >
           <span class="text-[0.75rem] text-ink-muted">R{{ cell.round }}</span>
-          <span class="text-[0.875rem] font-semibold truncate">{{ cell.player?.fullName }}</span>
           @if (cell.player; as player) {
+            <button
+              type="button"
+              class="cursor-pointer truncate text-left text-[0.875rem] font-semibold before:absolute before:inset-0 before:rounded-[6px] hover:before:bg-primary/8 focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:-outline-offset-2 focus-visible:before:outline-ring"
+              (click)="openPlayer(cell)"
+            >
+              {{ player.fullName }}
+            </button>
             <span class="text-[0.75rem]">{{ player.position }} · {{ cell.pick?.pickNo }}</span>
           }
         </li>

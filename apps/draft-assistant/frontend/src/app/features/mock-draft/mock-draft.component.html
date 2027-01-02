@@ -226,11 +226,17 @@
                 <ol class="flex flex-col gap-2">
                   @for (rec of store.recommendations(); track rec.row.playerId) {
                     <li
-                      class="rounded-[10px] border border-line px-3 py-2 pos-tint"
+                      class="relative rounded-[10px] border border-line px-3 py-2 pos-tint"
                       [attr.data-pos]="rec.row.position"
                     >
                       <div class="flex items-center flex-wrap gap-x-3 gap-y-1">
-                        <span class="font-semibold">{{ rec.row.fullName }}</span>
+                        <button
+                          type="button"
+                          class="cursor-pointer text-left font-semibold before:absolute before:inset-0 before:rounded-[10px] hover:before:bg-primary/8 focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:-outline-offset-2 focus-visible:before:outline-ring"
+                          (click)="store.selectDetailPlayer(rec.row.playerId)"
+                        >
+                          {{ rec.row.fullName }}
+                        </button>
                         <span class="text-[0.8125rem] flex-auto"
                           >{{ rec.row.position }} ·
                           @if (isEstimate(rec.row)) {
@@ -244,7 +250,11 @@
                         <span class="tabular-nums font-semibold" title="Weighted Composite Score">{{
                           rec.wcs | number: "1.0-0"
                         }}</span>
-                        <button z-button (click)="store.draftPlayer(rec.row.playerId)">
+                        <button
+                          z-button
+                          class="relative"
+                          (click)="store.draftPlayer(rec.row.playerId)"
+                        >
                           Draft
                         </button>
                       </div>
@@ -278,19 +288,23 @@
               <ul class="@container max-h-128 overflow-y-auto">
                 @for (item of store.playerList(); track item.row.playerId) {
                   <li
-                    class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto_auto_2.5rem_auto] items-center gap-2 px-0 py-1 border-b border-b-line text-[0.875rem] @max-[30rem]:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem_auto]"
+                    class="relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto_auto_2.5rem_auto] items-center gap-2 px-0 py-1 border-b border-b-line text-[0.875rem] @max-[30rem]:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem_auto]"
                   >
                     <span
                       class="inline-flex justify-center rounded-[6px] border border-transparent px-1 py-0.5 text-2xs font-bold pos-tint"
                       [attr.data-pos]="item.row.position"
                       >{{ item.row.position }}</span
                     >
-                    <span class="truncate"
-                      >{{ item.row.fullName }}
+                    <button
+                      type="button"
+                      class="cursor-pointer truncate text-left before:absolute before:inset-0 before:rounded-[6px] hover:before:bg-primary/8 focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:-outline-offset-2 focus-visible:before:outline-ring"
+                      (click)="store.selectDetailPlayer(item.row.playerId)"
+                    >
+                      {{ item.row.fullName }}
                       @if (isEstimate(item.row)) {
                         <span class="text-ink-muted text-[0.8125rem]">{{ nextClass }} · est.</span>
                       }
-                    </span>
+                    </button>
                     <span class="text-ink-muted text-[0.8125rem] @max-[30rem]:hidden">{{
                       item.row.team ?? (isProspect(item.row.playerId) ? "—" : "FA")
                     }}</span>
@@ -303,6 +317,7 @@
                     <button
                       z-button
                       zType="outline"
+                      class="relative"
                       [disabled]="!store.isUserTurn()"
                       (click)="store.draftPlayer(item.row.playerId)"
                     >
@@ -367,6 +382,7 @@
           [rowById]="store.rowById()"
           [managerNotes]="managerProfiles.boardNotes()"
           (managerOpened)="managerProfiles.openRosterId.set($event)"
+          (playerOpened)="store.selectDetailPlayer($event)"
         />
       </z-card>
     }
@@ -471,10 +487,12 @@
           [rowById]="store.rowById()"
           [managerNotes]="managerProfiles.boardNotes()"
           (managerOpened)="managerProfiles.openRosterId.set($event)"
+          (playerOpened)="store.selectDetailPlayer($event)"
         />
       </z-card>
     }
   }
 
+  <app-player-detail-drawer />
   <app-manager-profile />
 </section>
