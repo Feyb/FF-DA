@@ -19,9 +19,10 @@ export const SOURCE_WEIGHTS: Record<DraftMode, Record<string, number>> = {
     ffcAdp: 0.0,
   },
   redraft: {
-    // KTC, Flock and FantasyPros are dynasty rankings and say nothing about one season.
-    fantasycalc: 0.5,
-    ffcAdp: 0.5,
+    // KTC and Flock are dynasty rankings and say nothing about one season.
+    fantasycalc: 1 / 3,
+    ffcAdp: 1 / 3,
+    fpAdp: 1 / 3,
   },
 };
 

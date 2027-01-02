@@ -1,4 +1,10 @@
+import type { ConsensusInput } from "../../core/services/consensus-aggregator.service";
 import { slotEligibility, solveLineup } from "../../core/utils/lineup-solver.util";
+import { SOURCE_WEIGHTS } from "../draft/config/mode-weights";
+import {
+  buildConsensusInputs as buildBoardInputs,
+  type ConsensusRow,
+} from "../draft/utils/wcs-pipeline.util";
 
 export type WaiverPosition = "QB" | "RB" | "WR" | "TE";
 export const WAIVER_POSITIONS: readonly WaiverPosition[] = ["QB", "RB", "WR", "TE"];
@@ -15,7 +21,7 @@ export const WAIVER_WEIGHTS = {
 
 export const WAIVER_SOURCE_WEIGHTS: Record<WaiverValueMode, Record<string, number>> = {
   dynasty: { ktc: 1, flock: 1, fc: 1 },
-  redraft: { fc: 1, ffc: 1 },
+  redraft: SOURCE_WEIGHTS.redraft,
 };
 
 export interface FaabBidTier {
@@ -218,37 +224,18 @@ export function filterFreeAgents<T extends FilterablePlayer>(
   );
 }
 
-export interface ConsensusSourceRow {
-  playerId: string;
-  position: string;
-  ktcRank: number | null;
-  averageRank: number | null;
-  fantasyCalcValue: number | null;
-  adpMean: number | null;
-}
-
-export interface ConsensusInputLike {
-  playerId: string;
-  position: string;
-  sources: { source: string; rank?: number; value?: number }[];
-}
-
 export function buildConsensusInputs(
-  rows: readonly ConsensusSourceRow[],
+  rows: readonly ConsensusRow[],
   mode: WaiverValueMode,
   fcDynastyValueById: ReadonlyMap<string, number> = new Map(),
-): ConsensusInputLike[] {
+): ConsensusInput[] {
+  if (mode === "redraft") return buildBoardInputs(rows, "redraft");
   return rows.map((row) => {
-    const sources: ConsensusInputLike["sources"] = [];
-    if (mode === "dynasty") {
-      if (row.ktcRank != null) sources.push({ source: "ktc", rank: row.ktcRank });
-      if (row.averageRank != null) sources.push({ source: "flock", rank: row.averageRank });
-      const fc = fcDynastyValueById.get(row.playerId);
-      if (fc != null) sources.push({ source: "fc", value: fc });
-    } else {
-      if (row.fantasyCalcValue != null) sources.push({ source: "fc", value: row.fantasyCalcValue });
-      if (row.adpMean != null) sources.push({ source: "ffc", rank: row.adpMean });
-    }
+    const sources: ConsensusInput["sources"] = [];
+    if (row.ktcRank != null) sources.push({ source: "ktc", rank: row.ktcRank });
+    if (row.averageRank != null) sources.push({ source: "flock", rank: row.averageRank });
+    const fc = fcDynastyValueById.get(row.playerId);
+    if (fc != null) sources.push({ source: "fc", value: fc });
     return { playerId: row.playerId, position: row.position, sources };
   });
 }

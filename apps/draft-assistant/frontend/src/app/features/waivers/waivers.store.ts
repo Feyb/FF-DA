@@ -126,7 +126,7 @@ export const WaiversStore = signalStore(
               },
               season: Number(league.season),
               // "fc" = FantasyCalc redraft; "ffc" also supplies bye weeks.
-              sources: valueMode === "dynasty" ? ["ktc", "flock", "ffc"] : ["fc", "ffc"],
+              sources: valueMode === "dynasty" ? ["ktc", "flock", "ffc"] : ["fc", "ffc", "fpAdp"],
             }),
             firstValueFrom(sleeper.getTrendingPlayers("add", 100).pipe(catchError(() => of([])))),
             valueMode === "dynasty"

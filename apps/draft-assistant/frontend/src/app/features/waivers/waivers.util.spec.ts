@@ -1,5 +1,6 @@
 /// <reference types="jasmine" />
 
+import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
 import {
   buildConsensusInputs,
   buildWaiverSuggestions,
@@ -17,6 +18,7 @@ import {
   trendingBoost,
   ValuedPlayer,
   valueModeForLeague,
+  WAIVER_SOURCE_WEIGHTS,
   WAIVER_WEIGHTS,
   weakestStarterByPosition,
 } from "./waivers.util";
@@ -228,11 +230,13 @@ describe("waivers.util", () => {
   describe("buildConsensusInputs", () => {
     const row = {
       playerId: "x",
-      position: "WR",
+      position: "WR" as const,
       ktcRank: 100,
       averageRank: 120,
+      flockRookieRank: null,
       fantasyCalcValue: 2000,
       adpMean: 150,
+      fpAdpRank: 130,
     };
 
     it("uses KTC + Flock + FC dynasty for dynasty", () => {
@@ -244,12 +248,23 @@ describe("waivers.util", () => {
       ]);
     });
 
-    it("uses FC redraft + FFC ADP for redraft", () => {
-      const [input] = buildConsensusInputs([row], "redraft");
-      expect(input.sources).toEqual([
-        { source: "fc", value: 2000 },
-        { source: "ffc", rank: 150 },
-      ]);
+    it("REQ-SRC-11: a redraft value is the one of the redraft board", () => {
+      const player = (playerId: string, value: number, adpMean: number, fpAdpRank: number) => ({
+        ...row,
+        playerId,
+        fantasyCalcValue: value,
+        adpMean,
+        fpAdpRank,
+      });
+      const rows = [player("a", 1000, 1, 2), player("b", 600, 3, 1), player("c", 200, 2, 3)];
+      const out = new ConsensusAggregatorService().aggregate(
+        buildConsensusInputs(rows, "redraft"),
+        { weights: WAIVER_SOURCE_WEIGHTS.redraft },
+      );
+      // a: 1000 + 1000 + 600 = 2600, b: 600 + 200 + 1000 = 1800, c: 200 + 600 + 200 = 1000.
+      expect(out.get("a")!.baseValue).toBeCloseTo(100, 2);
+      expect(out.get("b")!.baseValue).toBeCloseTo(69.23, 2);
+      expect(out.get("c")!.baseValue).toBeCloseTo(38.46, 2);
     });
   });
 

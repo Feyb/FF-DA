@@ -10,7 +10,10 @@ import {
   TeamRoster,
   withoutPlayers,
 } from "./roster-strength.util";
-import type { ConsensusInput } from "../../../core/services/consensus-aggregator.service";
+import type {
+  ConsensusInput,
+  SourceObservation,
+} from "../../../core/services/consensus-aggregator.service";
 import type { CfbdMetrics } from "../../../core/adapters/cfbd/cfbd.service";
 import { normalizeCfbdName } from "../../../core/adapters/cfbd/cfbd.service";
 import type { DraftMode } from "../config/mode-weights";
@@ -57,28 +60,42 @@ export function buildRosterFillInfo(
   return { configuredByPos, filledByPos };
 }
 
+export type ConsensusRow = Pick<
+  DraftPlayerRow,
+  | "playerId"
+  | "position"
+  | "ktcRank"
+  | "averageRank"
+  | "flockRookieRank"
+  | "fantasyCalcValue"
+  | "fpAdpRank"
+  | "adpMean"
+>;
+
 /**
- * Puts both redraft sources on one scale, so that a player missing from one of them is not over-
+ * Puts all redraft sources on one scale, so that a player missing from one of them is not over-
  * or underrated.
  */
-function adpToValueCurve(rows: readonly DraftPlayerRow[]): ((adp: number) => number) | null {
+function placeToValueCurve(rows: readonly ConsensusRow[]): ((place: number) => number) | null {
   const values = rows
     .map((r) => r.fantasyCalcValue)
     .filter((v): v is number => v !== null)
     .sort((a, b) => b - a);
   if (values.length === 0) return null;
   const at = (i: number): number => values[Math.min(Math.max(i, 0), values.length - 1)];
-  return (adp) => {
-    const lower = Math.floor(adp);
-    return at(lower - 1) + (adp - lower) * (at(lower) - at(lower - 1));
+  return (place) => {
+    const lower = Math.floor(place);
+    return at(lower - 1) + (place - lower) * (at(lower) - at(lower - 1));
   };
 }
 
 export function buildConsensusInputs(
-  rows: readonly DraftPlayerRow[],
+  rows: readonly ConsensusRow[],
   mode: DraftMode,
 ): ConsensusInput[] {
-  const adpValue = mode === "redraft" ? adpToValueCurve(rows) : null;
+  const valueAt = mode === "redraft" ? placeToValueCurve(rows) : null;
+  const placed = (source: string, place: number): SourceObservation =>
+    valueAt ? { source, value: valueAt(place) } : { source, rank: place };
   const inputs: ConsensusInput[] = [];
   for (const row of rows) {
     const sources: ConsensusInput["sources"] = [];
@@ -89,14 +106,8 @@ export function buildConsensusInputs(
     if (row.fantasyCalcValue !== null)
       sources.push({ source: "fantasycalc", value: row.fantasyCalcValue });
     if (row.fpAdpRank !== null)
-      sources.push({ source: mode === "rookie" ? "fpRookie" : "fpAdp", rank: row.fpAdpRank });
-    if (row.adpMean !== null) {
-      sources.push(
-        adpValue
-          ? { source: "ffcAdp", value: adpValue(row.adpMean) }
-          : { source: "ffcAdp", rank: row.adpMean },
-      );
-    }
+      sources.push(placed(mode === "rookie" ? "fpRookie" : "fpAdp", row.fpAdpRank));
+    if (row.adpMean !== null) sources.push(placed("ffcAdp", row.adpMean));
     if (sources.length === 0) continue;
     inputs.push({ playerId: row.playerId, position: row.position, sources });
   }

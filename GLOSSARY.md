@@ -352,7 +352,7 @@ A QB/RB/WR/TE in the Sleeper catalog with an NFL team who is on no roster
 **Waiver value**
 Consensus BaseValue (0-100) of a player for the league's value mode: dynasty
 (keeper/dynasty leagues: KTC + Flock + FantasyCalc dynasty) or redraft
-(FantasyCalc redraft + FFC ADP).
+(FantasyCalc redraft, FFC ADP and the FantasyPros redraft list, one third each).
 
 **Waiver score**
 Waiver value + trending boost (Sleeper 24 h trending adds) + need boost (the

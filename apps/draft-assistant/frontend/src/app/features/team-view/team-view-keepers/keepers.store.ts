@@ -181,7 +181,7 @@ export const KeepersStore = signalStore(
                 receptionPoints: receptionPoints(null, league),
               },
               season: Number(league.season),
-              sources: valueMode === "dynasty" ? ["ktc", "flock"] : ["fc", "ffc"],
+              sources: valueMode === "dynasty" ? ["ktc", "flock"] : ["fc", "ffc", "fpAdp"],
             }),
             valueMode === "dynasty"
               ? firstValueFrom(

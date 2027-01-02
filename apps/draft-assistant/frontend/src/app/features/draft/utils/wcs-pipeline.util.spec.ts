@@ -96,11 +96,51 @@ describe("wcs-pipeline.util", () => {
     expect(adp).toEqual([600, 800, 100]);
   });
 
-  it("KTC, Flock and dynasty ADP do not change a redraft value", () => {
+  describe("redraft values from three sources", () => {
+    const LIST = { fantasycalc: "fantasyCalcValue", adp: "adpMean", fantasyPros: "fpAdpRank" };
+    const redraftValues = (missing?: keyof typeof LIST): number[] => {
+      const player = (playerId: string, value: number, adpMean: number, fpAdpRank: number) =>
+        buildMockRow({
+          playerId,
+          fantasyCalcValue: value,
+          adpMean,
+          fpAdpRank,
+          ...(missing ? { [LIST[missing]]: null } : {}),
+        });
+      const rows = [player("a", 1000, 1, 2), player("b", 600, 3, 1), player("c", 200, 2, 3)];
+      const out = new ConsensusAggregatorService().aggregate(
+        buildConsensusInputs(rows, "redraft"),
+        { weights: SOURCE_WEIGHTS.redraft },
+      );
+      return ["a", "b", "c"].map((id) => Number(out.get(id)!.baseValue!.toFixed(2)));
+    };
+
+    it("REQ-SRC-10: FantasyCalc, ADP and FantasyPros count one third each", () => {
+      // a: 1000 + 1000 + 600 = 2600, b: 600 + 200 + 1000 = 1800, c: 200 + 600 + 200 = 1000.
+      expect(redraftValues()).toEqual([100, 69.23, 38.46]);
+    });
+
+    it("REQ-SRC-10: when one source is missing, the others share its weight", () => {
+      // a: 1000 + 1000 = 2000, b: 600 + 200 = 800, c: 200 + 600 = 800.
+      expect(redraftValues("fantasyPros")).toEqual([100, 40, 40]);
+      // a: 1000 + 600 = 1600, b: 600 + 1000 = 1600, c: 200 + 200 = 400.
+      expect(redraftValues("adp")).toEqual([100, 100, 25]);
+      // Without values to read from, a place counts by the rank curve of REQ-WCS-02.
+      expect(redraftValues("fantasycalc")).toEqual([100, 99.5, 99]);
+    });
+  });
+
+  it("KTC and Flock do not change a redraft value", () => {
     const aggregate = (over: Partial<DraftPlayerRow>) => {
       const rows = [
-        buildMockRow({ playerId: "a", fantasyCalcValue: 1000, adpMean: 1 }),
-        buildMockRow({ playerId: "b", fantasyCalcValue: 600, adpMean: 2, ...over }),
+        buildMockRow({ playerId: "a", fantasyCalcValue: 1000, adpMean: 1, fpAdpRank: 1 }),
+        buildMockRow({
+          playerId: "b",
+          fantasyCalcValue: 600,
+          adpMean: 2,
+          fpAdpRank: 2,
+          ...over,
+        }),
       ];
       return new ConsensusAggregatorService()
         .aggregate(buildConsensusInputs(rows, "redraft"), { weights: SOURCE_WEIGHTS.redraft })
@@ -108,9 +148,7 @@ describe("wcs-pipeline.util", () => {
     };
     const base = aggregate({});
     expect(base).toBeCloseTo(60, 5);
-    expect(aggregate({ ktcRank: 300, averageRank: 300, fpAdpRank: 1, flockRookieRank: 1 })).toBe(
-      base,
-    );
+    expect(aggregate({ ktcRank: 300, averageRank: 300, flockRookieRank: 1 })).toBe(base);
   });
 
   it("computeNeedMultipliers boosts empty starters and clamps", () => {
