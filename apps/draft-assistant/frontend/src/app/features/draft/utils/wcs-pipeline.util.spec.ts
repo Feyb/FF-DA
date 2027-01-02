@@ -7,9 +7,9 @@ import {
   buildSchemeFitInputs,
   computeNeedMultipliers,
   computeStarterSlotNeeds,
-  positionStarterNeeds,
   recentNflRound,
 } from "./wcs-pipeline.util";
+import { positionStarterNeeds } from "./starter-needs.util";
 import type { DraftPlayerRow } from "../../../core/models";
 import { type DraftMode, SOURCE_WEIGHTS, NEED_LIMITS } from "../config/mode-weights";
 import { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";

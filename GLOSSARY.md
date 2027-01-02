@@ -98,6 +98,10 @@ _Avoid_: tendency, pattern
 **Manager profile**
 The view of a manager's draft habits, most drafted players and positions by round.
 
+**Likely pick**
+A player with the chance that a manager takes him with a certain pick, after the picks before it.
+Code: `predictPicks()`.
+
 ## Draft ranking terms
 
 **Draft score**

@@ -173,6 +173,35 @@ What the draft history says about each manager. It is information only and never
   on a desktop. It counts his positions by round in drafts of the same kind as the opened one, or
   else in the kind he drafted most.
 
+## Likely picks (LP)
+
+Who the managers before the user's next turn will probably take. One module predicts
+(`pick-prediction.util.ts`).
+
+- **REQ-LP-01** — For one pick, the chances of all open players add up to 100 %. Taken players have
+  none.
+- **REQ-LP-02** — A chance is the probability that the manager takes the player with that pick, after
+  the picks before it. It is not the chance that the player is gone.
+- **REQ-LP-03** — Inputs without history are the distance between pick and ADP, the order of the
+  players left and the manager's open starting spots. A player who fell far past his ADP is less
+  likely. Players already on the manager's roster count.
+- **REQ-LP-04** — Habits compare a manager with the others in the same drafts: how often he took a
+  player, and how often a position in this part of the draft (rounds 1–3, 4–7, 8–11, later). Drafts
+  count by their weight (REQ-HIST-03), and a few drafts change little.
+- **REQ-LP-05** — Each hint has one reason, the first that applies: he took the player at least
+  twice and more often than others; he took the position in at least 3 drafts and at least 1.5 times
+  as often as others; an open starting spot; the ADP, or the ranking place when there is no ADP.
+- **REQ-LP-06** — Hints cover the pick on the clock and all open picks before the user's next turn.
+  The user's own pick is left out and not predicted. Without a next turn only the pick on the clock
+  is shown.
+- **REQ-LP-07** — A traded pick shows the hints of the manager who owns it now.
+- **REQ-LP-08** — The "Likely Picks" card lists the managers. A tap shows the 5 most likely players
+  with chance and reason, in falling order.
+- **REQ-LP-09** — The hints update after each pick. When the open pick was made, the next manager is
+  opened.
+- **REQ-LP-10** — A manager without finished drafts is marked "No draft history" once the history has
+  loaded. His hints come from ADP and open starting spots.
+
 ## Draft sources (SRC)
 
 | ID         | Requirement                                                                                                                                                                                                                                                                                                                                          |

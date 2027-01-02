@@ -21,6 +21,7 @@ import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
 import { DraftControlsCardComponent } from "./draft-controls-card/draft-controls-card.component";
 import { BestAvailableCardComponent } from "./best-available-card/best-available-card.component";
+import { LikelyPicksCardComponent } from "./likely-picks-card/likely-picks-card.component";
 import { DraftPlayerListComponent } from "./draft-player-list/draft-player-list.component";
 import { DraftTierAlertsComponent } from "./draft-tier-alerts/draft-tier-alerts.component";
 import { DraftHistoryStatusComponent } from "./draft-history-status/draft-history-status.component";
@@ -57,6 +58,7 @@ import { draftTeamsCount } from "./draft-report/draft-report-input.util";
     LoadingStateComponent,
     ErrorStateComponent,
     DraftControlsCardComponent,
+    LikelyPicksCardComponent,
     BestAvailableCardComponent,
     DraftPlayerListComponent,
     DraftTierAlertsComponent,

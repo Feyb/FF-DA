@@ -1,0 +1,85 @@
+@if (picks().length > 0) {
+  <section class="dense-card" aria-label="Likely picks">
+    <header class="dense-card-head">
+      <h2>Likely Picks</h2>
+      <span class="dense-card-hint">{{ scopeLabel() }}</span>
+    </header>
+    <ul class="divide-y divide-line-subtle">
+      @for (pick of shownPicks(); track pick.pickNo) {
+        @let isOpen = openPickNo() === pick.pickNo;
+        <li>
+          <button
+            type="button"
+            class="grid w-full cursor-pointer grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-2 px-3 py-1.5 text-left hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            [attr.aria-expanded]="isOpen"
+            [attr.aria-controls]="'likely-picks-' + pick.pickNo"
+            (click)="toggle(pick.pickNo)"
+          >
+            <span class="text-xs font-bold tabular-nums text-ink-muted">{{ pick.label }}</span>
+            <span class="min-w-0">
+              <span class="flex items-center gap-1.5">
+                <span class="truncate text-sm font-semibold">{{ pick.manager }}</span>
+                @if (pick.isOnClock) {
+                  <span
+                    class="shrink-0 rounded-full bg-primary px-1.5 py-0.25 text-2xs font-semibold text-primary-foreground"
+                    >On the clock</span
+                  >
+                }
+                @if (pick.hasNoHistory) {
+                  <span
+                    class="shrink-0 rounded-full bg-surface-muted px-1.5 py-0.25 text-2xs font-semibold text-ink-muted"
+                    title="These hints come from ADP and open starting spots only"
+                    >No draft history</span
+                  >
+                }
+              </span>
+              @if (!isOpen) {
+                <span class="block truncate text-xs text-ink-muted">{{ pick.preview }}</span>
+              }
+            </span>
+            <ng-icon
+              class="text-muted-foreground transition-transform duration-150 data-open:rotate-180"
+              [attr.data-open]="isOpen || null"
+              aria-hidden="true"
+              name="lucideChevronDown"
+            />
+          </button>
+          @if (isOpen) {
+            <ol
+              class="flex flex-col gap-1 px-3 pb-2"
+              [id]="'likely-picks-' + pick.pickNo"
+              [attr.aria-label]="'Likely picks of ' + pick.manager"
+            >
+              @for (hint of pick.hints; track hint.playerId) {
+                <li
+                  class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2"
+                  [attr.data-pos]="hint.position"
+                >
+                  <img class="size-7" [appHeadshot]="hint.playerId" alt="" />
+                  <span class="min-w-0">
+                    <span class="flex items-center gap-1.5">
+                      <span
+                        class="shrink-0 rounded bg-pos-soft px-1.25 py-0.25 text-[0.65rem] font-bold text-pos-ink"
+                        >{{ hint.position }}</span
+                      >
+                      <span class="truncate text-sm font-semibold">{{ hint.fullName }}</span>
+                    </span>
+                    <span class="block text-xs text-ink-muted">{{ hint.reason }}</span>
+                  </span>
+                  <span class="text-sm font-bold tabular-nums">{{ hint.chance }}</span>
+                </li>
+              }
+            </ol>
+          }
+        </li>
+      }
+    </ul>
+    @if (hasMore()) {
+      <div class="border-t border-line-subtle px-3 py-1">
+        <button z-button zType="ghost" zSize="sm" type="button" (click)="showAll.set(!showAll())">
+          {{ showAll() ? "Show fewer" : "Show all " + picks().length + " picks" }}
+        </button>
+      </div>
+    }
+  </section>
+}
