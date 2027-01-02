@@ -90,6 +90,18 @@
                     >{{ row.trend === null ? "—" : signed(row.trend) }}</span
                   >
                 </p>
+                <a
+                  z-button
+                  zType="outline"
+                  zSize="sm"
+                  class="self-start"
+                  routerLink="/trades"
+                  [queryParams]="row.calcQuery"
+                  replaceUrl
+                >
+                  <ng-icon name="lucideScale" data-icon="inline-start" />
+                  Open in calculator
+                </a>
               </li>
             }
           </ul>
