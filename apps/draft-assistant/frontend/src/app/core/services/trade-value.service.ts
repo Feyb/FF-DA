@@ -66,18 +66,20 @@ export interface ParsedFcPick {
 }
 
 /**
- * FantasyCalc names picks "2027 1st", "2026 Early 1st" or "2026 Pick 1.05"; the generic id is
- * `FP_{season}_{round}`.
+ * FantasyCalc names picks "2027 1st", "2027 1st (Early)", "2026 Early 1st" or "2026 Pick 1.05";
+ * the generic id is `FP_{season}_{round}`.
  */
 export function parseFcPickEntry(
   entry: Pick<FantasyCalcPlayer, "playerName" | "sleeperId">,
 ): ParsedFcPick | null {
   const name = entry.playerName.trim();
-  const tiered = /^(\d{4})\s+(?:(Early|Mid|Late)\s+)?(\d+)(?:st|nd|rd|th)\b/i.exec(name);
+  const tiered =
+    /^(\d{4})\s+(?:(Early|Mid|Late)\s+)?(\d+)(?:st|nd|rd|th)\b(?:\s+\((Early|Mid|Late)\))?/i.exec(
+      name,
+    );
   if (tiered) {
-    const tier = tiered[2]
-      ? ((tiered[2][0].toUpperCase() + tiered[2].slice(1).toLowerCase()) as PickTier)
-      : null;
+    const word = tiered[2] ?? tiered[4];
+    const tier = word ? ((word[0].toUpperCase() + word.slice(1).toLowerCase()) as PickTier) : null;
     return { season: tiered[1], round: Number(tiered[3]), tier };
   }
   const slot = /^(\d{4})\s+(?:Pick|Round)\s+(\d+)\.(\d+)/i.exec(name);
