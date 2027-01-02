@@ -5,7 +5,7 @@ import { SleeperAdpService } from "../../../core/adapters/sleeper/sleeper-adp.se
 import { DraftHistoryStore } from "../../../core/services/draft-history/draft-history.store";
 import type { HistoryDraft } from "../../../core/services/draft-history/draft-history.util";
 import { pickSleeperAdpList } from "../../../core/services/player-normalization.service";
-import { DraftStore } from "../draft.store";
+import { DRAFT_CARDS_SOURCE } from "../draft-cards-source";
 import { boardNote, type BoardNote, buildManagerProfile } from "./manager-profile.util";
 
 type AdpByDraft = ReadonlyMap<string, ReadonlyMap<string, number>>;
@@ -16,10 +16,10 @@ interface SeasonAdp {
 
 const NO_ADP: AdpByDraft = new Map();
 
-/** The habits of the managers in the opened draft, for the board and the profile. */
+/** The habits of the managers in the draft of the page, for the board and the profile. */
 @Injectable()
 export class ManagerProfilesService {
-  private readonly draft = inject(DraftStore);
+  private readonly draft = inject(DRAFT_CARDS_SOURCE);
   private readonly history = inject(DraftHistoryStore);
   private readonly adp = inject(SleeperAdpService);
 
