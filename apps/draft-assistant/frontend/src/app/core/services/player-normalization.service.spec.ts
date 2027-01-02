@@ -33,6 +33,14 @@ describe("PlayerNormalizationService", () => {
     "13276": { full_name: "Omar Cooper", position: "WR", team: null },
     "13277": { full_name: "Somebody Else", position: "WR", team: "NYJ" },
   };
+  const inactive = { position: "QB", active: true, status: "Inactive", injury_status: "IR" };
+  const withInactive: Record<string, SleeperCatalogPlayer> = {
+    ...catalog,
+    "1": { ...inactive, full_name: "On Reserve", team: "BAL" },
+    "2": { ...inactive, full_name: "Without Team", team: null },
+    "3": { ...inactive, full_name: "Retired Player", team: "BAL", active: false },
+  };
+  let players = catalog;
   const getValues = jasmine.createSpy("getValues");
   const getAdp = jasmine.createSpy("getAdp");
   const getRankings = jasmine.createSpy("getRankings");
@@ -41,6 +49,7 @@ describe("PlayerNormalizationService", () => {
   let flockPlayers: FlockPlayer[];
 
   beforeEach(() => {
+    players = catalog;
     ktcPlayers = [
       ktc("Kenneth Walker III"),
       ktc("Omar Cooper Jr.", { position: "WR", team: "FA", rookie: true, value: 3000 }),
@@ -56,7 +65,7 @@ describe("PlayerNormalizationService", () => {
     getSleeperAdp.and.returnValue(of(new Map([["8151", 12.3]])));
     TestBed.configureTestingModule({
       providers: [
-        { provide: SleeperService, useValue: { getAllPlayers: () => of(catalog) } },
+        { provide: SleeperService, useValue: { getAllPlayers: () => of(players) } },
         { provide: KtcRatingService, useValue: { fetchPlayers: () => of(ktcPlayers) } },
         {
           provide: FlockRatingService,
@@ -87,6 +96,14 @@ describe("PlayerNormalizationService", () => {
 
   const load = (format: LeagueFormat) =>
     TestBed.inject(PlayerNormalizationService).buildPlayerRows({ format, season: 2026 });
+
+  it("REQ-SRC-16: lists an injured reserve player of an NFL team, but nobody who has no team", async () => {
+    players = withInactive;
+    const names = (await load({ isSuperflex: false, mode: "startup" })).map((r) => r.fullName);
+    expect(names).toContain("On Reserve");
+    expect(names).not.toContain("Without Team");
+    expect(names).not.toContain("Retired Player");
+  });
 
   it("loads dynasty values and dynasty ADP for a startup draft, and no redraft list", async () => {
     await load({ isSuperflex: false, mode: "startup" });

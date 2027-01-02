@@ -72,11 +72,11 @@ export class PlayerNormalizationService {
   private readonly ffcService = inject(FfcAdpService);
   private readonly sleeperAdpService = inject(SleeperAdpService);
 
+  /** Sleeper marks injured reserve as "Inactive" too, so only the team tells it from a career's end. */
   isActivePlayer(source: SleeperCatalogPlayer): boolean {
     if (source.active === false) return false;
     const status = source.status?.toLowerCase().trim();
-    if (!status) return true;
-    return status === "active";
+    return !status || status === "active" || !!source.team;
   }
 
   async buildPlayerRows(input: BuildPlayerRowsInput): Promise<DraftPlayerRow[]> {
