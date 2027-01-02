@@ -22,6 +22,7 @@ import {
   buildGridHeaders,
   buildGridRows,
 } from "./draft-board-grid.util";
+import { ManagerNoteComponent } from "../manager-profile/manager-note.component";
 import type { BoardNote } from "../manager-profile/manager-profile.util";
 import { resolveDraftTier } from "../draft-ranking.util";
 import { SleeperImageDirective } from "../../../shared/directives/sleeper-image.directive";
@@ -33,7 +34,7 @@ export type { GridCell, GridRow, GridTeamHeader };
   host: { class: "block w-full" },
   templateUrl: "./draft-board-grid.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SleeperImageDirective],
+  imports: [ManagerNoteComponent, SleeperImageDirective],
 })
 export class DraftBoardGridComponent {
   readonly draft = input.required<SleeperDraft>();

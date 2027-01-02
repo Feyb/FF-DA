@@ -43,7 +43,7 @@ export class MockDraft {
     this.teamPicker = page.getByLabel("Team", { exact: true });
     this.players = page
       .locator("ul li")
-      .filter({ has: page.getByRole("button", { name: "Draft" }) });
+      .filter({ has: page.getByRole("button", { name: "Draft", exact: true }) });
   }
 
   async choose({ mode, teams, slot, rounds, speed = "Instant" }: MockChoices): Promise<void> {

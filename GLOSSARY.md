@@ -180,7 +180,8 @@ max; best player in the pool = 100). The basis of the Draft score.
 **Draft ranking utils**
 The pure functions behind the ranking, shared by `DraftStore` and `MockDraftStore`:
 `draft-score.util.ts` (`prepareBoard`, `scoreBoard`, `sortByRanking`) and
-`wcs-pipeline.util.ts` (consensus inputs, roster needs).
+`wcs-pipeline.util.ts` (consensus inputs, roster needs). `draft-scores.ts` runs them for the picks of a
+draft and adds the simulated odds.
 
 **Divergence**
 How much the rankers disagree about a player, measured within the position. Shown as information,

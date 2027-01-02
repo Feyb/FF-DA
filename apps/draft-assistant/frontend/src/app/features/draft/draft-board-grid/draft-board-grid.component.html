@@ -40,22 +40,11 @@
             {{ header.displayName }}
           </span>
           @if (managerNotes().get(header.rosterId ?? -1); as note) {
-            <button
-              type="button"
-              class="w-full cursor-pointer rounded-sm text-3xs leading-tight text-ink-muted before:absolute before:inset-0 before:rounded-[6px] hover:before:bg-primary/8 focus-visible:before:outline-2 focus-visible:before:outline-primary"
-              [attr.aria-label]="
-                'Draft habits of ' +
-                header.displayName +
-                ': ' +
-                [...note.habits, note.drafts].join(', ')
-              "
-              (click)="managerOpened.emit(header.rosterId!)"
-            >
-              @for (habit of note.habits; track habit) {
-                <span class="block font-semibold text-primary">{{ habit }}</span>
-              }
-              <span class="block">{{ note.drafts }}</span>
-            </button>
+            <app-manager-note
+              [note]="note"
+              [manager]="header.displayName"
+              (opened)="managerOpened.emit(header.rosterId!)"
+            />
           }
         </div>
       }

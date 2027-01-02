@@ -14,6 +14,7 @@ import { MockDraftStore } from "../mock-draft/mock-draft.store";
 import { buildMockPool } from "../mock-draft/mock-draft.testing";
 import { DraftMode } from "./config/mode-weights";
 import { DraftStore } from "./draft.store";
+import type { LikelyPicks } from "./utils/likely-picks.util";
 
 const TEAMS = 8;
 const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -166,7 +167,7 @@ describe("draft ranking over a whole draft", () => {
         const tiers = s.real.preparedBoard().tiers;
         // A rookie draft lists only rookies; the real board keeps veterans until filtered.
         const real = order(s.real).filter((id) => s.mock.rows().some((r) => r.playerId === id));
-        const mock = [...s.mock.wcsBoard().keys()];
+        const mock = s.mock.rankedAvailable().map((r) => r.playerId);
         expect(real).withContext(`turn ${turns}`).toEqual(mock);
         const sequence = mock.map((id) => tiers.get(id)!);
         expect(sequence).toEqual([...sequence].sort((a, b) => a - b));
@@ -178,7 +179,7 @@ describe("draft ranking over a whole draft", () => {
   }
 
   for (const mode of ["startup", "redraft"] as const) {
-    it(`REQ-MD-11: opponents have the chances of the live likely picks (${mode})`, async () => {
+    it(`REQ-MD-11, REQ-MD-30, REQ-MD-31: opponents, likely picks and odds are those of a live draft (${mode})`, async () => {
       const s = setup(mode);
       s.mock.updateSettings({
         teams: TEAMS,
@@ -197,6 +198,12 @@ describe("draft ranking over a whole draft", () => {
         await mirror(s);
         const [live] = s.real.likelyPicks();
         expect(live.slot).toBe(s.mock.onClockSlot()!);
+        // The league mates of the mock are not loaded here.
+        const nameless = (picks: LikelyPicks[]) =>
+          picks.map((pick) => ({ ...pick, managerId: null, draftCount: null }));
+        expect(nameless(s.mock.likelyPicks())).toEqual(nameless(s.real.likelyPicks()));
+        expect(s.mock.rankedAvailable().map((r) => r.playerId)).toEqual(order(s.real));
+        expect(s.mock.enrichedRows()).toEqual(s.real.enrichedRows());
         const chances = s.mock.chancesOnClock();
         for (const { playerId, chance } of live.players) {
           expect(chances.get(playerId)).withContext(`after ${made} picks`).toBeCloseTo(chance, 9);

@@ -7,11 +7,14 @@ import {
   inject,
   input,
   linkedSignal,
+  output,
   signal,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ZardNativeSelectDirective } from "@/shared/components/native-select";
 import { DraftPlayerRow } from "../../../core/models";
+import { ManagerNoteComponent } from "../../draft/manager-profile/manager-note.component";
+import type { BoardNote } from "../../draft/manager-profile/manager-profile.util";
 import { MockBoardCell, MockTeamRoster } from "../mock-draft.store";
 
 /** Names stay readable down to this width. */
@@ -29,7 +32,7 @@ interface Cell extends MockBoardCell {
   host: { class: "block w-full" },
   templateUrl: "./mock-board-grid.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ZardNativeSelectDirective],
+  imports: [FormsModule, ManagerNoteComponent, ZardNativeSelectDirective],
 })
 export class MockBoardGridComponent {
   readonly grid = input.required<MockBoardCell[][]>();
@@ -37,6 +40,11 @@ export class MockBoardGridComponent {
   readonly rowById = input.required<Map<string, DraftPlayerRow>>();
   /** The status bar of a running draft sticks above the team names. */
   readonly belowBar = input(false);
+  /** By roster. Empty without league mates. */
+  readonly managerNotes = input<ReadonlyMap<number, BoardNote>>(new Map());
+
+  readonly managerOpened = output<number>();
+  readonly playerOpened = output<string>();
 
   private readonly width = signal<number | null>(null);
 
@@ -51,6 +59,10 @@ export class MockBoardGridComponent {
     () => `${ROUND_COLUMN_PX}px repeat(${this.teams().length}, minmax(0, 1fr))`,
   );
 
+  protected readonly shownTeam = computed(() =>
+    this.teams().find((t) => t.slot === this.shownSlot()),
+  );
+
   private readonly userSlot = computed(() => this.teams().find((t) => t.isUser)?.slot ?? 1);
   protected readonly shownSlot = linkedSignal(() => this.userSlot());
 
@@ -62,7 +74,7 @@ export class MockBoardGridComponent {
 
   /** With trades a team can have several picks in a round, or none. */
   protected readonly teamCells = computed((): Cell[] => {
-    const rosterId = this.teams().find((t) => t.slot === this.shownSlot())?.rosterId;
+    const rosterId = this.shownTeam()?.rosterId;
     return this.rounds()
       .flat()
       .filter((cell) => cell.rosterId === rosterId)
@@ -74,6 +86,18 @@ export class MockBoardGridComponent {
     const observer = new ResizeObserver(([entry]) => this.width.set(entry.contentRect.width));
     observer.observe(element);
     inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
+
+  /** The side panel can take the room for all teams, so the team stays in view. */
+  protected openManager({ slot, rosterId }: MockTeamRoster): void {
+    this.shownSlot.set(slot);
+    this.managerOpened.emit(rosterId);
+  }
+
+  protected openPlayer({ pick, rosterId }: Cell): void {
+    const owner = this.teams().find((t) => t.rosterId === rosterId);
+    if (owner) this.shownSlot.set(owner.slot);
+    this.playerOpened.emit(pick!.playerId);
   }
 
   private playerOf(pick: MockBoardCell["pick"]): Cell["player"] {

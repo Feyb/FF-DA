@@ -6,6 +6,7 @@ import { Observable, catchError, combineLatest, map, of, shareReplay, switchMap 
 import { SleeperService } from "../adapters/sleeper/sleeper.service";
 import { AppStore } from "../state/app.store";
 import { cachedBy } from "../utils/live-data.util";
+import { isProspect } from "../utils/prospect.util";
 import {
   GameLogEntry,
   ScoringSettings,
@@ -95,6 +96,8 @@ export class PlayerStatsService {
   }
 
   gameLog(playerId: string, season: number): Observable<GameLogEntry[]> {
+    // Sleeper does not know prospects, so they have no games to ask for.
+    if (isProspect(playerId)) return of([]);
     return this.loadGameLog(`${playerId}:${season}`).pipe(
       catchError((err: unknown) => {
         console.warn(`[PlayerStatsService] game log ${playerId} ${season} unavailable`, err);

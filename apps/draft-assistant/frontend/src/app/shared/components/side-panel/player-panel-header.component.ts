@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from "@angular/co
 
 import { ZardBadgeComponent } from "@/shared/components/badge";
 
+import { isProspect } from "../../../core/utils/prospect.util";
 import { SleeperImageDirective } from "../../directives/sleeper-image.directive";
 import { injuryBadge } from "../../utils/tones";
 import { TradeHintBadgeComponent } from "../trade-hint-badge/trade-hint-badge.component";
@@ -57,7 +58,7 @@ export class PlayerPanelHeaderComponent {
     const age = this.age();
     const exp = this.yearsExp();
     return [
-      this.team() ?? "FA",
+      this.team() ?? (isProspect(this.playerId()) ? "Prospect" : "FA"),
       age ? `${age}y` : null,
       exp === null ? null : exp === 0 ? "Rookie" : `Yr ${exp + 1}`,
       this.college(),
