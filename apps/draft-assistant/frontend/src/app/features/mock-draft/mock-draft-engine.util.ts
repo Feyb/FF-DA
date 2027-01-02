@@ -1,6 +1,12 @@
 import { estimateSigma } from "../../core/utils/survival.util";
 import type { DraftPlayerRow } from "../../core/models";
 import type { DraftMode } from "../draft/config/mode-weights";
+import {
+  type ManagerHabits,
+  predictPicks,
+  PREDICTION_WEIGHTS,
+  type PredictionWeights,
+} from "../draft/utils/pick-prediction.util";
 
 export type MockFormat = "1qb" | "sf";
 export type MockSpeed = "instant" | "fast" | "normal";
@@ -13,6 +19,8 @@ export interface MockDraftSettings {
   format: MockFormat;
   mode: DraftMode;
   speed: MockSpeed;
+  /** Has no effect without a selected league. */
+  likeLeagueMates: boolean;
 }
 
 export interface MockPick {
@@ -70,6 +78,8 @@ export function normalizeSettings(
     format: p.format === "1qb" || p.format === "sf" ? p.format : defaults.format,
     mode: VALID_MODES.includes(p.mode as DraftMode) ? (p.mode as DraftMode) : defaults.mode,
     speed: VALID_SPEEDS.includes(p.speed as MockSpeed) ? (p.speed as MockSpeed) : defaults.speed,
+    likeLeagueMates:
+      typeof p.likeLeagueMates === "boolean" ? p.likeLeagueMates : defaults.likeLeagueMates,
   };
 }
 
@@ -87,6 +97,7 @@ export function defaultSettingsFromLeague(
     format: rosterPositions.includes("SUPER_FLEX") ? "sf" : "1qb",
     mode: "startup",
     speed: "fast",
+    likeLeagueMates: true,
   };
 }
 
@@ -238,14 +249,54 @@ export interface CpuPickContext {
   slots: Record<string, number>;
   format: MockFormat;
   picksLeftIncludingThis: number;
+  /** The league mate this CPU drafter stands for, if he has a draft history. */
+  leagueMate?: { habits: ManagerHabits; round: number } | null;
+}
+
+interface CpuCandidate {
+  playerId: string;
+  position: string;
+  marketRank: number;
+}
+
+/**
+ * The likely picks are careful with habits, so that their chances are right. Here the habits count
+ * in full, so that the opponent is recognisable. `cpuNeedFactor()` covers the needs, and nothing is
+ * wrong with a player who falls in a mock draft.
+ */
+const LEAGUE_MATE_WEIGHTS: PredictionWeights = {
+  ...PREDICTION_WEIGHTS,
+  positionHabit: 1,
+  playerHabit: 1,
+  need: 0,
+  fallen: 0,
+};
+
+function leagueMateChances(
+  available: readonly CpuCandidate[],
+  { pickNo, counts, slots }: CpuPickContext,
+  { habits, round }: NonNullable<CpuPickContext["leagueMate"]>,
+): Map<string, number> {
+  const [chances] = predictPicks({
+    players: available.map(({ playerId, position, marketRank }) => ({
+      playerId,
+      position,
+      expected: { mean: marketRank, std: estimateSigma(marketRank) },
+    })),
+    starterSlots: slots,
+    picks: [{ pickNo, round, manager: 0, filled: { ...counts }, habits }],
+    weights: LEAGUE_MATE_WEIGHTS,
+  });
+  return chances;
 }
 
 export function chooseCpuPick(
-  available: readonly { playerId: string; position: string; marketRank: number }[],
+  available: readonly CpuCandidate[],
   ctx: CpuPickContext,
   rng: () => number,
 ): string | null {
-  const candidates = available.slice(0, CPU_CANDIDATE_POOL);
+  const chances = ctx.leagueMate ? leagueMateChances(available, ctx, ctx.leagueMate) : null;
+  const candidates = chances ? available : available.slice(0, CPU_CANDIDATE_POOL);
   if (candidates.length === 0) return null;
   const sigma = estimateSigma(ctx.pickNo);
   const weights = candidates.map((c) => {
@@ -256,7 +307,9 @@ export function chooseCpuPick(
       ctx.format,
       ctx.picksLeftIncludingThis,
     );
-    return Math.max(1e-9, adpProximityWeight(c.marketRank, ctx.pickNo, sigma) * need);
+    const interest =
+      chances?.get(c.playerId) ?? adpProximityWeight(c.marketRank, ctx.pickNo, sigma);
+    return Math.max(1e-9, interest * need);
   });
   const total = weights.reduce((a, b) => a + b, 0);
   let r = rng() * total;

@@ -318,13 +318,30 @@ opponents; nothing is written to Sleeper.
 | REQ-MD-10 | The user's roster needs use the league's starter slots when the league format matches the mock format, else a default template (QB, 2 RB, 3 WR, TE, 2 FLEX [+ SUPER_FLEX]).                                                                                                                                                                                                                                               |
 | REQ-MD-11 | CPU picks sample from the top 10 available players by market rank, weighted by ADP proximity (players at/past their market rank weight 1, later ones decay as Normal with `estimateSigma`).                                                                                                                                                                                                                               |
 | REQ-MD-12 | CPU weights are multiplied by a roster-need factor: boost empty starter slots, mildly boost open FLEX/SUPER_FLEX, strongly avoid surplus QBs in 1QB and surplus TEs, and force remaining starters once picks left ≤ unfilled starter slots.                                                                                                                                                                               |
-| REQ-MD-13 | CPU randomness is seedable: each pick uses `createRng(mixSeed(seed, pickNo))`, so a seed fully reproduces a draft (also after undo).                                                                                                                                                                                                                                                                                      |
+| REQ-MD-13 | CPU randomness is seedable: each pick uses `createRng(mixSeed(seed, pickNo))`, so a seed fully reproduces a draft (also after undo, with the same draft history).                                                                                                                                                                                                                                                         |
 | REQ-MD-14 | On the user's turn the page shows the top 5 players of the ranking with explanations (`PickExplanationComponent`) and a searchable, position-filterable list of available players; clicking Draft makes the pick.                                                                                                                                                                                                         |
 | REQ-MD-15 | CPU picks animate with a selectable speed: Instant (synchronous), Fast (120 ms), Normal (600 ms). The speed can be changed during the draft.                                                                                                                                                                                                                                                                              |
 | REQ-MD-16 | Undo removes the user's last pick and all CPU picks after it, returning the user to the clock.                                                                                                                                                                                                                                                                                                                            |
 | REQ-MD-17 | A board grid (rounds × teams) shows every pick, coloured by position, with the user's column highlighted.                                                                                                                                                                                                                                                                                                                 |
 | REQ-MD-18 | Restart returns to the setup form; the draft ends when all `teams × rounds` picks are made or the pool is exhausted.                                                                                                                                                                                                                                                                                                      |
 | REQ-MD-19 | End screen: the user's roster by position, all teams' roster grid, and a grade per team from the same grading as the Draft report (REQ-DG-17), best team first.                                                                                                                                                                                                                                                           |
+
+## Mock opponents like league mates (LM)
+
+- **REQ-LM-01** — With a selected league, the setup of a mock draft has the switch "Draft like my
+  league mates". It is on until the user turns it off, and the choice is saved with the other
+  settings. Without a league the switch is absent. While it is off, nothing is loaded for it.
+- **REQ-LM-02** — Each opponent stands for one manager of the league, in the order of their rosters,
+  and has the manager's name. Opponents without a league mate left draft as in REQ-MD-11. An opponent
+  whose league mate has a draft history picks by the chances of the likely picks (REQ-LP-04) for all
+  open players. The habits count in full there, not damped as in the hints, so that the league mate
+  is recognisable.
+- **REQ-LM-03** — The roster needs of REQ-MD-12 still apply. A player who fell far past his market
+  rank is not avoided, because in a mock draft nothing is wrong with him.
+- **REQ-LM-04** — With the switch off, the same seed gives the same draft as without this feature.
+- **REQ-LM-05** — The mock draft never waits for the history. While it is loading, missing or failed,
+  the opponents draft as in REQ-MD-11; the setup shows its state. Habits that arrive during a draft
+  count from the next pick on.
 
 ## Lineup solver (LU)
 

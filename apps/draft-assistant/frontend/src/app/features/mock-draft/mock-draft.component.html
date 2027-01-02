@@ -1,7 +1,7 @@
 <section class="max-w-336 mx-auto my-0 px-4 py-8 flex flex-col gap-4">
   <app-page-header
     title="Mock Draft"
-    subtitle="Practice against CPU drafters — fully offline, nothing is sent to Sleeper."
+    subtitle="Practice against CPU drafters — nothing is sent to Sleeper."
   />
 
   @if (store.error()) {
@@ -87,6 +87,29 @@
             (valueChange)="setSpeed($event)"
           />
         </div>
+
+        @if (store.leagueMatesAvailable()) {
+          <div class="mb-3">
+            <z-switch
+              [zChecked]="store.settings().likeLeagueMates"
+              (zCheckedChange)="setLikeLeagueMates($event)"
+            >
+              Draft like my league mates
+            </z-switch>
+            @if (store.settings().likeLeagueMates) {
+              <p class="mt-1 text-ink-muted text-[0.8125rem]">
+                Each opponent takes the habits of one league mate from their earlier drafts.
+              </p>
+              @if (store.leagueMatesFailed()) {
+                <p class="text-ink-muted text-[0.8125rem]" role="status">
+                  Your league mates could not be loaded. The opponents draft without their habits.
+                </p>
+              } @else {
+                <app-draft-history-status class="-mx-2.5 block" />
+              }
+            }
+          </div>
+        }
 
         <p class="text-ink-muted text-[0.8125rem]">
           {{ store.snake() ? "Snake order" : "Linear order (rookie draft)" }} ·
