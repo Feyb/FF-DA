@@ -64,8 +64,8 @@
           }
           <p class="text-xs text-muted-foreground">
             Compared with the other managers in the same drafts. Recent and similar drafts count
-            more. Early picks are the first quarter of the rounds. A stack is a QB with a WR or TE
-            of his NFL team. A reach is far before ADP, value far after it.
+            more. Early picks are those in rounds 1 to 3. A stack is a QB with a WR or TE of his NFL
+            team. A reach is far before ADP, value far after it.
           </p>
         </section>
 
@@ -125,9 +125,8 @@
                     <th scope="row" class="py-1 text-left font-medium">{{ row.round }}</th>
                     @for (position of positions; track position) {
                       <td
-                        class="py-1"
-                        [class.font-bold]="row[position] > 0"
-                        [class.text-muted-foreground]="row[position] === 0"
+                        class="py-1 font-bold data-empty:font-normal data-empty:text-muted-foreground"
+                        [attr.data-empty]="row[position] === 0 || null"
                       >
                         {{ row[position] || "–" }}
                       </td>

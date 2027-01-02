@@ -1,11 +1,9 @@
 import { estimateSigma } from "../../core/utils/survival.util";
 import type { DraftPlayerRow } from "../../core/models";
 import type { DraftMode } from "../draft/config/mode-weights";
-import {
-  type ManagerHabits,
-  predictPicks,
-  type PredictionWeights,
-} from "../draft/utils/pick-prediction.util";
+import type { ManagerHabits } from "../draft/utils/draft-habits.util";
+import { roundForPick } from "../draft/utils/pick-order.util";
+import { predictPicks, type PredictionWeights } from "../draft/utils/pick-prediction.util";
 
 export type MockFormat = "1qb" | "sf";
 export type MockSpeed = "instant" | "fast" | "normal";
@@ -104,10 +102,6 @@ export function isSnakeMode(mode: DraftMode): boolean {
   return mode !== "rookie";
 }
 
-export function roundForPick(pickNo: number, teams: number): number {
-  return Math.floor((pickNo - 1) / teams) + 1;
-}
-
 export function slotForPick(pickNo: number, teams: number, snake: boolean): number {
   const round = roundForPick(pickNo, teams);
   const pickInRound = ((pickNo - 1) % teams) + 1;
@@ -177,12 +171,6 @@ export function starterTemplate(format: MockFormat, leagueRosterPositions?: stri
   if (league.length > 0 && leagueIsSf === (format === "sf")) return league;
   const base = ["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "FLEX"];
   return format === "sf" ? [...base, "SUPER_FLEX"] : base;
-}
-
-export function countSlots(template: readonly string[]): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const s of template) out[s] = (out[s] ?? 0) + 1;
-  return out;
 }
 
 export function countPositions(positions: readonly string[]): Record<MockPosition, number> {

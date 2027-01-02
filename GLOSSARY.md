@@ -97,11 +97,16 @@ drafts in the user's own league count more (`draftWeight()`).
 
 **Draft habit**
 Something a manager does clearly more or less often than the other managers in the same drafts
-(`DraftHabit`, REQ-MP-02).
+(`compareWithOthers()`, REQ-MP-02). The board, the **Manager profile** and the reasons of the
+**Likely picks** take it from the same module.
 _Avoid_: tendency, pattern
 
 **Manager profile**
 The view of a manager's draft habits, most drafted players and positions by round.
+
+**Position lean**
+How much more or less often than others a manager takes a position in one part of the draft, as a
+logarithm (`PositionLean.lean`). Every difference counts, also one too small for a **Draft habit**.
 
 **Likely pick**
 A player with the chance that a manager takes him with a certain pick, after the picks before it.
@@ -153,6 +158,10 @@ never part of the score.
 **ADP delta**
 How much later (+) or earlier (−) a player is drafted than the experts rank him. Positive = value,
 negative = reach.
+
+**Reach / value**
+Taken much earlier, or later, than expected. The yardstick differs: the experts in **ADP delta**, the
+consensus rank in **Pick delta**, and the Sleeper ADP of that season in the **Manager profile**.
 
 **Value gap**
 Difference between a player's KTC tier and Flock tier. 0 = the two agree.

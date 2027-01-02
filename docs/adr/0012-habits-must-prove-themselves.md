@@ -5,7 +5,7 @@ Date: 2027-01-02
 Draft habits look convincing, but a manager has few drafts, and most picks follow ADP and need anyway.
 So a habit may change the survival odds only when it makes predictions better on newer drafts that
 were not used for learning. **It does not yet, so its weight in the odds is 0.** Habits stay visible in
-the hints and in the manager profile.
+the likely picks and in the manager profile.
 
 ## How it was measured
 
@@ -45,8 +45,8 @@ still do not pass.
 - `ODDS_HABIT_WEIGHTS` is 0. `pick-backtest.spec.ts` repeats the comparison on recorded, anonymous
   drafts and fails if the weight is not 0 without proof. The recording knows only the season of a
   draft, so it repeats the second row of the table.
-- The limits hold for the survival odds and the hints: a factor of 0.67 to 1.5 for one pick, from
-  2 drafts on. The hints stay on this side because lifting their limit brings no proven gain: +0.002
+- The limits hold for the survival odds and the likely picks: a factor of 0.67 to 1.5 for one pick, from
+  2 drafts on. The likely picks stay on this side because lifting their limit brings no proven gain: +0.002
   (-0.001 to 0.004) per pick on the recorded drafts of 2026.
 - The limits do not hold for mock opponents. They are meant to be recognisable, not to be right, so
   their habits count in full. They also keep the ADP weights from before this decision (`late` 2.9,
@@ -58,7 +58,7 @@ still do not pass.
   good as before. These values were set on drafts up to 2025, after the look at 2026, and have no
   own result for 2026. Two fits from before the look (`fallen` 0 and 9.5) went from 3.38 to 3.31
   there.
-- The hints keep the habit weights of #125.
+- The likely picks keep the habit weights of #125.
 
 ## Considered Options
 

@@ -8,7 +8,7 @@ import type { Recordings } from "./support/recordings";
 import { expect, test } from "./support/test";
 
 const TEAMS = 12;
-/** 12 rounds have 3 early ones. Manager 2 opens with a quarterback and takes a TE last. */
+/** Manager 2 opens with a quarterback and takes a TE last. */
 const MINE = ["QB", "RB", "WR", "WR", "WR", "RB", "WR", "WR", "RB", "WR", "WR", "TE"];
 const OTHERS = ["RB", "WR", "TE", "QB", "WR", "RB", "WR", "QB", "WR", "RB", "WR", "WR"];
 const FAVORITE = "Josh Allen";
@@ -70,8 +70,10 @@ test("REQ-MP-01: the board works at once, the manager lines follow with the hist
   await expect(habitsOf(page, "Manager 2")).toHaveCount(0);
 
   release();
-  await expect(habitsOf(page, "Manager 2")).toContainText(/QB early,\s*TE late/);
-  await expect(habitsOf(page, "Manager 2")).toContainText("3 drafts");
+  const habits = habitsOf(page, "Manager 2");
+  await expect(habits).toHaveText(/QB early \(3 of 3\)\s*TE late \(3 of 3\)\s*3 drafts/);
+  // Each line stays inside the narrow column of its team.
+  expect(await habits.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   await expect(habitsOf(page, "Manager 5")).toHaveText("3 drafts");
 });
 

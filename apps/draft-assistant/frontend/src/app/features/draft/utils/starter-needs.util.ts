@@ -1,6 +1,20 @@
 /** Free of Angular, so that the pick prediction can run anywhere. */
 import { slotEligibility } from "../../../core/utils/lineup-solver.util";
 
+export function countSlots(slots: readonly string[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const slot of slots) counts[slot] = (counts[slot] ?? 0) + 1;
+  return counts;
+}
+
+/** Each player counts once, because a roster can already hold the picks. */
+export function countByPosition(
+  playerIds: readonly string[],
+  positionById: ReadonlyMap<string, string>,
+): Record<string, number> {
+  return countSlots([...new Set(playerIds)].flatMap((id) => positionById.get(id) ?? []));
+}
+
 interface StarterFill {
   openFlex: Map<string, number>;
   flexUse: Map<string, Record<string, number>>;

@@ -20,16 +20,14 @@
               <span class="flex items-center gap-1.5">
                 <span class="truncate text-sm font-semibold">{{ pick.manager }}</span>
                 @if (pick.isOnClock) {
-                  <span
-                    class="shrink-0 rounded-full bg-primary px-1.5 py-0.25 text-2xs font-semibold text-primary-foreground"
-                    >On the clock</span
-                  >
+                  <z-badge>On the clock</z-badge>
                 }
                 @if (pick.hasNoHistory) {
-                  <span
-                    class="shrink-0 rounded-full bg-surface-muted px-1.5 py-0.25 text-2xs font-semibold text-ink-muted"
-                    title="These hints come from ADP and open starting spots only"
-                    >No draft history</span
+                  <z-badge
+                    class="shrink-0"
+                    zType="secondary"
+                    title="These picks come from ADP and open starting spots only"
+                    >No draft history</z-badge
                   >
                 }
               </span>
@@ -50,23 +48,23 @@
               [id]="'likely-picks-' + pick.pickNo"
               [attr.aria-label]="'Likely picks of ' + pick.manager"
             >
-              @for (hint of pick.hints; track hint.playerId) {
+              @for (player of pick.players; track player.playerId) {
                 <li
                   class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2"
-                  [attr.data-pos]="hint.position"
+                  [attr.data-pos]="player.position"
                 >
-                  <img class="size-7" [appHeadshot]="hint.playerId" alt="" />
+                  <img class="size-7" [appHeadshot]="player.playerId" alt="" />
                   <span class="min-w-0">
                     <span class="flex items-center gap-1.5">
                       <span
                         class="shrink-0 rounded bg-pos-soft px-1.25 py-0.25 text-[0.65rem] font-bold text-pos-ink"
-                        >{{ hint.position }}</span
+                        >{{ player.position }}</span
                       >
-                      <span class="truncate text-sm font-semibold">{{ hint.fullName }}</span>
+                      <span class="truncate text-sm font-semibold">{{ player.fullName }}</span>
                     </span>
-                    <span class="block text-xs text-ink-muted">{{ hint.reason }}</span>
+                    <span class="block text-xs text-ink-muted">{{ player.reason }}</span>
                   </span>
-                  <span class="text-sm font-bold tabular-nums">{{ hint.chance }}</span>
+                  <span class="text-sm font-bold tabular-nums">{{ player.chance }}</span>
                 </li>
               }
             </ol>

@@ -14,7 +14,9 @@ import type { DraftPlayerRow, League, SleeperDraft } from "../../core/models";
 import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
 import { DraftHistoryStore } from "../../core/services/draft-history/draft-history.store";
 import { toMapById } from "../../core/utils/array-mapping.util";
-import { managerHabits, type ManagerHabits } from "../draft/utils/pick-prediction.util";
+import { managerHabits, type ManagerHabits } from "../draft/utils/draft-habits.util";
+import { roundForPick } from "../draft/utils/pick-order.util";
+import { countSlots } from "../draft/utils/starter-needs.util";
 import { gradeDraftReport } from "../draft/draft-report/grade-draft-report.util";
 import { AppStore } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
@@ -42,7 +44,6 @@ import {
   buildMarketPool,
   chooseCpuPick,
   countPositions,
-  countSlots,
   defaultSettingsFromLeague,
   isSnakeMode,
   mixSeed,
@@ -51,7 +52,6 @@ import {
   MockPosition,
   nextPickForSlot,
   normalizeSettings,
-  roundForPick,
   slotForPick,
   SPEED_DELAY_MS,
   starterTemplate,

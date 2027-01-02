@@ -27,6 +27,7 @@ import { mapRosterAvatarIds } from "./draft-board-grid/draft-board-grid.util";
 import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
 import { DraftHistoryStore } from "../../core/services/draft-history/draft-history.store";
+import type { CurrentDraft } from "../../core/services/draft-history/draft-history.util";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
 import { NflverseService } from "../../core/adapters/nflverse/nflverse.service";
@@ -55,25 +56,26 @@ import {
   StarterSlotNeed,
   computeStarterSlotNeeds,
 } from "./utils/wcs-pipeline.util";
-import { positionStarterNeeds } from "./utils/starter-needs.util";
+import { countByPosition, positionStarterNeeds } from "./utils/starter-needs.util";
 import { TeamRoster } from "./utils/roster-strength.util";
 import {
   currentPickNumber,
   isUserOnClock,
   nextUserPick,
   openPicksBefore,
+  roundForPick,
 } from "./utils/pick-order.util";
 import { BoardTierInfo, computeBoardTiers, headingTiers } from "./board-tier.util";
 import { prepareBoard, scoreBoard, sortByRanking } from "./utils/draft-score.util";
 import {
-  countByPosition,
-  likelyHints,
+  likelyPlayers,
   type LikelyPicks,
   starterSlotsOf,
   type UpcomingPick,
   upcomingPicks,
 } from "./utils/likely-picks.util";
-import { managerHabits, oddsHabitFactors } from "./utils/pick-prediction.util";
+import { managerHabits } from "./utils/draft-habits.util";
+import { oddsHabitFactors } from "./utils/pick-prediction.util";
 import { MyRankingsRepository } from "../my-rankings/my-rankings.repository";
 import { avoidLast, MyRankingContext } from "../my-rankings/my-rankings.util";
 
@@ -345,13 +347,22 @@ export const DraftStore = signalStore(
       managerIdBySlot().get(slot) ??
       null;
 
-    const habitsByManager = computed(() => {
-      const current = {
+    const currentDraft = computed(
+      (): CurrentDraft => ({
         mode: store.draftMode(),
         superflex: store.isSuperflex(),
         ownLeagueIds: history.ownLeagueIds(),
         now: Date.now(),
-      };
+      }),
+      // Each poll brings a new draft object.
+      {
+        equal: (a, b) =>
+          a.mode === b.mode && a.superflex === b.superflex && a.ownLeagueIds === b.ownLeagueIds,
+      },
+    );
+
+    const habitsByManager = computed(() => {
+      const current = currentDraft();
       return new Map(
         [...history.draftsByManager()].map(([id, drafts]) => [
           id,
@@ -362,6 +373,8 @@ export const DraftStore = signalStore(
 
     return {
       picksMade,
+      /** What earlier drafts are weighted against. */
+      currentDraft,
       /** The open picks before the user's next turn with their managers and habits. */
       upcomingManagerPicks: computed(() =>
         upcoming().map((pick) => {
@@ -438,7 +451,7 @@ export const DraftStore = signalStore(
         );
         const teams = Number(store.selectedDraft()?.settings?.["teams"]);
         const picks = (opponentPicks() ?? []).map((pickNo) => ({
-          round: Math.ceil(pickNo / teams),
+          round: roundForPick(pickNo, teams),
           habits: habitsByPick.get(pickNo) ?? null,
         }));
         return oddsHabitFactors(store.rows(), picks);
@@ -723,7 +736,7 @@ export const DraftStore = signalStore(
       { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
     );
     return {
-      /** What each manager before the user's next turn will probably take (REQ-LP). */
+      /** What each manager before the user's next turn will probably take. */
       likelyPicks: computed((): LikelyPicks[] => {
         const picks = store.picksMade();
         const made = pickedIds(picks);
@@ -746,7 +759,7 @@ export const DraftStore = signalStore(
           manager: pick.slot,
           filled: filledBy(pick),
         }));
-        const hints = likelyHints(
+        const likely = likelyPlayers(
           { players, starterSlots: starterSlots(), picks: predicted },
           adpFromRanking,
         );
@@ -758,7 +771,7 @@ export const DraftStore = signalStore(
           managerId,
           isOnClock: pickNo === currentPickNumber(picks),
           draftCount: habits?.draftCount ?? 0,
-          hints: hints[i],
+          players: likely[i],
         }));
       }),
     };

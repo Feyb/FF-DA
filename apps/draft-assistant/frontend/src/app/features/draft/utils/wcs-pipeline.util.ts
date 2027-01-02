@@ -20,7 +20,12 @@ import type { DraftMode } from "../config/mode-weights";
 import { NEED_LIMITS, NEED_WEIGHTS } from "../config/mode-weights";
 import type { RookieScoreInputs } from "./rookie-score.util";
 import type { SchemeFitInputs } from "./scheme-fit.util";
-import { fillFlexSpots, positionStarterNeeds } from "./starter-needs.util";
+import {
+  countByPosition,
+  countSlots,
+  fillFlexSpots,
+  positionStarterNeeds,
+} from "./starter-needs.util";
 import { slotEligibility } from "../../../core/utils/lineup-solver.util";
 
 export interface RosterPickLike {
@@ -35,30 +40,15 @@ export function buildRosterFillInfo(
   rows: readonly DraftPlayerRow[],
   existingRosterPlayerIds: readonly string[],
 ): { configuredByPos: Record<string, number>; filledByPos: Record<string, number> } {
-  const configuredByPos: Record<string, number> = {};
-  for (const slot of rosterPositions) {
-    if (slot === "BN" || slot === "IR") continue;
-    configuredByPos[slot] = (configuredByPos[slot] ?? 0) + 1;
-  }
-  const playerPositionById = new Map(rows.map((row) => [row.playerId, row.position] as const));
-  const filledByPos: Record<string, number> = {};
-  const countedIds = new Set<string>();
-  for (const playerId of existingRosterPlayerIds) {
-    const pos = playerPositionById.get(playerId) ?? null;
-    if (pos) {
-      filledByPos[pos] = (filledByPos[pos] ?? 0) + 1;
-      countedIds.add(playerId);
-    }
-  }
-  // Keepers are already seeded above.
-  if (userRosterId !== null) {
-    for (const pick of picks) {
-      if (pick.roster_id !== userRosterId || countedIds.has(pick.player_id)) continue;
-      const pos = playerPositionById.get(pick.player_id) ?? null;
-      if (pos) filledByPos[pos] = (filledByPos[pos] ?? 0) + 1;
-    }
-  }
-  return { configuredByPos, filledByPos };
+  const positionById = new Map(rows.map((row) => [row.playerId, row.position as string]));
+  const ownPicks = picks.filter((pick) => userRosterId !== null && pick.roster_id === userRosterId);
+  return {
+    configuredByPos: countSlots(rosterPositions.filter((slot) => slot !== "BN" && slot !== "IR")),
+    filledByPos: countByPosition(
+      [...existingRosterPlayerIds, ...ownPicks.map((pick) => pick.player_id)],
+      positionById,
+    ),
+  };
 }
 
 export type ConsensusRow = Pick<

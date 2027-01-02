@@ -120,7 +120,7 @@ describe("AiAssistantStore", () => {
           managerId: "user-id-3",
           isOnClock: true,
           draftCount: 4,
-          hints: [{ playerId: "2", chance: 0.3, reason: "Took him in 3 of 4 drafts" }],
+          players: [{ playerId: "2", chance: 0.3, reason: "Took him in 3 of 4 drafts" }],
         },
       ]),
       selectDetailPlayer: () => undefined,

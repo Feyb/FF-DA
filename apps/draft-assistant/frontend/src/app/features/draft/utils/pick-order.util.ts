@@ -10,6 +10,10 @@ const positiveInt = (value: unknown): number => {
   return Number.isInteger(n) && n > 0 ? n : 0;
 };
 
+export function roundForPick(pickNo: number, teams: number): number {
+  return Math.ceil(pickNo / teams);
+}
+
 export function roundFlowsForward(draft: SleeperDraft, round: number): boolean {
   if ((draft.type ?? "").toLowerCase() === "linear") return true;
   const reversal = positiveInt(draft.settings?.["reversal_round"]);

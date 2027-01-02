@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { NgIcon } from "@ng-icons/core";
+import { ZardBadgeComponent } from "@/shared/components/badge";
 import { ZardButtonComponent } from "@/shared/components/button";
 import { DraftHistoryStore } from "../../../core/services/draft-history/draft-history.store";
 import { SleeperImageDirective } from "../../../shared/directives/sleeper-image.directive";
@@ -8,12 +9,12 @@ import { DraftStore } from "../draft.store";
 
 const SHORT_LIST = 4;
 
-/** Who the managers before the user's next turn will probably take (REQ-LP). */
+/** Who the managers before the user's next turn will probably take */
 @Component({
   selector: "app-likely-picks-card",
   templateUrl: "./likely-picks-card.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, SleeperImageDirective, ZardButtonComponent],
+  imports: [NgIcon, SleeperImageDirective, ZardBadgeComponent, ZardButtonComponent],
 })
 export class LikelyPicksCardComponent {
   private readonly store = inject(DraftStore);
@@ -31,20 +32,20 @@ export class LikelyPicksCardComponent {
     const teams = Number(this.store.selectedDraft()?.settings?.["teams"] ?? 0);
     const historyLoads = ["idle", "loading"].includes(this.history.status());
     return this.store.likelyPicks().map((pick) => {
-      const hints = pick.hints.map((hint) => {
-        const { fullName, position } = rows.get(hint.playerId)!;
-        const percent = Math.round(hint.chance * 100);
-        return { ...hint, fullName, position, chance: percent < 1 ? "<1%" : `${percent}%` };
+      const players = pick.players.map((player) => {
+        const { fullName, position } = rows.get(player.playerId)!;
+        const percent = Math.round(player.chance * 100);
+        return { ...player, fullName, position, chance: percent < 1 ? "<1%" : `${percent}%` };
       });
       return {
         ...pick,
-        hints,
+        players,
         label: formatPickLabel(pick.round, pick.pickNo, teams),
         manager: names[String(pick.rosterId)] ?? `Slot ${pick.slot}`,
         hasNoHistory: pick.draftCount === 0 && !historyLoads,
-        preview: hints
+        preview: players
           .slice(0, 2)
-          .map((hint) => `${hint.fullName} ${hint.chance}`)
+          .map((player) => `${player.fullName} ${player.chance}`)
           .join(" · "),
       };
     });

@@ -7,13 +7,13 @@ import { expect, test } from "./support/test";
 const card = (page: Page) => page.getByRole("region", { name: "Likely picks" });
 const row = (page: Page, manager: string) =>
   card(page).getByRole("button", { name: new RegExp(`^\\d+\\.\\d+ ${manager}\\b`) });
-const hintsOf = (page: Page, manager: string) =>
+const likelyPicksOf = (page: Page, manager: string) =>
   card(page)
     .getByRole("list", { name: `Likely picks of ${manager}`, exact: true })
     .getByRole("listitem");
 
-async function percentages(hints: Locator): Promise<number[]> {
-  return (await hints.allInnerTexts()).map((text) => Number(/(\d+)%/.exec(text)![1]));
+async function percentages(players: Locator): Promise<number[]> {
+  return (await players.allInnerTexts()).map((text) => Number(/(\d+)%/.exec(text)![1]));
 }
 
 test("REQ-LP-08: a tap on the manager on the clock shows 5 likely picks with chance and reason", async ({
@@ -28,12 +28,12 @@ test("REQ-LP-08: a tap on the manager on the clock shows 5 likely picks with cha
   await expect(row(page, "Manager 2")).toContainText("On the clock");
   await row(page, "Manager 2").click();
 
-  const hints = hintsOf(page, "Manager 2");
-  await expect(hints).toHaveCount(5);
-  for (const hint of await hints.all()) {
-    await expect(hint).toContainText(/Usually drafted around pick \d+|Open starting spot at/);
+  const players = likelyPicksOf(page, "Manager 2");
+  await expect(players).toHaveCount(5);
+  for (const player of await players.all()) {
+    await expect(player).toContainText(/Usually drafted around pick \d+|Open starting spot at/);
   }
-  const chances = await percentages(hints);
+  const chances = await percentages(players);
   expect(chances).toEqual(chances.toSorted((a, b) => b - a));
   expect(chances.reduce((a, b) => a + b)).toBeLessThanOrEqual(100);
   const overflow = () =>
@@ -43,7 +43,7 @@ test("REQ-LP-08: a tap on the manager on the clock shows 5 likely picks with cha
   expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
-test("REQ-LP-09: a picked player leaves all hints and the next manager is on the clock", async ({
+test("REQ-LP-09: a picked player leaves all likely picks and the next manager is on the clock", async ({
   app,
   data,
   page,
@@ -52,8 +52,8 @@ test("REQ-LP-09: a picked player leaves all hints and the next manager is on the
   const draft = addDraft(data, { league, picks: ["Jahmyr Gibbs"] });
   await app.open("/draft", { league });
   await row(page, "Manager 2").click();
-  await expect(hintsOf(page, "Manager 2")).toHaveCount(5);
-  const first = await hintsOf(page, "Manager 2").first().innerText();
+  await expect(likelyPicksOf(page, "Manager 2")).toHaveCount(5);
+  const first = await likelyPicksOf(page, "Manager 2").first().innerText();
   const name = allPlayers(data).find((player) => first.includes(player.full_name))!.full_name;
   await expect(row(page, "Manager 3")).toContainText("%");
 
@@ -61,14 +61,14 @@ test("REQ-LP-09: a picked player leaves all hints and the next manager is on the
 
   await expect(row(page, "Manager 2")).toHaveCount(0);
   await expect(row(page, "Manager 3")).toContainText("On the clock");
-  await expect(hintsOf(page, "Manager 3")).toHaveCount(5);
+  await expect(likelyPicksOf(page, "Manager 3")).toHaveCount(5);
   await card(page)
     .getByRole("button", { name: /Show all \d+ picks/ })
     .click();
   await expect(card(page)).not.toContainText(name);
 });
 
-test("REQ-LP-04, REQ-LP-10: the hints use the draft history and say who has none", async ({
+test("REQ-LP-04, REQ-LP-10: the likely picks use the draft history and say who has none", async ({
   app,
   data,
   page,
@@ -89,15 +89,19 @@ test("REQ-LP-04, REQ-LP-10: the hints use the draft history and say who has none
   await expect(row(page, "Manager 3")).toContainText("No draft history");
   await expect(row(page, "Manager 2")).not.toContainText("No draft history");
   await row(page, "Manager 2").click();
-  await expect(hintsOf(page, "Manager 2").filter({ hasText: "Amon-Ra St. Brown" })).toContainText(
-    "Took him in 3 of 4 drafts",
-  );
+  await expect(
+    likelyPicksOf(page, "Manager 2").filter({ hasText: "Amon-Ra St. Brown" }),
+  ).toContainText("Took him in 3 of 4 drafts");
   await row(page, "Manager 3").click();
-  await expect(hintsOf(page, "Manager 3")).toHaveCount(5);
-  await expect(hintsOf(page, "Manager 3").filter({ hasText: "drafts" })).toHaveCount(0);
+  await expect(likelyPicksOf(page, "Manager 3")).toHaveCount(5);
+  await expect(likelyPicksOf(page, "Manager 3").filter({ hasText: "drafts" })).toHaveCount(0);
 });
 
-test("REQ-LP-07: a traded pick shows the hints of its new owner", async ({ app, data, page }) => {
+test("REQ-LP-07: a traded pick shows the likely picks of its new owner", async ({
+  app,
+  data,
+  page,
+}) => {
   const league = addLeague(data);
   addDraft(data, {
     league,
@@ -121,6 +125,6 @@ test("REQ-LP-07: a traded pick shows the hints of its new owner", async ({ app, 
   await expect(onClock).toContainText("Manager 5");
   await onClock.click();
   await expect(
-    hintsOf(page, "Manager 5").filter({ hasText: "Took him in 2 of 2 drafts" }),
+    likelyPicksOf(page, "Manager 5").filter({ hasText: "Took him in 2 of 2 drafts" }),
   ).toContainText("Amon-Ra St. Brown");
 });

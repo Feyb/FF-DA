@@ -1,32 +1,13 @@
-import {
-  type CurrentDraft,
-  draftWeight,
-  type HistoryDraft,
-} from "../../../core/services/draft-history/draft-history.util";
+import { FANTASY_POSITIONS } from "../../../core/utils/fantasy-stats.util";
 import { createRng } from "../../../core/utils/random.util";
 import type { ExpectedPick } from "../../../core/utils/survival.util";
+import { type ManagerHabits, partOf, roundsOfPart } from "./draft-habits.util";
 import { positionStarterNeeds } from "./starter-needs.util";
 
 export interface PredictionPlayer {
   playerId: string;
   position: string;
   expected: ExpectedPick;
-}
-
-export interface PositionHabit {
-  /** Log of taken versus expected; 0 = like the others. */
-  habit: number;
-  /** In how many drafts he took the position in this part. */
-  drafts: number;
-}
-
-export interface ManagerHabits {
-  draftCount: number;
-  timesTaken: ReadonlyMap<string, number>;
-  /** By player: log of taken versus expected; 0 = like the others. */
-  players: ReadonlyMap<string, number>;
-  /** One entry per part of the draft, by position. */
-  positions: readonly ReadonlyMap<string, PositionHabit>[];
 }
 
 export interface PredictedPick {
@@ -67,7 +48,7 @@ export interface PredictionInput {
   limitHabits?: boolean;
 }
 
-/** For the hints. Learned from drafts up to 2024: docs/adr/0012-habits-must-prove-themselves.md */
+/** For the likely picks. Learned from drafts up to 2024: docs/adr/0012-habits-must-prove-themselves.md */
 export const PREDICTION_WEIGHTS: PredictionWeights = {
   late: 4,
   fallen: 4,
@@ -84,100 +65,10 @@ const MAX_HABIT_FACTOR = 1.5;
 const MIN_HABIT_FACTOR = 0.67;
 const MIN_DRAFTS_FOR_FACTOR = 2;
 
-const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
-/** Last round of each part of a draft; the fourth part is the rest. */
-const PART_ENDS = [3, 7, 11];
 /** On a log scale: about 1.5 times the ADP, and a few picks more for the first ones. */
 const NORMAL_FALL = 0.4;
 const FALL_OFFSET = 6;
-/** Drafts that a habit must outweigh, so that one draft says little. */
-const POSITION_PRIOR = 4;
-const PLAYER_PRIOR = 2;
 const TRIALS = 300;
-const MIN_DRAFTS_TO_NAME = 3;
-const MIN_RATIO_TO_NAME = 1.5;
-
-function partOf(round: number): number {
-  const part = PART_ENDS.findIndex((end) => round <= end);
-  return part < 0 ? PART_ENDS.length : part;
-}
-
-const add = <K>(map: Map<K, number>, key: K, value: number) =>
-  map.set(key, (map.get(key) ?? 0) + value);
-
-/**
- * Compares a manager with the others in the same drafts, so that the format of a draft cannot look
- * like a habit. `drafts` are the drafts in which he picked.
- */
-export function managerHabits(
-  managerId: string,
-  drafts: readonly HistoryDraft[],
-  current: CurrentDraft,
-): ManagerHabits | null {
-  if (drafts.length === 0) return null;
-  const timesTaken = new Map<string, number>();
-  const taken = new Map<string, number>();
-  const expected = new Map<string, number>();
-  const parts = Array.from({ length: PART_ENDS.length + 1 }, () => ({
-    taken: new Map<string, number>(),
-    expected: new Map<string, number>(),
-    drafts: new Map<string, number>(),
-  }));
-
-  for (const draft of drafts) {
-    const weight = draftWeight(draft, current);
-    const own = parts.map(() => new Map<string, number>());
-    const others = parts.map(() => new Map<string, number>());
-    for (const { playerId, position, round, managerId: pickedBy } of draft.picks) {
-      add(expected, playerId, weight / Math.max(1, draft.teams));
-      const isOwn = pickedBy === managerId;
-      add((isOwn ? own : others)[partOf(round)], position, 1);
-      if (!isOwn) continue;
-      add(taken, playerId, weight);
-      add(timesTaken, playerId, 1);
-    }
-    parts.forEach((part, i) => {
-      const total = (counts: Map<string, number>) =>
-        [...counts.values()].reduce((a, b) => a + b, 0);
-      const ownTotal = total(own[i]);
-      const othersTotal = total(others[i]);
-      // With nobody to compare him to, his picks say nothing about a habit.
-      if (ownTotal === 0 || othersTotal === 0) return;
-      for (const position of POSITIONS) {
-        const count = own[i].get(position) ?? 0;
-        const share = (others[i].get(position) ?? 0) / othersTotal;
-        add(part.taken, position, weight * count);
-        add(part.expected, position, weight * ownTotal * share);
-        if (count > 0) add(part.drafts, position, 1);
-      }
-    });
-  }
-
-  return {
-    draftCount: drafts.length,
-    timesTaken,
-    players: new Map(
-      [...expected].map(([playerId, e]) => [
-        playerId,
-        Math.log(((taken.get(playerId) ?? 0) + PLAYER_PRIOR) / (e + PLAYER_PRIOR)),
-      ]),
-    ),
-    positions: parts.map(
-      (part) =>
-        new Map(
-          [...part.taken].map(([position, t]) => [
-            position,
-            {
-              habit: Math.log(
-                (t + POSITION_PRIOR) / (part.expected.get(position)! + POSITION_PRIOR),
-              ),
-              drafts: part.drafts.get(position) ?? 0,
-            },
-          ]),
-        ),
-    ),
-  };
-}
 
 /** Share of the starting spots for each position that are still open. */
 function openShares(
@@ -186,7 +77,7 @@ function openShares(
 ): Record<string, number> {
   const needs = positionStarterNeeds(starterSlots, filled);
   return Object.fromEntries(
-    POSITIONS.map((pos) => [pos, needs[pos].open / Math.max(1, needs[pos].capacity)]),
+    FANTASY_POSITIONS.map((pos) => [pos, needs[pos].open / Math.max(1, needs[pos].capacity)]),
   );
 }
 
@@ -199,7 +90,7 @@ function habitFactor(
 ): number {
   if (!habits || (limited && habits.draftCount < MIN_DRAFTS_FOR_FACTOR)) return 1;
   const factor = Math.exp(
-    weights.positionHabit * (habits.positions[partOf(round)].get(position)?.habit ?? 0) +
+    weights.positionHabit * (habits.positions[partOf(round)].get(position)?.lean ?? 0) +
       weights.playerHabit * (habits.players.get(playerId) ?? 0),
   );
   return limited ? Math.min(MAX_HABIT_FACTOR, Math.max(MIN_HABIT_FACTOR, factor)) : factor;
@@ -325,22 +216,14 @@ export function pickReason(
       return `Took him in ${times} of ${habits.draftCount} drafts`;
     }
     const part = partOf(round);
-    const inPart = habits.positions[part].get(position);
-    if (
-      inPart &&
-      inPart.drafts >= MIN_DRAFTS_TO_NAME &&
-      inPart.habit >= Math.log(MIN_RATIO_TO_NAME)
-    ) {
-      const first = (PART_ENDS[part - 1] ?? 0) + 1;
-      const rounds =
-        part < PART_ENDS.length
-          ? `in rounds ${first} to ${PART_ENDS[part]}`
-          : `from round ${first}`;
-      return `Likes ${position}s ${rounds} (${inPart.drafts} of ${habits.draftCount} drafts)`;
+    const clear = habits.positions[part].get(position)?.clear;
+    if (clear?.direction === "more") {
+      return `Likes ${position}s ${roundsOfPart(part)} (${clear.shownIn} of ${clear.drafts} drafts)`;
     }
   }
   const open = openShares(starterSlots, filled);
-  const average = POSITIONS.reduce((sum, pos) => sum + open[pos], 0) / POSITIONS.length;
+  const average =
+    FANTASY_POSITIONS.reduce((sum, pos) => sum + open[pos], 0) / FANTASY_POSITIONS.length;
   const hasOwnSpot = (filled[position] ?? 0) < (starterSlots[position] ?? 0);
   if (hasOwnSpot && open[position] > average) return `Open starting spot at ${position}`;
   const place = Math.round(expected.mean);

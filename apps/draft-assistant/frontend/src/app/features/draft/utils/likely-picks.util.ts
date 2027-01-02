@@ -10,6 +10,7 @@ import {
   nextUserPick,
   openPicksBefore,
   pickOwners,
+  roundForPick,
 } from "./pick-order.util";
 import {
   type PredictedPick,
@@ -17,8 +18,9 @@ import {
   pickReason,
   predictPicks,
 } from "./pick-prediction.util";
+import { countSlots } from "./starter-needs.util";
 
-export const HINTS_PER_PICK = 5;
+export const PLAYERS_PER_PICK = 5;
 
 export interface UpcomingPick {
   pickNo: number;
@@ -28,20 +30,19 @@ export interface UpcomingPick {
   rosterId: number | null;
 }
 
-export interface PickHint {
+export interface LikelyPlayer {
   playerId: string;
   /** 0 to 1, for this pick and after the picks before it. */
   chance: number;
   reason: string;
 }
 
-/** The likely picks of one manager with one pick, best first. */
 export interface LikelyPicks extends UpcomingPick {
   managerId: string | null;
   isOnClock: boolean;
-  /** Finished drafts behind the hints. */
+  /** Finished drafts behind the chances. */
   draftCount: number;
-  hints: PickHint[];
+  players: LikelyPlayer[];
 }
 
 /** The open picks before the user's next turn. Their own pick on the clock is not among them. */
@@ -66,7 +67,7 @@ export function upcomingPicks(
       const owner = owners.get(pickNo);
       if (!owner) return [];
       const slot = slotByRoster.get(owner.rosterId ?? NaN) ?? owner.slot;
-      return [{ pickNo, round: Math.ceil(pickNo / teams), slot, rosterId: owner.rosterId }];
+      return [{ pickNo, round: roundForPick(pickNo, teams), slot, rosterId: owner.rosterId }];
     });
 }
 
@@ -82,31 +83,16 @@ export function starterSlotsOf(
         .map(([key, count]) => [key.slice("slots_".length).toUpperCase(), Number(count)]),
     );
   }
-  const slots: Record<string, number> = {};
-  for (const slot of league.roster_positions) slots[slot] = (slots[slot] ?? 0) + 1;
-  return slots;
+  return countSlots(league.roster_positions);
 }
 
-/** Players per position, each player once, because a roster can already hold the picks. */
-export function countByPosition(
-  playerIds: readonly string[],
-  positionById: ReadonlyMap<string, string>,
-): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const id of new Set(playerIds)) {
-    const position = positionById.get(id);
-    if (position) counts[position] = (counts[position] ?? 0) + 1;
-  }
-  return counts;
-}
-
-export function likelyHints(input: PredictionInput, adpFromRanking: boolean): PickHint[][] {
+export function likelyPlayers(input: PredictionInput, adpFromRanking: boolean): LikelyPlayer[][] {
   const playerById = new Map(input.players.map((player) => [player.playerId, player]));
   return predictPicks(input).map((chances, index) => {
     const pick: PredictedPick = input.picks[index];
     return [...chances]
       .sort((a, b) => b[1] - a[1])
-      .slice(0, HINTS_PER_PICK)
+      .slice(0, PLAYERS_PER_PICK)
       .map(([playerId, chance]) => ({
         playerId,
         chance,

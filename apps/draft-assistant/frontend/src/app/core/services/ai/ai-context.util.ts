@@ -80,14 +80,14 @@ function toAiPlayer(row: DraftPlayerRow, rank: number, input: AiDraftContextInpu
 }
 
 function toAiLikelyPicks(
-  { pickNo, slot, draftCount, hints }: LikelyPicks,
+  { pickNo, slot, draftCount, players }: LikelyPicks,
   rowsById: AiDraftContextInput["rowsById"],
 ): AiLikelyPicks {
   return {
     pick: pickNo,
     slot,
     drafts: draftCount,
-    players: hints.flatMap(({ playerId, chance }) => {
+    players: players.flatMap(({ playerId, chance }) => {
       const row = rowsById.get(playerId);
       return row ? [{ id: playerId, name: row.fullName, pos: row.position, chance }] : [];
     }),

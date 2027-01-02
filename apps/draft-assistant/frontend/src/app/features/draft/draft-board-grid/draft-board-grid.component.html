@@ -52,9 +52,7 @@
               (click)="managerOpened.emit(header.rosterId!)"
             >
               @for (habit of note.habits; track habit) {
-                <span class="inline-block font-semibold text-primary">
-                  {{ habit }}{{ $last ? "" : ",&nbsp;" }}
-                </span>
+                <span class="block font-semibold text-primary">{{ habit }}</span>
               }
               <span class="block">{{ note.drafts }}</span>
             </button>

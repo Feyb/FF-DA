@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/c
 import { ZardSheetImports } from "@/shared/components/sheet";
 import { DraftHistoryStore } from "../../../core/services/draft-history/draft-history.store";
 import { PlayerCatalogService } from "../../../core/services/player-catalog.service";
+import { FANTASY_POSITIONS } from "../../../core/utils/fantasy-stats.util";
 import { SleeperImageDirective } from "../../../shared/directives/sleeper-image.directive";
 import { injectIsAiDesktop } from "../ai-assistant/ai-layout.util";
 import type { DraftMode } from "../config/mode-weights";
@@ -24,7 +25,7 @@ export class ManagerProfileComponent {
     rookie: "rookie",
     redraft: "redraft",
   };
-  protected readonly positions = ["QB", "RB", "WR", "TE"] as const;
+  protected readonly positions = FANTASY_POSITIONS;
 
   protected readonly hasOtherPositions = computed(() =>
     this.profiles.shownProfile()?.rounds?.rows.some((row) => row.other > 0),

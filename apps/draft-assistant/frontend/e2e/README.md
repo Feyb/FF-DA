@@ -7,7 +7,7 @@ import { addDraft } from "./support/draft";
 import { addLeague } from "./support/league";
 import { expect, test } from "./support/test";
 
-test("REQ-XX-01: a picked player leaves the hints", async ({ app, data, page }) => {
+test("REQ-XX-01: a picked player leaves the likely picks", async ({ app, data, page }) => {
   const league = addLeague(data, { superflex: true, rosters: { 1: ["Josh Allen"] } });
   const draft = addDraft(data, { league, picks: ["Jahmyr Gibbs"] });
   await app.open("/draft", { league });

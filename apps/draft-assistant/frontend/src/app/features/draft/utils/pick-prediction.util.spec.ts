@@ -5,14 +5,13 @@ import type {
   HistoryPick,
 } from "../../../core/services/draft-history/draft-history.util";
 import {
-  managerHabits,
   oddsHabitFactors,
-  type ManagerHabits,
   pickReason,
   predictPicks,
   type PredictionPlayer,
   type PredictionWeights,
 } from "./pick-prediction.util";
+import { managerHabits, type ManagerHabits } from "./draft-habits.util";
 
 const NOW = Date.UTC(2027, 0, 1);
 const CURRENT = { mode: "startup", superflex: false, ownLeagueIds: [], now: NOW } as const;

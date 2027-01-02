@@ -142,6 +142,36 @@ describe("DraftStore explanations", () => {
   });
 });
 
+describe("DraftStore likely picks", () => {
+  it("REQ-LP-01: a taken player has no chance, and the others share 100 %", () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), DraftStore],
+    });
+    const store = TestBed.inject(DraftStore);
+    const takenIds = FIXTURE_PICKS.map((pick) => pick.player_id);
+    const rows = buildFixtureRows();
+    patchState(unprotected(store), {
+      // The 5 most likely players are all who are left.
+      rows: [
+        ...rows.filter((row) => takenIds.includes(row.playerId)),
+        ...rows.filter((row) => !takenIds.includes(row.playerId)).slice(0, 5),
+      ],
+      drafts: [
+        { draft_id: "d1", league_id: "", type: "snake", settings: { teams: 12, rounds: 15 } },
+      ],
+      selectedDraftId: "d1",
+      picks: FIXTURE_PICKS,
+    });
+    const [onClock] = store.likelyPicks();
+    const ids = onClock.players.map((player) => player.playerId);
+
+    expect(onClock.pickNo).toBe(takenIds.length + 1);
+    expect(ids.length).toBe(5);
+    expect(ids.filter((id) => takenIds.includes(id))).toEqual([]);
+    expect(onClock.players.reduce((sum, { chance }) => sum + chance, 0)).toBeCloseTo(1, 9);
+  });
+});
+
 describe("DraftStore My Rankings integration (REQ-MR-11 to REQ-MR-15)", () => {
   const settingsKey = MY_RANKINGS_DRAFT_SETTINGS_KEY;
   const boardKey = `${MY_RANKINGS_BOARD_KEY_PREFIX}startup-1qb`;

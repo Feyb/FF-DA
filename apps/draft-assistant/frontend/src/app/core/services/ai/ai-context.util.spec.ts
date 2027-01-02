@@ -169,7 +169,11 @@ describe("buildDraftContext", () => {
   });
 
   describe("likely picks", () => {
-    const hint = (playerId: string, chance: number) => ({ playerId, chance, reason: "Any reason" });
+    const likely = (playerId: string, chance: number) => ({
+      playerId,
+      chance,
+      reason: "Any reason",
+    });
     const likelyPicks = [
       {
         pickNo: 15,
@@ -179,7 +183,7 @@ describe("buildDraftContext", () => {
         managerId: "user-4",
         isOnClock: true,
         draftCount: 9,
-        hints: [hint("1", 0.41234), hint("40", 0.2)],
+        players: [likely("1", 0.41234), likely("40", 0.2)],
       },
     ];
 

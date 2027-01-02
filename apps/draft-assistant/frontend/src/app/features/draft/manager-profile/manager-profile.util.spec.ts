@@ -5,6 +5,8 @@ import type {
   HistoryDraft,
   HistoryPick,
 } from "../../../core/services/draft-history/draft-history.util";
+import { managerHabits } from "../utils/draft-habits.util";
+import { pickReason } from "../utils/pick-prediction.util";
 import { boardNote, buildManagerProfile } from "./manager-profile.util";
 
 const NOW = Date.UTC(2027, 0, 1);
@@ -61,17 +63,15 @@ const habits = (...args: Parameters<typeof profile>) =>
 
 describe("manager profile (REQ-MP)", () => {
   describe("REQ-MP-02: a habit is 1.5 times as frequent as among the others, or two thirds", () => {
-    /** The early part of 16 rounds is 4 rounds, in which the others take 2 QB. */
-    const withQbs = (count: number) =>
-      draft({
-        m: [...many(count, QB), ...many(4 - count, WR)],
-        a: [QB, QB, WR, WR],
-        b: [QB, QB, WR, WR],
-      });
+    /** How many QB he and each of the others take in rounds 1 to 3. */
+    const withQbs = (mine: number, others = 2) => {
+      const picks = (count: number) => [...many(count, QB), ...many(4 - count, WR)];
+      return draft({ m: picks(mine), a: picks(others), b: picks(others) });
+    };
 
     it("shows a habit from 1.5 times on", () => {
       expect(habits([withQbs(3), withQbs(3), withQbs(3)])).toContain("QB early: 3 of 3");
-      // 11 of 16 early picks instead of 8 of 16 is 1.375 times as many.
+      // 11 of 12 early picks instead of 8 of 12 is 1.375 times as many.
       expect(habits([withQbs(3), withQbs(3), withQbs(3), withQbs(2)]).join()).not.toContain("QB");
     });
 
@@ -80,9 +80,9 @@ describe("manager profile (REQ-MP)", () => {
     });
 
     it("needs 3 drafts that show it", () => {
-      expect(habits([withQbs(4), withQbs(4)])).toEqual([]);
-      expect(habits([withQbs(4), withQbs(4), withQbs(2)])).toEqual([]);
-      expect(habits([withQbs(4), withQbs(4), withQbs(4), withQbs(1)])).toContain(
+      expect(habits([withQbs(3, 1), withQbs(3, 1)])).toEqual([]);
+      expect(habits([withQbs(3, 1), withQbs(3, 1), withQbs(1, 1)])).toEqual([]);
+      expect(habits([withQbs(3, 1), withQbs(3, 1), withQbs(3, 1), withQbs(0, 1)])).toContain(
         "QB early: 3 of 4",
       );
     });
@@ -93,14 +93,15 @@ describe("manager profile (REQ-MP)", () => {
     });
 
     it("says how often he and the others do it", () => {
-      const [qb] = profile([withQbs(3), withQbs(3), withQbs(3)]).habits;
-      expect(qb).toEqual(jasmine.objectContaining({ share: 0.75, othersShare: 0.5 }));
+      const [qb] = profile([withQbs(2, 1), withQbs(2, 1), withQbs(2, 1)]).habits;
+      expect(qb.share).toBeCloseTo(2 / 3, 9);
+      expect(qb.othersShare).toBeCloseTo(1 / 3, 9);
     });
 
-    it("counts only the early part of the draft for a position", () => {
+    it("REQ-MP-04: counts only rounds 1 to 3 for a position, however long the draft is", () => {
       const late = draft({
-        m: [...many(4, WR), ...many(4, QB)],
-        a: [...many(4, WR), ...many(4, RB)],
+        m: [...many(3, WR), ...many(5, QB)],
+        a: [...many(3, WR), ...many(5, RB)],
       });
       expect(habits([late, late, late])).toEqual([]);
     });
@@ -110,6 +111,28 @@ describe("manager profile (REQ-MP)", () => {
     const superflex = draft({ m: [QB, QB, WR, WR], a: [QB, QB, WR, WR] });
     const strangers = draft({ a: many(4, WR), b: many(4, WR) });
     expect(habits([superflex, superflex, superflex, strangers])).toEqual([]);
+  });
+
+  it("REQ-MP-02: the reason of a likely pick tells the same habit with the same numbers", () => {
+    const qbInRound2 = (others: Taken) => draft({ m: [WR, QB, RB], a: [WR, others, RB] });
+    const drafts = [RB, RB, RB, QB].map(qbInRound2);
+    const reason = pickReason(
+      { playerId: "x", position: "QB", expected: { mean: 20, std: 5 } },
+      {
+        pick: {
+          pickNo: 20,
+          round: 2,
+          manager: 1,
+          filled: {},
+          habits: managerHabits("m", drafts, CURRENT),
+        },
+        starterSlots: { QB: 1 },
+        adpFromRanking: false,
+      },
+    );
+    expect(reason).toBe("Likes QBs in rounds 1 to 3 (3 of 4 drafts)");
+    expect(habits(drafts)).toContain("QB early: 3 of 4");
+    expect(boardNote(profile(drafts)).habits).toContain("QB early (3 of 4)");
   });
 
   it("REQ-MP-03: old drafts count less", () => {
@@ -230,11 +253,11 @@ describe("manager profile (REQ-MP)", () => {
   });
 
   describe("REQ-MP-01: the line on the board", () => {
-    it("names the 2 clearest habits and the number of drafts", () => {
+    it("names the 2 clearest habits with the drafts behind them", () => {
       const TE = { position: "TE" };
       const d = draft({ m: [QB, QB, RB, WR], a: [QB, TE, RB, WR], b: [QB, TE, RB, WR] });
       expect(boardNote(profile([d, d, d]))).toEqual({
-        habits: ["QB early", "TE late"],
+        habits: ["QB early (3 of 3)", "TE late (3 of 3)"],
         drafts: "3 drafts",
       });
     });

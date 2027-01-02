@@ -1,10 +1,19 @@
-import {
-  type CurrentDraft,
-  draftWeight,
-  type HistoryDraft,
-  type HistoryPick,
+import type {
+  CurrentDraft,
+  HistoryDraft,
 } from "../../../core/services/draft-history/draft-history.util";
+import { FANTASY_POSITIONS, type FantasyPosition } from "../../../core/utils/fantasy-stats.util";
 import type { DraftMode } from "../config/mode-weights";
+import {
+  compareWithOthers,
+  type Count,
+  countPicks,
+  EARLY_PART,
+  type PastDraft,
+  pastDrafts,
+  positionInPart,
+  timesTaken,
+} from "../utils/draft-habits.util";
 
 export interface DraftHabit {
   label: string;
@@ -12,14 +21,12 @@ export interface DraftHabit {
   unit: string;
   share: number;
   othersShare: number;
-  /** In how many of his drafts he did this more, or less, than the others. */
+  /** See `ClearHabit`. */
   shownIn: number;
   drafts: number;
 }
 
-const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
-type Position = (typeof POSITIONS)[number];
-export type RoundRow = { round: number; other: number } & Record<Position, number>;
+export type RoundRow = { round: number; other: number } & Record<FantasyPosition, number>;
 
 export interface ManagerProfile {
   drafts: number;
@@ -35,41 +42,15 @@ export interface BoardNote {
   drafts: string;
 }
 
-interface Tally {
-  hits: number;
-  of: number;
-}
-/** Counts for one manager in one draft. */
-type Count = (picks: HistoryPick[], draft: HistoryDraft) => Tally;
-
-const MIN_DRAFTS = 3;
-const MORE = 1.5;
-const LESS = 2 / 3;
-/** Keeps a habit that is exactly at the limit, in spite of rounding. */
-const TOLERANCE = 1e-9;
 /** A pick is a reach or value from this distance to ADP on, relative to the pick number. */
 const ADP_DISTANCE = 0.25;
 const MAX_TEAMS = 3;
 const MAX_PLAYERS = 5;
 const HABITS_ON_BOARD = 2;
 
-const countPicks =
-  (isHit: (pick: HistoryPick) => boolean): Count =>
-  (picks) => ({ hits: picks.filter(isHit).length, of: picks.length });
-
-/** The first quarter of the draft, where a position says most about a manager. */
-const isEarly = (pick: HistoryPick, draft: HistoryDraft): boolean =>
-  pick.round <= Math.ceil(draft.rounds / 4);
-
-const earlyPicksAt =
-  (position: Position): Count =>
-  (picks, draft) =>
-    countPicks((pick) => pick.position === position)(
-      picks.filter((pick) => isEarly(pick, draft)),
-      draft,
-    );
-
 const stacks: Count = (picks) => {
+  // Picks without a known manager can be from several teams.
+  if (picks.some((pick) => pick.managerId === null)) return { hits: 0, of: 0 };
   const qbTeams = new Set(picks.filter((p) => p.position === "QB" && p.team).map((p) => p.team));
   const isStacked = picks.some(
     (p) => (p.position === "WR" || p.position === "TE") && qbTeams.has(p.team),
@@ -83,64 +64,20 @@ export function buildManagerProfile(
   current: CurrentDraft,
   adpByDraft: ReadonlyMap<string, ReadonlyMap<string, number>> = new Map(),
 ): ManagerProfile {
-  const drafts = history.map((draft) => ({
-    draft,
-    weight: draftWeight(draft, current),
-    byManager: groupByManager(draft.picks),
-  }));
-  const own = drafts.flatMap(({ byManager }) => byManager.get(managerId) ?? []);
+  const past = pastDrafts(managerId, history, current);
   // Everybody takes only rookies in a rookie draft, and hardly ever a quarterback with his receiver.
-  const withVeterans = drafts.filter(({ draft }) => draft.mode !== "rookie");
+  const withVeterans = past.filter(({ draft }) => draft.mode !== "rookie");
 
   const habit = (
-    from: typeof drafts,
+    from: readonly PastDraft[],
     count: Count,
     unit: string,
     labels: { more?: string; less?: string },
   ): DraftHabit[] => {
-    let weightSum = 0;
-    let hits = 0;
-    let expected = 0;
-    let compared = 0;
-    /** How often the others would have done it with his picks. */
-    let chances = 0;
-    let moreIn = 0;
-    let lessIn = 0;
-    for (const { draft, weight, byManager } of from) {
-      const mine = count(byManager.get(managerId) ?? [], draft);
-      const others = [...byManager]
-        .filter(([id]) => id !== managerId)
-        .map(([, picks]) => count(picks, draft));
-      const othersOf = sum(others.map((tally) => tally.of));
-      if (mine.of === 0 || othersOf === 0) continue;
-      const othersShare = sum(others.map((tally) => tally.hits)) / othersOf;
-      compared++;
-      weightSum += weight * mine.of;
-      hits += weight * mine.hits;
-      expected += weight * mine.of * othersShare;
-      chances += mine.of * othersShare;
-      if (mine.hits / mine.of > othersShare) moreIn++;
-      if (mine.hits / mine.of < othersShare) lessIn++;
-    }
-    const result = (label: string, shownIn: number): DraftHabit[] => [
-      {
-        label,
-        unit,
-        share: hits / weightSum,
-        othersShare: expected / weightSum,
-        shownIn,
-        drafts: compared,
-      },
-    ];
-    if (labels.more && moreIn >= MIN_DRAFTS && hits >= expected * MORE - TOLERANCE) {
-      return result(labels.more, moreIn);
-    }
-    // Leaving out what hardly anybody does says nothing.
-    const isMissed = lessIn >= MIN_DRAFTS && chances >= MIN_DRAFTS - TOLERANCE;
-    if (labels.less && isMissed && hits <= expected * LESS + TOLERANCE) {
-      return result(labels.less, lessIn);
-    }
-    return [];
+    const { share, othersShare, clear } = compareWithOthers(from, count);
+    const label = clear && labels[clear.direction];
+    if (!label) return [];
+    return [{ label, unit, share, othersShare, shownIn: clear.shownIn, drafts: clear.drafts }];
   };
 
   const againstAdp = (isHit: (distance: number) => boolean): Count => {
@@ -158,10 +95,10 @@ export function buildManagerProfile(
   };
 
   return {
-    drafts: drafts.length,
+    drafts: past.length,
     habits: [
-      ...POSITIONS.flatMap((position) =>
-        habit(drafts, earlyPicksAt(position), "early picks", {
+      ...FANTASY_POSITIONS.flatMap((position) =>
+        habit(past, positionInPart(position, EARLY_PART), "early picks", {
           more: `${position} early`,
           less: `${position} late`,
         }),
@@ -194,10 +131,10 @@ export function buildManagerProfile(
         .sort(byDifference)
         .slice(0, 1),
     ],
-    teams: [...new Set(own.flatMap((pick) => pick.team ?? []))]
+    teams: [...new Set(past.flatMap(({ own }) => own.flatMap((pick) => pick.team ?? [])))]
       .flatMap((team) =>
         habit(
-          drafts,
+          past,
           countPicks((pick) => pick.team === team),
           "picks",
           { more: team },
@@ -205,56 +142,34 @@ export function buildManagerProfile(
       )
       .sort(byDifference)
       .slice(0, MAX_TEAMS),
-    players: mostDrafted(own),
-    rounds: positionsByRound(
-      managerId,
-      drafts.map(({ draft }) => draft),
-      current.mode,
-    ),
+    players: mostDrafted(past),
+    rounds: positionsByRound(past, current.mode),
   };
 }
 
 /** The short form for the board, where a team has about 75 px. */
 export function boardNote({ habits, drafts }: ManagerProfile): BoardNote {
   return {
-    habits: habits.slice(0, HABITS_ON_BOARD).map((habit) => habit.label),
+    habits: habits
+      .slice(0, HABITS_ON_BOARD)
+      .map(({ label, shownIn, drafts: compared }) => `${label} (${shownIn} of ${compared})`),
     drafts: drafts === 0 ? "No draft history" : `${drafts} ${drafts === 1 ? "draft" : "drafts"}`,
   };
 }
 
-const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
-
 const byDifference = (a: DraftHabit, b: DraftHabit): number =>
   Math.abs(b.share - b.othersShare) - Math.abs(a.share - a.othersShare);
 
-function groupByManager(picks: readonly HistoryPick[]): Map<string, HistoryPick[]> {
-  const groups = new Map<string, HistoryPick[]>();
-  for (const pick of picks) {
-    if (pick.managerId === null) continue;
-    const group = groups.get(pick.managerId);
-    if (group) group.push(pick);
-    else groups.set(pick.managerId, [pick]);
-  }
-  return groups;
-}
-
-/** A player is taken once per draft, so his picks are the number of drafts. */
-function mostDrafted(own: readonly HistoryPick[]): ManagerProfile["players"] {
-  const counts = new Map<string, number>();
-  for (const { playerId } of own) counts.set(playerId, (counts.get(playerId) ?? 0) + 1);
-  return [...counts]
+function mostDrafted(past: readonly PastDraft[]): ManagerProfile["players"] {
+  return [...timesTaken(past)]
     .map(([playerId, drafts]) => ({ playerId, drafts }))
     .filter(({ drafts }) => drafts > 1)
     .sort((a, b) => b.drafts - a.drafts)
     .slice(0, MAX_PLAYERS);
 }
 
-function positionsByRound(
-  managerId: string,
-  drafts: readonly HistoryDraft[],
-  wanted: DraftMode,
-): ManagerProfile["rounds"] {
-  const ofKind = (mode: DraftMode) => drafts.filter((draft) => draft.mode === mode);
+function positionsByRound(past: readonly PastDraft[], wanted: DraftMode): ManagerProfile["rounds"] {
+  const ofKind = (mode: DraftMode) => past.filter(({ draft }) => draft.mode === mode);
   const kinds: DraftMode[] = ["startup", "redraft", "rookie"];
   const mode = ofKind(wanted).length
     ? wanted
@@ -263,11 +178,9 @@ function positionsByRound(
   if (counted.length === 0) return null;
 
   const rows = new Map<number, RoundRow>();
-  for (const { round, position } of counted.flatMap((draft) =>
-    draft.picks.filter((pick) => pick.managerId === managerId),
-  )) {
+  for (const { round, position } of counted.flatMap(({ own }) => own)) {
     const row = rows.get(round) ?? { round, QB: 0, RB: 0, WR: 0, TE: 0, other: 0 };
-    row[POSITIONS.find((known) => known === position) ?? "other"]++;
+    row[FANTASY_POSITIONS.find((known) => known === position) ?? "other"]++;
     rows.set(round, row);
   }
   return {

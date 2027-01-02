@@ -9,15 +9,15 @@ import { createRng } from "../../../core/utils/random.util";
 import { estimateSigma } from "../../../core/utils/survival.util";
 import type { DraftMode } from "../config/mode-weights";
 import recorded from "./pick-backtest.fixture.json";
-import { countByPosition } from "./likely-picks.util";
 import {
   type HabitWeights,
-  managerHabits,
   ODDS_HABIT_WEIGHTS,
   predictPicks,
   PREDICTION_WEIGHTS,
   type PredictionWeights,
 } from "./pick-prediction.util";
+import { managerHabits } from "./draft-habits.util";
+import { countByPosition } from "./starter-needs.util";
 
 /** The variant that was best on the drafts of 2025, with the weight learned up to 2024. */
 const CANDIDATE: HabitWeights = { positionHabit: 0, playerHabit: 0.5 };

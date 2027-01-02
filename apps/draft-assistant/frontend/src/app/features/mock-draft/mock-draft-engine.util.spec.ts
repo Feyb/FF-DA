@@ -6,7 +6,6 @@ import {
   buildMarketPool,
   chooseCpuPick,
   countPositions,
-  countSlots,
   cpuNeedFactor,
   defaultSettingsFromLeague,
   isSnakeMode,
@@ -15,7 +14,6 @@ import {
   MockPick,
   nextPickForSlot,
   normalizeSettings,
-  roundForPick,
   slotForPick,
   starterTemplate,
   undoLastUserPick,
@@ -23,7 +21,9 @@ import {
 } from "./mock-draft-engine.util";
 import { createRng } from "../../core/utils/random.util";
 import { buildMockPool, buildMockRow, earlyQbDraft } from "./mock-draft.testing";
-import { managerHabits, type ManagerHabits } from "../draft/utils/pick-prediction.util";
+import { managerHabits, type ManagerHabits } from "../draft/utils/draft-habits.util";
+import { roundForPick } from "../draft/utils/pick-order.util";
+import { countSlots } from "../draft/utils/starter-needs.util";
 
 const ranked = (rows: DraftPlayerRow[]) => rows.map((r, i) => ({ ...r, marketRank: i + 1 }));
 

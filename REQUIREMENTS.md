@@ -1,6 +1,6 @@
 # Requirements
 
-Requirement ids referenced from code and tests (`REQ-<AREA>-<NN>`). Domain terms are
+Requirement ids (`REQ-<AREA>-<NN>`) are used in test names, not in code. Domain terms are
 defined in [`GLOSSARY.md`](GLOSSARY.md); architecture decisions live in [`docs/adr/`](docs/adr/).
 
 ## AI Assistant
@@ -165,8 +165,8 @@ What the managers of the opened draft did in their earlier drafts. Stored on the
 
 What the draft history says about each manager. It is information only and never changes a score.
 
-- **REQ-MP-01** — Under each manager's name the draft board shows up to 2 habits, such as "QB early,
-  TE late", and the number of finished drafts. It says "No draft history" for a manager without one.
+- **REQ-MP-01** — Under each manager's name the draft board shows up to 2 habits with the drafts
+  behind them, such as "QB early (3 of 9)", and the number of finished drafts. It says "No draft history" for a manager without one.
   The lines appear when the history has loaded; the board can be used before.
 - **REQ-MP-02** — A habit is shown when it appears in at least 3 drafts and is at least 1.5 times as
   frequent, or at most two thirds as frequent, as among the other managers. It always comes with the
@@ -174,8 +174,8 @@ What the draft history says about each manager. It is information only and never
   least 3 times with the same picks.
 - **REQ-MP-03** — "The other managers" are those in the same drafts, so that the format of a league
   does not look like a habit. Each draft counts with its weight (REQ-HIST-03).
-- **REQ-MP-04** — Habits are: a position early or late (its share of the picks in the first quarter
-  of the rounds), rookies or veterans, a quarterback with a WR or TE of his NFL team, and up to 3
+- **REQ-MP-04** — Habits are: a position early or late (its share of the picks in rounds
+  1 to 3), rookies or veterans, a quarterback with a WR or TE of his NFL team, and up to 3
   favorite NFL teams. Rookie drafts do not count for rookies, stacks, reaches and value.
 - **REQ-MP-05** — "Reaches" or "waits for value" compares the picks with the Sleeper ADP of that
   season and format. A pick counts from a distance of 25 % of the pick number on, or of the number of
@@ -201,19 +201,19 @@ Who the managers before the user's next turn will probably take. One module pred
 - **REQ-LP-04** — Habits compare a manager with the others in the same drafts: how often he took a
   player, and how often a position in this part of the draft (rounds 1–3, 4–7, 8–11, later). Drafts
   count by their weight (REQ-HIST-03), and a few drafts change little.
-- **REQ-LP-05** — Each hint has one reason, the first that applies: he took the player at least
-  twice and more often than others; he took the position in at least 3 drafts and at least 1.5 times
-  as often as others; an open starting spot; the ADP, or the ranking place when there is no ADP.
-- **REQ-LP-06** — Hints cover the pick on the clock and all open picks before the user's next turn.
+- **REQ-LP-05** — Each likely pick has one reason, the first that applies: he took the player at least
+  twice and more often than others; taking the position more often in this part of the draft is a habit of
+  his by the rule and with the numbers of REQ-MP-02; an open starting spot; the ADP, or the ranking place when there is no ADP.
+- **REQ-LP-06** — They cover the pick on the clock and all open picks before the user's next turn.
   The user's own pick is left out and not predicted. Without a next turn only the pick on the clock
   is shown.
-- **REQ-LP-07** — A traded pick shows the hints of the manager who owns it now.
+- **REQ-LP-07** — A traded pick shows the likely picks of the manager who owns it now.
 - **REQ-LP-08** — The "Likely Picks" card lists the managers. A tap shows the 5 most likely players
   with chance and reason, in falling order.
-- **REQ-LP-09** — The hints update after each pick. When the open pick was made, the next manager is
+- **REQ-LP-09** — The likely picks update after each pick. When the open pick was made, the next manager is
   opened.
 - **REQ-LP-10** — A manager without finished drafts is marked "No draft history" once the history has
-  loaded. His hints come from ADP and open starting spots.
+  loaded. His likely picks come from ADP and open starting spots.
 
 ## Honest odds (HO)
 
@@ -224,7 +224,7 @@ the backtest: [`docs/adr/0012-habits-must-prove-themselves.md`](docs/adr/0012-ha
   drafts that were not used for learning. The recorded drafts in the repo are anonymous.
 - **REQ-HO-02** — Habits count in the survival odds only if they predict better than ADP and need
   alone, beyond what chance explains. Otherwise their weight is 0, as it is now, and they stay
-  visible as hints.
+  visible as reasons of the likely picks.
 - **REQ-HO-03** — A habit changes the odds of one pick by a factor between 0.67 and 1.5, and only for
   a manager with at least 2 drafts. This holds for the likely picks, too, but not for the opponents
   in a mock draft (REQ-LM-02).
