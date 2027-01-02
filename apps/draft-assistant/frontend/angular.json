@@ -53,7 +53,7 @@
                 }
               ],
               "outputHashing": "all",
-              "baseHref": "/FF-DA/",
+              "baseHref": "/",
               "serviceWorker": "ngsw-config.json"
             },
             "offline": {
@@ -97,7 +97,7 @@
         "deploy": {
           "builder": "angular-cli-ghpages:deploy",
           "options": {
-            "baseHref": "/FF-DA/",
+            "baseHref": "/",
             "branch": "gh-pages",
             "name": "github-actions[bot]",
             "email": "github-actions[bot]@users.noreply.github.com",

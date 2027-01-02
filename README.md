@@ -85,7 +85,7 @@ The site is deployed to **GitHub Pages** via **GitHub Actions** using the offici
 1. On every push to `main`, **daily at 03:17 UTC**, or via manual `workflow_dispatch`, the **Deploy** workflow (`.github/workflows/deploy-pages.yml`) runs:
    - Installs dependencies with `pnpm`.
    - Restores the last good data from the Actions cache, fetches all sources fresh (`sync-all.mjs`) and saves the result back to the cache. Failed sources fall back to their cached data and show up as warnings in the run summary.
-   - Builds the Angular app with `--base-href /FF-DA/` so all asset and route paths are relative to the project sub-path.
+   - Builds the Angular app with the base path `/`, because the app runs at the root of its own domain.
    - Runs the browser tests against the build. A failure stops the deploy.
    - Checks the format and the code style and runs the unit tests in a job of its own. A failure stops the deploy too.
    - Uploads the build output as a Pages artifact.
@@ -97,6 +97,7 @@ The site is deployed to **GitHub Pages** via **GitHub Actions** using the offici
 In **Settings → Pages**:
 
 - **Source**: `GitHub Actions` (not a branch).
+- **Custom domain**: `feyb.ch`, with **Enforce HTTPS** on.
 
 The workflow requires the following repository permissions (already configured in the workflow file):
 
@@ -106,5 +107,5 @@ The workflow requires the following repository permissions (already configured i
 ### Expected public URL
 
 ```
-https://feyb.github.io/FF-DA/
+https://feyb.ch/
 ```

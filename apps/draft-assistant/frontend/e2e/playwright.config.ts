@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // A random port, so that several worktrees can run side by side. Workers load this file again
 // and get the port from the environment.
 const port = (process.env["E2E_PORT"] ??= String(20_000 + Math.floor(Math.random() * 20_000)));
-const baseURL = `http://localhost:${port}/FF-DA/`;
+const baseURL = `http://localhost:${port}/`;
 const onCi = !!process.env["CI"];
 
 export default defineConfig({
