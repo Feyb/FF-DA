@@ -148,6 +148,31 @@ What the managers of the opened draft did in their earlier drafts. Stored on the
 - **REQ-HIST-07** — "Delete draft history" removes all stored drafts. They load again when a draft is
   opened.
 
+## Manager profile (MP)
+
+What the draft history says about each manager. It is information only and never changes a score.
+
+- **REQ-MP-01** — Under each manager's name the draft board shows up to 2 habits, such as "QB early,
+  TE late", and the number of finished drafts. It says "No draft history" for a manager without one.
+  The lines appear when the history has loaded; the board can be used before.
+- **REQ-MP-02** — A habit is shown when it appears in at least 3 drafts and is at least 1.5 times as
+  frequent, or at most two thirds as frequent, as among the other managers. It always comes with the
+  number of drafts that show it. Something left out counts only if the others would have done it at
+  least 3 times with the same picks.
+- **REQ-MP-03** — "The other managers" are those in the same drafts, so that the format of a league
+  does not look like a habit. Each draft counts with its weight (REQ-HIST-03).
+- **REQ-MP-04** — Habits are: a position early or late (its share of the picks in the first quarter
+  of the rounds), rookies or veterans, a quarterback with a WR or TE of his NFL team, and up to 3
+  favorite NFL teams. Rookie drafts do not count for rookies, stacks, reaches and value.
+- **REQ-MP-05** — "Reaches" or "waits for value" compares the picks with the Sleeper ADP of that
+  season and format. A pick counts from a distance of 25 % of the pick number on, or of the number of
+  teams in round 1. This ADP loads when a profile opens. Without it the profile says so.
+- **REQ-MP-06** — The profile lists up to 5 most drafted players, taken in at least 2 drafts, as "4 of
+  9 drafts".
+- **REQ-MP-07** — A tap on a manager opens the profile: a sheet from below on a phone, from the side
+  on a desktop. It counts his positions by round in drafts of the same kind as the opened one, or
+  else in the kind he drafted most.
+
 ## Draft sources (SRC)
 
 | ID         | Requirement                                                                                                                                                                                                                                                                                                                                          |

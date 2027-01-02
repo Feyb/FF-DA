@@ -105,6 +105,8 @@
           [currentUserId]="appStore.user()?.user_id ?? null"
           [isLoading]="store.loading()"
           [tierSource]="store.tierSource()"
+          [managerNotes]="managerProfiles.boardNotes()"
+          (managerOpened)="managerProfiles.openRosterId.set($event)"
         />
         <app-draft-history-status />
       </section>
@@ -120,6 +122,7 @@
   }
 
   <app-player-detail-drawer />
+  <app-manager-profile />
 
   @if (!isAiDesktop() && aiSettings.isConfigured() && store.selectedDraft()) {
     <button

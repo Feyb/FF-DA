@@ -6,6 +6,7 @@ import {
   computed,
   inject,
   input,
+  output,
 } from "@angular/core";
 import {
   DraftPlayerRow,
@@ -21,6 +22,7 @@ import {
   buildGridHeaders,
   buildGridRows,
 } from "./draft-board-grid.util";
+import type { BoardNote } from "../manager-profile/manager-profile.util";
 import { resolveDraftTier } from "../draft-ranking.util";
 import { SleeperImageDirective } from "../../../shared/directives/sleeper-image.directive";
 
@@ -44,7 +46,12 @@ export class DraftBoardGridComponent {
   readonly currentUserId = input<string | null>(null);
   readonly isLoading = input<boolean>(false);
   readonly tierSource = input<TierSource>("flock");
+  /** The draft habits of the manager of each roster. */
+  readonly managerNotes = input<ReadonlyMap<number, BoardNote>>(new Map());
   readonly followCurrentPick = input<boolean>(true);
+
+  /** The roster ID of the tapped manager. */
+  readonly managerOpened = output<number>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private lastScrolledPick: string | null = null;

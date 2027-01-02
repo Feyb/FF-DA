@@ -298,7 +298,7 @@ const scoringOf = ({ receptionPoints = 0.5 }: LeagueFormat): "ppr" | "half_ppr" 
   receptionPoints >= 0.75 ? "ppr" : receptionPoints >= 0.25 ? "half_ppr" : "std";
 
 /** Null for rookie drafts: Sleeper's rookie list is empty, and its dynasty lists mix in veterans. */
-function pickSleeperAdpList(format: LeagueFormat): SleeperAdpList | null {
+export function pickSleeperAdpList(format: LeagueFormat): SleeperAdpList | null {
   if (format.mode === "rookie") return null;
   const scoring = format.isSuperflex ? "2qb" : scoringOf(format);
   return format.mode === "redraft" ? `adp_${scoring}` : `adp_dynasty_${scoring}`;
