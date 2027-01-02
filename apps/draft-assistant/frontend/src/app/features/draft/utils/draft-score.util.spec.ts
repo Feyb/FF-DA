@@ -169,6 +169,38 @@ describe("tier first ranking", () => {
     expect(rank({ wr: 0.8, rb: 1.3, rb2: 1 })).toEqual(["wr", "rb", "rb2"]);
   });
 
+  it("REQ-HO-05: with strong habits no player passes a player from a better tier", () => {
+    const habit = (wr: number, rb: number) => {
+      const scores = scoreBoard({
+        rows,
+        board: {
+          ...board,
+          expected: new Map(rows.map((r) => [r.playerId, { mean: 8, std: 4 }])),
+        },
+        pickedIds: new Set(),
+        opponentPicks: range(2, 10),
+        needMultipliers: new Map(),
+        hazardFactors: {},
+        habitFactors: new Map([
+          ["wr", range(2, 10).map(() => wr)],
+          ["rb", range(2, 10).map(() => rb)],
+        ]),
+        avoidIds: null,
+      });
+      return { scores, order: sortByRanking(rows, board.tiers, scores).map((r) => r.playerId) };
+    };
+    const wanted = habit(0.67, 1.5);
+    // Without tiers he would come first: only he has a much higher cost of waiting.
+    expect(wanted.scores.get("rb")!.pAvailAtNext!).toBeLessThan(
+      habit(0.67, 1).scores.get("rb")!.pAvailAtNext!,
+    );
+    expect(wanted.order[0]).toBe("wr");
+    expect(habit(1.5, 0.67).order[0]).toBe("wr");
+    for (const { waitingBonus: bonus } of wanted.scores.values()) {
+      expect(bonus).toBeLessThanOrEqual(0.15);
+    }
+  });
+
   it("need reorders inside a tier", () => {
     expect(rank({ rb: 0.9, rb2: 1.1 })).toEqual(["wr", "rb2", "rb"]);
   });

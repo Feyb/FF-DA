@@ -202,6 +202,22 @@ Who the managers before the user's next turn will probably take. One module pred
 - **REQ-LP-10** — A manager without finished drafts is marked "No draft history" once the history has
   loaded. His hints come from ADP and open starting spots.
 
+## Honest odds (HO)
+
+When draft habits may change the odds that a player is still there at the user's next pick. Result of
+the backtest: [`docs/adr/0012-habits-must-prove-themselves.md`](docs/adr/0012-habits-must-prove-themselves.md).
+
+- **REQ-HO-01** — The weights of the prediction are learned from finished drafts and checked on newer
+  drafts that were not used for learning. The recorded drafts in the repo are anonymous.
+- **REQ-HO-02** — Habits count in the survival odds only if they predict better than ADP and need
+  alone, beyond what chance explains. Otherwise their weight is 0, as it is now, and they stay
+  visible as hints.
+- **REQ-HO-03** — A habit changes the odds of one pick by a factor between 0.67 and 1.5, and only for
+  a manager with at least 2 drafts. This holds for the likely picks, too.
+- **REQ-HO-04** — The formula and the simulation use the same habit factors.
+- **REQ-HO-05** — Habits reach the draft score only through the waiting bonus (at most 15 %). No
+  player passes a player from a better tier.
+
 ## Draft sources (SRC)
 
 | ID         | Requirement                                                                                                                                                                                                                                                                                                                                          |

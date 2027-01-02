@@ -1,5 +1,5 @@
 import { runSimulation } from "./draft-simulation.util";
-import { pStillAvailable } from "./survival.util";
+import { pickHazards, pStillAvailable } from "./survival.util";
 
 describe("draft simulation", () => {
   const range = (from: number, to: number): number[] =>
@@ -19,6 +19,32 @@ describe("draft simulation", () => {
     const p = new Map(out.confidence.map((c) => [c.playerId, c.survivalRate]));
     expect(p.get("faller")!).toBeLessThan(0.1);
     expect(p.get("p80")!).toBeGreaterThan(0.95);
+  });
+
+  it("REQ-HO-04: habits move the simulation and the formula by the same factors", () => {
+    // One player against a crowd that is as likely with every pick, so that both can be compared.
+    const crowd = Array.from({ length: 400 }, (_, i) => ({
+      playerId: `c${i}`,
+      mean: 30,
+      std: 30,
+      hazardFactor: 1,
+    }));
+    const picks = range(20, 29);
+    const habitFactors = picks.map((_, i) => (i < 5 ? 1.5 : 0.67));
+    const odds = (factors?: number[]) => {
+      const wanted = { playerId: "x", mean: 24, std: 3, hazardFactor: 1, habitFactors: factors };
+      const out = runSimulation({
+        players: [wanted, ...crowd],
+        pickNumbers: picks,
+        targetPlayerIds: ["x"],
+        trials: 3000,
+      });
+      return { simulated: out.confidence[0].survivalRate, wanted };
+    };
+    expect(odds(picks.map(() => 1.5)).simulated).toBeLessThan(odds().simulated);
+    expect(pickHazards(odds(habitFactors).wanted, picks, { habitFactors })).toEqual(
+      pickHazards(odds().wanted, picks).map((hazard, i) => hazard * habitFactors[i]),
+    );
   });
 
   it("roughly agrees with the formula it replaces on the clock", () => {

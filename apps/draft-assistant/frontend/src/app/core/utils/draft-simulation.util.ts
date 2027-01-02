@@ -1,8 +1,7 @@
-import { ExpectedPick, pickHazard } from "./survival.util";
+import { type ExpectedPick, type HazardFactors, pickHazards } from "./survival.util";
 
-export interface McSimPlayer extends ExpectedPick {
+export interface McSimPlayer extends ExpectedPick, HazardFactors {
   playerId: string;
-  hazardFactor: number;
 }
 
 export interface McSimRequest {
@@ -32,7 +31,10 @@ export function runSimulation(req: McSimRequest): McSimResult {
   const { players, pickNumbers, targetPlayerIds, trials } = req;
 
   // The same hazard as in survival.util.ts, so that the simulation and the formula agree.
-  const hazards = pickNumbers.map((n) => players.map((p) => pickHazard(n, p) * p.hazardFactor));
+  const byPlayer = players.map((p) => pickHazards(p, pickNumbers, p));
+  const hazards = pickNumbers.map((_, pick) =>
+    byPlayer.map((playerHazards) => playerHazards[pick]),
+  );
 
   // Precompute id→index map once so inner loops avoid O(n) indexOf scans.
   const idToIdx = new Map<string, number>(players.map((p, i) => [p.playerId, i]));
@@ -44,8 +46,8 @@ export function runSimulation(req: McSimRequest): McSimResult {
     // Track available players using a boolean flag array (faster than Set removals).
     const available = Array.from<boolean>({ length: players.length }).fill(true);
 
-    for (const pickHazards of hazards) {
-      const weights = pickHazards.map((h, i) => (available[i] ? h : 0));
+    for (const hazardsNow of hazards) {
+      const weights = hazardsNow.map((h, i) => (available[i] ? h : 0));
 
       const idx = weightedSampleIndex(weights);
       if (idx >= 0) available[idx] = false;

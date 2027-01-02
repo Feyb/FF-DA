@@ -57,12 +57,28 @@ export function pickHazard(pickNo: number, { mean, std }: ExpectedPick): number 
   return Math.max(0, before - after);
 }
 
+export interface HazardFactors {
+  /** For all picks: a position run. */
+  hazardFactor?: number;
+  /** One per pick: the habits of the manager who owns it. */
+  habitFactors?: readonly number[];
+}
+
+/** The hazard of each of these picks. */
+export function pickHazards(
+  expected: ExpectedPick,
+  pickNumbers: readonly number[],
+  { hazardFactor = 1, habitFactors }: HazardFactors = {},
+): number[] {
+  return pickNumbers.map(
+    (n, i) => pickHazard(n, expected) * hazardFactor * (habitFactors?.[i] ?? 1),
+  );
+}
+
 export function pStillAvailable(
   expected: ExpectedPick,
   pickNumbers: readonly number[],
-  hazardFactor = 1,
+  factors?: HazardFactors,
 ): number {
-  let hazard = 0;
-  for (const n of pickNumbers) hazard += pickHazard(n, expected);
-  return Math.exp(-hazard * hazardFactor);
+  return Math.exp(-pickHazards(expected, pickNumbers, factors).reduce((sum, h) => sum + h, 0));
 }

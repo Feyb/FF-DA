@@ -6,6 +6,7 @@ import type {
 } from "../../../core/services/draft-history/draft-history.util";
 import {
   managerHabits,
+  oddsHabitFactors,
   type ManagerHabits,
   pickReason,
   predictPicks,
@@ -191,6 +192,59 @@ describe("pick prediction (REQ-LP)", () => {
 
     it("a manager without drafts has no habits", () => {
       expect(managerHabits("me", [], CURRENT)).toBeNull();
+    });
+  });
+
+  describe("habits in the survival odds", () => {
+    const WEIGHTS = { positionHabit: 1, playerHabit: 3 };
+    /** He always takes "p9", and never "p1", whom the others take. */
+    const habitsAfter = (count: number) =>
+      managerHabits(
+        "me",
+        Array.from({ length: count }, (_, n) =>
+          pastDraft(n, [
+            { manager: "me", playerId: "p9" },
+            ...Array.from({ length: 11 }, () => ({ manager: "other", playerId: "p1" })),
+          ]),
+        ),
+        CURRENT,
+      );
+    const factors = (count: number, weights?: typeof WEIGHTS) =>
+      oddsHabitFactors(
+        [player("p9", "WR", 9), player("p1", "WR", 1)],
+        [openPick(5, habitsAfter(count)), openPick(6)],
+        weights,
+      );
+
+    it("REQ-HO-03: the effect on one pick stays between 0.67 and 1.5", () => {
+      expect(factors(12, WEIGHTS).get("p9")).toEqual([1.5, 1]);
+      expect(factors(12, WEIGHTS).get("p1")).toEqual([0.67, 1]);
+    });
+
+    it("REQ-HO-03: one draft of a manager has no effect, two have", () => {
+      expect(factors(1, WEIGHTS).get("p9")).toEqual([1, 1]);
+      expect(factors(2, WEIGHTS).get("p9")![0]).toBeGreaterThan(1);
+    });
+
+    it("REQ-HO-03: the same limit holds for the chance of a likely pick", () => {
+      const odds = (habits: ManagerHabits | null) => {
+        const weights = { late: 0, fallen: 0, order: 0, need: 0, ...WEIGHTS };
+        const [chances] = predictPicks({
+          players: board(),
+          starterSlots: {},
+          picks: [openPick(5, habits)],
+          weights,
+        });
+        return chances.get("p9")! / chances.get("p2")!;
+      };
+      expect(odds(null)).toBeCloseTo(1, 9);
+      expect(odds(habitsAfter(1))).toBeCloseTo(1, 9);
+      expect(odds(habitsAfter(12))).toBeLessThanOrEqual(1.5 / 0.67 + 1e-9);
+      expect(odds(habitsAfter(12))).toBeGreaterThan(1);
+    });
+
+    it("REQ-HO-02: habits have no effect with the weights in use", () => {
+      expect(factors(12).size).toBe(0);
     });
   });
 

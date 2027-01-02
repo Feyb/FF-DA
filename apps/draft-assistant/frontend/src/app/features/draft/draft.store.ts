@@ -73,7 +73,7 @@ import {
   type UpcomingPick,
   upcomingPicks,
 } from "./utils/likely-picks.util";
-import { managerHabits } from "./utils/pick-prediction.util";
+import { managerHabits, oddsHabitFactors } from "./utils/pick-prediction.util";
 import { MyRankingsRepository } from "../my-rankings/my-rankings.repository";
 import { avoidLast, MyRankingContext } from "../my-rankings/my-rankings.util";
 
@@ -286,6 +286,91 @@ export const DraftStore = signalStore(
     };
   }),
 
+  withComputed((store) => {
+    /** The manager of each roster, by Sleeper user ID. Traded picks name the roster, too. */
+    const managerIdByRoster = computed((): Map<number, string> => {
+      const { draft_order, slot_to_roster_id } = store.selectedDraft() ?? {};
+      const fromDraft = Object.entries(draft_order ?? {}).flatMap(([userId, slot]) => {
+        const rosterId = slot_to_roster_id?.[String(slot)];
+        return typeof rosterId === "number" ? [[rosterId, userId] as const] : [];
+      });
+      // A roster can change hands after the draft order was set.
+      const fromLeague = Object.entries(store.rosterOwnerIds()).map(
+        ([rosterId, userId]) => [Number(rosterId), userId] as const,
+      );
+      return new Map([...fromDraft, ...fromLeague]);
+    });
+    return {
+      managerIdByRoster,
+      /** Everybody in the opened draft; empty until it has loaded. */
+      managerIds: computed(
+        (): string[] => {
+          const draft = store.selectedDraft();
+          if (!draft || store.loading()) return [];
+          const ids = [...managerIdByRoster().values(), ...Object.keys(draft.draft_order ?? {})];
+          return [...new Set(ids)].sort();
+        },
+        // Each poll brings a new draft object with the same managers.
+        { equal: (a, b) => a.join() === b.join() },
+      ),
+    };
+  }),
+
+  withComputed((store, history = inject(DraftHistoryStore)) => {
+    // Each poll brings new objects with the same content, and a prediction takes a while.
+    const picksMade = computed(() => store.picks(), {
+      equal: (a, b) =>
+        a.length === b.length &&
+        a.every((p, i) => p.player_id === b[i].player_id && p.roster_id === b[i].roster_id),
+    });
+    const upcoming = computed(
+      (): UpcomingPick[] => {
+        const draft = store.selectedDraft();
+        return draft
+          ? upcomingPicks(draft, picksMade(), store.tradedPicks(), store.userDraftSlot())
+          : [];
+      },
+      { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    );
+    const managerIdBySlot = computed(
+      () =>
+        new Map(
+          Object.entries(store.selectedDraft()?.draft_order ?? {}).map(([id, slot]) => [slot, id]),
+        ),
+      { equal: (a, b) => JSON.stringify([...a]) === JSON.stringify([...b]) },
+    );
+    const managerIdOf = ({ slot, rosterId }: UpcomingPick): string | null =>
+      (rosterId === null ? undefined : store.managerIdByRoster().get(rosterId)) ??
+      managerIdBySlot().get(slot) ??
+      null;
+
+    const habitsByManager = computed(() => {
+      const current = {
+        mode: store.draftMode(),
+        superflex: isSuperflexDraft(store.selectedDraft(), store.draftLeague()),
+        ownLeagueIds: history.ownLeagueIds(),
+        now: Date.now(),
+      };
+      return new Map(
+        [...history.draftsByManager()].map(([id, drafts]) => [
+          id,
+          managerHabits(id, drafts, current),
+        ]),
+      );
+    });
+
+    return {
+      picksMade,
+      /** The open picks before the user's next turn with their managers and habits. */
+      upcomingManagerPicks: computed(() =>
+        upcoming().map((pick) => {
+          const managerId = managerIdOf(pick);
+          return { ...pick, managerId, habits: habitsByManager().get(managerId ?? "") ?? null };
+        }),
+      ),
+    };
+  }),
+
   withComputed(
     (
       store,
@@ -344,6 +429,18 @@ export const DraftStore = signalStore(
         () => new Map(store.rows().map((r) => [r.playerId, r.position as string])),
       );
       const hazardFactors = computed(() => runHazardFactors(store.picks(), positionById()));
+
+      const habitFactors = computed(() => {
+        const habitsByPick = new Map(
+          store.upcomingManagerPicks().map(({ pickNo, habits }) => [pickNo, habits]),
+        );
+        const teams = Number(store.selectedDraft()?.settings?.["teams"]);
+        const picks = (opponentPicks() ?? []).map((pickNo) => ({
+          round: Math.ceil(pickNo / teams),
+          habits: habitsByPick.get(pickNo) ?? null,
+        }));
+        return oddsHabitFactors(store.rows(), picks);
+      });
 
       const myPickRows = computed(() =>
         store.rows().filter((row) => store.myPickIds().has(row.playerId)),
@@ -416,6 +513,7 @@ export const DraftStore = signalStore(
           opponentPicks: opponentPicks(),
           needMultipliers: needMultiplierByPlayer(),
           hazardFactors: hazardFactors(),
+          habitFactors: habitFactors(),
           avoidIds: myRanking()?.avoidIds ?? null,
         }),
       );
@@ -509,7 +607,14 @@ export const DraftStore = signalStore(
         const simPlayers = undrafted.flatMap((r) => {
           const pick = expected.get(r.playerId);
           return pick
-            ? [{ playerId: r.playerId, ...pick, hazardFactor: hazardFactors()[r.position] ?? 1 }]
+            ? [
+                {
+                  playerId: r.playerId,
+                  ...pick,
+                  hazardFactor: hazardFactors()[r.position] ?? 1,
+                  habitFactors: habitFactors().get(r.playerId),
+                },
+              ]
             : [];
         });
         const simPlayerIds = new Set(simPlayers.map((player) => player.playerId));
@@ -529,7 +634,14 @@ export const DraftStore = signalStore(
       const mcReqKey = (req: McSimRequest | null): string =>
         req === null
           ? "null"
-          : `${req.pickNumbers.join("-")}:${[...req.targetPlayerIds].sort().join(",")}`;
+          : JSON.stringify([
+              req.pickNumbers,
+              [...req.targetPlayerIds].sort(),
+              // They change when the draft history has loaded.
+              req.players
+                .filter((p) => req.targetPlayerIds.includes(p.playerId))
+                .map((p) => p.habitFactors),
+            ]);
 
       const mcConfidenceByPlayer = toSignal(
         toObservable(mcTriggerSignal).pipe(
@@ -601,51 +713,6 @@ export const DraftStore = signalStore(
   ),
 
   withComputed((store) => {
-    /** The manager of each roster, by Sleeper user ID. Traded picks name the roster, too. */
-    const managerIdByRoster = computed((): Map<number, string> => {
-      const { draft_order, slot_to_roster_id } = store.selectedDraft() ?? {};
-      const fromDraft = Object.entries(draft_order ?? {}).flatMap(([userId, slot]) => {
-        const rosterId = slot_to_roster_id?.[String(slot)];
-        return typeof rosterId === "number" ? [[rosterId, userId] as const] : [];
-      });
-      // A roster can change hands after the draft order was set.
-      const fromLeague = Object.entries(store.rosterOwnerIds()).map(
-        ([rosterId, userId]) => [Number(rosterId), userId] as const,
-      );
-      return new Map([...fromDraft, ...fromLeague]);
-    });
-    return {
-      managerIdByRoster,
-      /** Everybody in the opened draft; empty until it has loaded. */
-      managerIds: computed(
-        (): string[] => {
-          const draft = store.selectedDraft();
-          if (!draft || store.loading()) return [];
-          const ids = [...managerIdByRoster().values(), ...Object.keys(draft.draft_order ?? {})];
-          return [...new Set(ids)].sort();
-        },
-        // Each poll brings a new draft object with the same managers.
-        { equal: (a, b) => a.join() === b.join() },
-      ),
-    };
-  }),
-
-  withComputed((store, history = inject(DraftHistoryStore)) => {
-    // Each poll brings new objects with the same content, and a prediction takes a while.
-    const picksMade = computed(() => store.picks(), {
-      equal: (a, b) =>
-        a.length === b.length &&
-        a.every((p, i) => p.player_id === b[i].player_id && p.roster_id === b[i].roster_id),
-    });
-    const upcoming = computed(
-      (): UpcomingPick[] => {
-        const draft = store.selectedDraft();
-        return draft
-          ? upcomingPicks(draft, picksMade(), store.tradedPicks(), store.userDraftSlot())
-          : [];
-      },
-      { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
-    );
     const starterSlots = computed(
       (): Record<string, number> => {
         const draft = store.selectedDraft();
@@ -653,37 +720,10 @@ export const DraftStore = signalStore(
       },
       { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
     );
-    const managerIdBySlot = computed(
-      () =>
-        new Map(
-          Object.entries(store.selectedDraft()?.draft_order ?? {}).map(([id, slot]) => [slot, id]),
-        ),
-      { equal: (a, b) => JSON.stringify([...a]) === JSON.stringify([...b]) },
-    );
-    const managerIdOf = ({ slot, rosterId }: UpcomingPick): string | null =>
-      (rosterId === null ? undefined : store.managerIdByRoster().get(rosterId)) ??
-      managerIdBySlot().get(slot) ??
-      null;
-
-    const habitsByManager = computed(() => {
-      const current = {
-        mode: store.draftMode(),
-        superflex: isSuperflexDraft(store.selectedDraft(), store.draftLeague()),
-        ownLeagueIds: history.ownLeagueIds(),
-        now: Date.now(),
-      };
-      return new Map(
-        [...history.draftsByManager()].map(([id, drafts]) => [
-          id,
-          managerHabits(id, drafts, current),
-        ]),
-      );
-    });
-
     return {
       /** What each manager before the user's next turn will probably take (REQ-LP). */
       likelyPicks: computed((): LikelyPicks[] => {
-        const picks = picksMade();
+        const picks = store.picksMade();
         const made = pickedIds(picks);
         const { expected, adpFromRanking } = store.preparedBoard();
         const positionById = new Map(store.rows().map((r) => [r.playerId, r.position as string]));
@@ -699,12 +739,10 @@ export const DraftStore = signalStore(
           const ids = [...(before?.playerIds ?? []), ...own.map((p) => p.player_id)];
           return countByPosition(ids, positionById);
         };
-        const predicted = upcoming().map((pick) => ({
+        const predicted = store.upcomingManagerPicks().map((pick) => ({
           ...pick,
           manager: pick.slot,
           filled: filledBy(pick),
-          managerId: managerIdOf(pick),
-          habits: habitsByManager().get(managerIdOf(pick) ?? "") ?? null,
         }));
         const hints = likelyHints(
           { players, starterSlots: starterSlots(), picks: predicted },

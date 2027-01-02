@@ -39,8 +39,13 @@ export interface PredictedPick {
   habits: ManagerHabits | null;
 }
 
+export interface HabitWeights {
+  positionHabit: number;
+  playerHabit: number;
+}
+
 /** How strongly each input counts. All inputs are logs, so a weight is an exponent. */
-export interface PredictionWeights {
+export interface PredictionWeights extends HabitWeights {
   /** Against players whose ADP is still to come. */
   late: number;
   /** Against players who fell so far that something must be wrong with them. */
@@ -48,8 +53,6 @@ export interface PredictionWeights {
   /** For the first ones in ADP order among the players left. */
   order: number;
   need: number;
-  positionHabit: number;
-  playerHabit: number;
 }
 
 export interface PredictionInput {
@@ -62,15 +65,22 @@ export interface PredictionInput {
   weights?: PredictionWeights;
 }
 
-/** Fitted on drafts from 2021 to 2025. In those from 2026 the habits made the prediction better. */
+/** For the hints. Learned from drafts up to 2024: docs/adr/0012-habits-must-prove-themselves.md */
 export const PREDICTION_WEIGHTS: PredictionWeights = {
-  late: 2.9,
-  fallen: 9.5,
-  order: 0.8,
-  need: 1.3,
+  late: 4,
+  fallen: 4,
+  order: 0.68,
+  need: 1.1,
   positionHabit: 0.4,
   playerHabit: 0.5,
 };
+
+/** For the survival odds. 0 until the backtest proves a gain: pick-backtest.spec.ts */
+export const ODDS_HABIT_WEIGHTS: HabitWeights = { positionHabit: 0, playerHabit: 0 };
+
+const MAX_HABIT_FACTOR = 1.5;
+const MIN_HABIT_FACTOR = 0.67;
+const MIN_DRAFTS_FOR_FACTOR = 2;
 
 const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
 /** Last round of each part of a draft; the fourth part is the rest. */
@@ -178,20 +188,47 @@ function openShares(
   );
 }
 
+/** How much more often than others this manager takes the player with this pick; 1 = no habit. */
+function habitFactor(
+  { playerId, position }: Pick<PredictionPlayer, "playerId" | "position">,
+  { round, habits }: Pick<PredictedPick, "round" | "habits">,
+  weights: HabitWeights,
+): number {
+  if (!habits || habits.draftCount < MIN_DRAFTS_FOR_FACTOR) return 1;
+  const strength =
+    weights.positionHabit * (habits.positions[partOf(round)].get(position)?.habit ?? 0) +
+    weights.playerHabit * (habits.players.get(playerId) ?? 0);
+  return Math.min(MAX_HABIT_FACTOR, Math.max(MIN_HABIT_FACTOR, Math.exp(strength)));
+}
+
+/** One factor per pick for each player, for the survival odds. Empty while habits do not count. */
+export function oddsHabitFactors(
+  players: readonly Pick<PredictionPlayer, "playerId" | "position">[],
+  picks: readonly Pick<PredictedPick, "round" | "habits">[],
+  weights: HabitWeights = ODDS_HABIT_WEIGHTS,
+): Map<string, number[]> {
+  if (weights.positionHabit === 0 && weights.playerHabit === 0) return new Map();
+  return new Map(
+    players.map((player) => [
+      player.playerId,
+      picks.map((pick) => habitFactor(player, pick, weights)),
+    ]),
+  );
+}
+
 /** What does not depend on the picks before: ADP and habits. */
 function fixedWeight(
-  { playerId, position, expected }: PredictionPlayer,
-  { pickNo, round, habits }: PredictedPick,
+  player: PredictionPlayer,
+  pick: PredictedPick,
   weights: PredictionWeights,
 ): number {
+  const { pickNo } = pick;
+  const { expected } = player;
   const late = Math.log(expected.mean / pickNo);
   const fallen = Math.log((pickNo + FALL_OFFSET) / (expected.mean + FALL_OFFSET));
-  const habit = habits
-    ? weights.positionHabit * (habits.positions[partOf(round)].get(position)?.habit ?? 0) +
-      weights.playerHabit * (habits.players.get(playerId) ?? 0)
-    : 0;
-  return Math.exp(
-    habit - weights.late * Math.max(0, late) - weights.fallen * Math.max(0, fallen - NORMAL_FALL),
+  return (
+    habitFactor(player, pick, weights) *
+    Math.exp(-weights.late * Math.max(0, late) - weights.fallen * Math.max(0, fallen - NORMAL_FALL))
   );
 }
 

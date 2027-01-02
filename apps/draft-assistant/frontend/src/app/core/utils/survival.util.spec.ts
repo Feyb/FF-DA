@@ -27,7 +27,7 @@ describe("survival model", () => {
 
   it("a position run lowers the odds", () => {
     const adp = { mean: 30, std: 5 };
-    expect(pStillAvailable(adp, range(25, 30), 1.5)).toBeLessThan(
+    expect(pStillAvailable(adp, range(25, 30), { hazardFactor: 1.5 })).toBeLessThan(
       pStillAvailable(adp, range(25, 30)),
     );
   });
