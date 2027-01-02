@@ -3,10 +3,11 @@
 import { Component, input, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { of } from "rxjs";
+import { NflverseService } from "../../../core/adapters/nflverse/nflverse.service";
 import { TradeHintService } from "../../../core/services/trade-hint.service";
 import { buildMockRow } from "../../mock-draft/mock-draft.testing";
 import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
-import { DraftStore } from "../draft.store";
+import { DRAFT_CARDS_SOURCE, type DraftCardsSource } from "../draft-cards-source";
 import { SidePanelComponent } from "../../../shared/components/side-panel";
 import { PlayerDetailDrawerComponent } from "./player-detail-drawer.component";
 
@@ -24,7 +25,7 @@ class ShellStub {}
 
 describe("PlayerDetailDrawerComponent", () => {
   function render(playerId: string): ComponentFixture<ShellStub> {
-    const store = {
+    const source: Partial<DraftCardsSource> = {
       selectedDetailPlayerId: signal(playerId),
       enrichedRows: signal([
         buildMockRow({
@@ -41,20 +42,21 @@ describe("PlayerDetailDrawerComponent", () => {
           fpAdpRank: null,
         }),
       ]),
-      playerStatsMap: signal(new Map([["7564", { season: 2025, games: 16, wopr: 0.69 }]])),
-      draftPicksMap: signal(new Map([["7564", { season: 2021, round: 1, pick: 5 }]])),
-      pfrStatsMap: signal(new Map()),
-      ngsStatsMap: signal(new Map()),
-      ffOppMap: signal(new Map()),
       needMultiplierByPlayer: signal(new Map()),
       mcConfidenceByPlayer: signal(new Map()),
-      effScoreByPlayer: signal(new Map()),
-      wcsExplanationByPlayer: signal(new Map()),
       selectDetailPlayer: () => undefined,
+    };
+    const nflverse = {
+      playerStats$: of(new Map([["7564", { season: 2025, games: 16, wopr: 0.69 }]])),
+      draftPicks$: of(new Map([["7564", { season: 2021, round: 1, pick: 5 }]])),
+      pfrAdvStats$: of(new Map()),
+      ngsStats$: of(new Map()),
+      ffOpportunity$: of(new Map()),
     };
     TestBed.configureTestingModule({
       providers: [
-        { provide: DraftStore, useValue: store },
+        { provide: DRAFT_CARDS_SOURCE, useValue: source },
+        { provide: NflverseService, useValue: nflverse },
         { provide: TradeHintService, useValue: { report$: of(null) } },
       ],
     });

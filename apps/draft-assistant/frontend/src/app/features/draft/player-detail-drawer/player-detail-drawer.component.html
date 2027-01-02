@@ -27,9 +27,9 @@
 </ng-template>
 
 <ng-template
-  [appSidePanelContent]="store.selectedDetailPlayerId() !== null"
+  [appSidePanelContent]="source.selectedDetailPlayerId() !== null"
   label="Player details"
-  (closed)="store.selectDetailPlayer(null)"
+  (closed)="source.selectDetailPlayer(null)"
 >
   @if (detail(); as d) {
     <app-player-panel-header

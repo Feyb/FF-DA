@@ -20,6 +20,7 @@ import {
 import { SleeperDraft } from "../../core/models";
 import { AppStore } from "../../core/state/app.store";
 import { DraftSourceMode, DraftStore } from "./draft.store";
+import { provideDraftCards } from "./draft-cards-source";
 import { DraftBoardGridComponent } from "./draft-board-grid/draft-board-grid.component";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
@@ -49,7 +50,7 @@ import { draftTeamsCount } from "./draft-report/draft-report-input.util";
   selector: "app-draft",
   templateUrl: "./draft.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [DraftStore, AiAssistantStore, ManagerProfilesService],
+  providers: [DraftStore, provideDraftCards(DraftStore), AiAssistantStore, ManagerProfilesService],
   imports: [
     NgIcon,
     ZardButtonComponent,

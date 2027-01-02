@@ -5,7 +5,7 @@ import { ZardButtonComponent } from "@/shared/components/button";
 import { DraftHistoryStore } from "../../../core/services/draft-history/draft-history.store";
 import { SleeperImageDirective } from "../../../shared/directives/sleeper-image.directive";
 import { formatPickLabel } from "../draft-board-grid/draft-board-grid.util";
-import { DraftStore } from "../draft.store";
+import { DRAFT_CARDS_SOURCE } from "../draft-cards-source";
 
 const SHORT_LIST = 4;
 
@@ -17,21 +17,21 @@ const SHORT_LIST = 4;
   imports: [NgIcon, SleeperImageDirective, ZardBadgeComponent, ZardButtonComponent],
 })
 export class LikelyPicksCardComponent {
-  private readonly store = inject(DraftStore);
+  private readonly source = inject(DRAFT_CARDS_SOURCE);
   private readonly history = inject(DraftHistoryStore);
 
   protected readonly scopeLabel = computed(() =>
-    this.store.userNextPickNumber() === null ? "Pick on the clock" : "Before your next turn",
+    this.source.userNextPickNumber() === null ? "Pick on the clock" : "Before your next turn",
   );
   protected readonly showAll = signal(false);
   private readonly chosenPickNo = signal<number | null>(null);
 
   protected readonly picks = computed(() => {
-    const rows = new Map(this.store.rows().map((row) => [row.playerId, row]));
-    const names = this.store.rosterDisplayNames();
-    const teams = Number(this.store.selectedDraft()?.settings?.["teams"] ?? 0);
+    const rows = new Map(this.source.enrichedRows().map((row) => [row.playerId, row]));
+    const names = this.source.rosterDisplayNames();
+    const teams = Number(this.source.selectedDraft()?.settings?.["teams"] ?? 0);
     const historyLoads = ["idle", "loading"].includes(this.history.status());
-    return this.store.likelyPicks().map((pick) => {
+    return this.source.likelyPicks().map((pick) => {
       const players = pick.players.map((player) => {
         const { fullName, position } = rows.get(player.playerId)!;
         const percent = Math.round(player.chance * 100);

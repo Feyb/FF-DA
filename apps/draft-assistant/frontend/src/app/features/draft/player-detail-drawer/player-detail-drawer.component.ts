@@ -1,7 +1,10 @@
 import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 import { ZardSidebarImports } from "@/shared/components/sidebar";
 import { ZardTooltipImports } from "@/shared/components/tooltip";
+import { NflverseService } from "../../../core/adapters/nflverse/nflverse.service";
+import type { DraftPlayerRow } from "../../../core/models";
 import { dayLabel, signed } from "../../../core/utils/format.util";
 import {
   SidePanelContentDirective,
@@ -10,7 +13,8 @@ import {
 import { FantasyProsCreditComponent } from "../../../shared/components/fantasypros-credit/fantasypros-credit.component";
 import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
 import { effGradeFromScore } from "../draft-display.util";
-import { DraftStore } from "../draft.store";
+import { DRAFT_CARDS_SOURCE } from "../draft-cards-source";
+import { buildEffScoreInputs, computeEffScores } from "../utils/efficiency-score.util";
 
 interface Metric {
   label: string;
@@ -63,27 +67,50 @@ const EFF_TONES: Record<string, string> = {
   ],
 })
 export class PlayerDetailDrawerComponent {
-  protected readonly store = inject(DraftStore);
+  protected readonly source = inject(DRAFT_CARDS_SOURCE);
+  private readonly nflverse = inject(NflverseService);
+
+  private readonly playerStats = toSignal(this.nflverse.playerStats$, { initialValue: new Map() });
+  private readonly pfrStats = toSignal(this.nflverse.pfrAdvStats$, { initialValue: new Map() });
+  private readonly ngsStats = toSignal(this.nflverse.ngsStats$, { initialValue: new Map() });
+  private readonly opportunity = toSignal(this.nflverse.ffOpportunity$, {
+    initialValue: new Map(),
+  });
+  private readonly nflDraftPicks = toSignal(this.nflverse.draftPicks$, { initialValue: new Map() });
+
+  private readonly effScores = computed(() => {
+    const rows = this.source.enrichedRows();
+    return computeEffScores(
+      buildEffScoreInputs(
+        rows.map((r) => r.playerId),
+        new Map(rows.map((r) => [r.playerId, r.position])),
+        this.playerStats(),
+        this.pfrStats(),
+        this.ngsStats(),
+        this.opportunity(),
+      ),
+    );
+  });
 
   private readonly shownId = linkedSignal<string | null, string | null>({
-    source: this.store.selectedDetailPlayerId,
+    source: this.source.selectedDetailPlayerId,
     computation: (id, previous) => id ?? previous?.value ?? null,
   });
 
   protected readonly detail = computed(() => {
     const id = this.shownId();
-    const row = id ? this.store.enrichedRows().find((r) => r.playerId === id) : null;
+    const row = id ? this.source.enrichedRows().find((r) => r.playerId === id) : null;
     return row ? { row, sections: this.buildSections(row) } : null;
   });
 
-  private buildSections(row: ReturnType<typeof this.store.enrichedRows>[number]): MetricSection[] {
+  private buildSections(row: DraftPlayerRow): MetricSection[] {
     const id = row.playerId;
-    const nfl = this.store.playerStatsMap().get(id);
-    const pfr = this.store.pfrStatsMap().get(id);
-    const ngs = this.store.ngsStatsMap().get(id);
-    const opportunity = this.store.ffOppMap().get(id);
-    const pick = this.store.draftPicksMap().get(id);
-    const eff = this.store.effScoreByPlayer().get(id);
+    const nfl = this.playerStats().get(id);
+    const pfr = this.pfrStats().get(id);
+    const ngs = this.ngsStats().get(id);
+    const opportunity = this.opportunity().get(id);
+    const pick = this.nflDraftPicks().get(id);
+    const eff = this.effScores().get(id);
     const effGrade = effGradeFromScore(eff);
     const effTone = effGrade ? EFF_TONES[effGrade] : undefined;
     const trend = row.fantasyCalcTrend30Day;
@@ -213,7 +240,7 @@ export class PlayerDetailDrawerComponent {
             metric(
               "Need",
               "Multiplier: how much your roster needs this position",
-              `×${num(this.store.needMultiplierByPlayer().get(id), 2)}`,
+              `×${num(this.source.needMultiplierByPlayer().get(id), 2)}`,
             ),
           ],
           [
@@ -232,7 +259,7 @@ export class PlayerDetailDrawerComponent {
             metric(
               "Simulated",
               "The same chance from 1 000 simulated drafts",
-              pct(this.store.mcConfidenceByPlayer().get(id)),
+              pct(this.source.mcConfidenceByPlayer().get(id)),
             ),
             metric(
               "Divergence",
