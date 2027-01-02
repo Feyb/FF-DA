@@ -1,6 +1,6 @@
 import type { ConsensusInput } from "../../core/services/consensus-aggregator.service";
 import { slotEligibility, solveLineup } from "../../core/utils/lineup-solver.util";
-import { SOURCE_WEIGHTS } from "../draft/config/mode-weights";
+import { sourceWeights } from "../draft/config/mode-weights";
 import {
   buildConsensusInputs as buildBoardInputs,
   type ConsensusRow,
@@ -19,10 +19,11 @@ export const WAIVER_WEIGHTS = {
   needThreshold: 50,
 } as const;
 
-export const WAIVER_SOURCE_WEIGHTS: Record<WaiverValueMode, Record<string, number>> = {
-  dynasty: { ktc: 1, flock: 1, fc: 1 },
-  redraft: SOURCE_WEIGHTS.redraft,
-};
+export const waiverSourceWeights = (
+  mode: WaiverValueMode,
+  superflex: boolean,
+): Record<string, number> =>
+  mode === "redraft" ? sourceWeights("redraft", superflex) : { ktc: 1, flock: 1, fc: 1 };
 
 export interface FaabBidTier {
   tier: number;

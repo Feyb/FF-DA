@@ -1,7 +1,7 @@
 export type DraftMode = "startup" | "rookie" | "redraft";
 
 /** The keys must match the `source` names in ConsensusInput. */
-export const SOURCE_WEIGHTS: Record<DraftMode, Record<string, number>> = {
+const SOURCE_WEIGHTS: Record<DraftMode, Record<string, number>> = {
   startup: {
     ktc: 0.3,
     flock: 0.2,
@@ -25,6 +25,12 @@ export const SOURCE_WEIGHTS: Record<DraftMode, Record<string, number>> = {
     fpAdp: 1 / 3,
   },
 };
+
+/** The FantasyPros redraft list is for 1QB leagues and puts quarterbacks far too low for superflex. */
+const SUPERFLEX_REDRAFT_WEIGHTS = { fantasycalc: 1 / 2, ffcAdp: 1 / 2 };
+
+export const sourceWeights = (mode: DraftMode, superflex: boolean): Record<string, number> =>
+  mode === "redraft" && superflex ? SUPERFLEX_REDRAFT_WEIGHTS : SOURCE_WEIGHTS[mode];
 
 /**
  * NeedMultiplier mode weights.

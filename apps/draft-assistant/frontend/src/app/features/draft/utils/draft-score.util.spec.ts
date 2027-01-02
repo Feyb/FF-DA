@@ -125,8 +125,16 @@ describe("Sleeper ADP (REQ-SRC-07)", () => {
     const listed = rows.map((r, i) => ({ ...r, sleeperAdp: 30 - i }));
     const aggregator = new ConsensusAggregatorService();
     for (const mode of ["startup", "redraft"] as const) {
-      const without = prepareBoard(rows, mode, { aggregator, myRanking: null });
-      const board = prepareBoard(listed, mode, { aggregator, myRanking: null });
+      const without = prepareBoard(
+        rows,
+        { mode, superflex: false },
+        { aggregator, myRanking: null },
+      );
+      const board = prepareBoard(
+        listed,
+        { mode, superflex: false },
+        { aggregator, myRanking: null },
+      );
       expect(board.base).toEqual(without.base);
       expect(board.tiers).toEqual(without.tiers);
       expect(board.expected).not.toEqual(without.expected);
@@ -244,10 +252,14 @@ describe("prepareBoard", () => {
   it("gives the same score whatever the player's age is", () => {
     const aggregator = new ConsensusAggregatorService();
     const make = (age: number) =>
-      prepareBoard([row("a", { age, ktcRank: 1 }), row("b", { ktcRank: 5 })], "startup", {
-        aggregator,
-        myRanking: null,
-      }).base.get("a");
+      prepareBoard(
+        [row("a", { age, ktcRank: 1 }), row("b", { ktcRank: 5 })],
+        { mode: "startup", superflex: false },
+        {
+          aggregator,
+          myRanking: null,
+        },
+      ).base.get("a");
     expect(make(21)).toEqual(make(34));
   });
 });

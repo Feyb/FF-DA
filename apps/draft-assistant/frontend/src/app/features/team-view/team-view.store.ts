@@ -35,6 +35,7 @@ import { PlayerNormalizationService } from "../../core/services/player-normaliza
 import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { toMapById } from "../../core/utils/array-mapping.util";
+import { modeForLeague } from "../draft/utils/draft-format.util";
 import { fullNameOf } from "../../core/utils/player-name.util";
 
 interface TeamViewState {
@@ -433,7 +434,8 @@ export const TeamViewStore = signalStore(
         });
 
         try {
-          const isSuperflex = isSuperflexLeague(appStore.selectedLeague());
+          const league = appStore.selectedLeague();
+          const isSuperflex = isSuperflexLeague(league);
           const [rosters, users, playersById, ktcPlayers, normalizedPlayers, tradedPicks] =
             await Promise.all([
               firstValueFrom(sleeperService.getLeagueRosters(leagueId)),
@@ -444,6 +446,7 @@ export const TeamViewStore = signalStore(
                 format: { isSuperflex, mode: "startup" },
                 season: Number(season),
                 sources: ["ktc", "flock", "fpAdp"],
+                fpRankMode: league ? modeForLeague(league) : undefined,
               }),
               firstValueFrom(sleeperService.getLeagueTradedPicks(leagueId)).catch(
                 (): SleeperTradedPick[] => [],

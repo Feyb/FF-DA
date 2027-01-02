@@ -18,7 +18,7 @@ import {
   trendingBoost,
   ValuedPlayer,
   valueModeForLeague,
-  WAIVER_SOURCE_WEIGHTS,
+  waiverSourceWeights,
   WAIVER_WEIGHTS,
   weakestStarterByPosition,
 } from "./waivers.util";
@@ -259,7 +259,7 @@ describe("waivers.util", () => {
       const rows = [player("a", 1000, 1, 2), player("b", 600, 3, 1), player("c", 200, 2, 3)];
       const out = new ConsensusAggregatorService().aggregate(
         buildConsensusInputs(rows, "redraft"),
-        { weights: WAIVER_SOURCE_WEIGHTS.redraft },
+        { weights: waiverSourceWeights("redraft", false) },
       );
       // a: 1000 + 1000 + 600 = 2600, b: 600 + 200 + 1000 = 1800, c: 200 + 600 + 200 = 1000.
       expect(out.get("a")!.baseValue).toBeCloseTo(100, 2);

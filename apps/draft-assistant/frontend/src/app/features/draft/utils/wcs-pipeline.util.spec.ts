@@ -11,7 +11,7 @@ import {
 } from "./wcs-pipeline.util";
 import { positionStarterNeeds } from "./starter-needs.util";
 import type { DraftPlayerRow } from "../../../core/models";
-import { type DraftMode, SOURCE_WEIGHTS, NEED_LIMITS } from "../config/mode-weights";
+import { type DraftMode, sourceWeights, NEED_LIMITS } from "../config/mode-weights";
 import { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";
 
 describe("wcs-pipeline.util", () => {
@@ -73,7 +73,7 @@ describe("wcs-pipeline.util", () => {
         buildMockRow({ playerId: "tenth", ...only, ...over }),
       ];
       return new ConsensusAggregatorService()
-        .aggregate(buildConsensusInputs(rows, mode), { weights: SOURCE_WEIGHTS[mode] })
+        .aggregate(buildConsensusInputs(rows, mode), { weights: sourceWeights(mode, false) })
         .get("tenth")!.baseValue;
     };
     // exp(-9 / 25) for a rookie list, exp(-9 / 100) for a list of all players.
@@ -98,7 +98,7 @@ describe("wcs-pipeline.util", () => {
 
   describe("redraft values from three sources", () => {
     const LIST = { fantasycalc: "fantasyCalcValue", adp: "adpMean", fantasyPros: "fpAdpRank" };
-    const redraftValues = (missing?: keyof typeof LIST): number[] => {
+    const redraftValues = (missing?: keyof typeof LIST, superflex = false): number[] => {
       const player = (playerId: string, value: number, adpMean: number, fpAdpRank: number) =>
         buildMockRow({
           playerId,
@@ -110,7 +110,7 @@ describe("wcs-pipeline.util", () => {
       const rows = [player("a", 1000, 1, 2), player("b", 600, 3, 1), player("c", 200, 2, 3)];
       const out = new ConsensusAggregatorService().aggregate(
         buildConsensusInputs(rows, "redraft"),
-        { weights: SOURCE_WEIGHTS.redraft },
+        { weights: sourceWeights("redraft", superflex) },
       );
       return ["a", "b", "c"].map((id) => Number(out.get(id)!.baseValue!.toFixed(2)));
     };
@@ -125,8 +125,15 @@ describe("wcs-pipeline.util", () => {
       expect(redraftValues("fantasyPros")).toEqual([100, 40, 40]);
       // a: 1000 + 600 = 1600, b: 600 + 1000 = 1600, c: 200 + 200 = 400.
       expect(redraftValues("adp")).toEqual([100, 100, 25]);
-      // Without values to read from, a place counts by the rank curve of REQ-WCS-02.
+      // Without values to read from, a place counts by the rank curve.
       expect(redraftValues("fantasycalc")).toEqual([100, 99.5, 99]);
+    });
+
+    it("REQ-SRC-10: in superflex FantasyPros does not count, FantasyCalc and ADP share the weight", () => {
+      // a: 1000 + 1000 = 2000, b: 600 + 200 = 800, c: 200 + 600 = 800.
+      expect(redraftValues(undefined, true)).toEqual([100, 40, 40]);
+      // a: 1000, b: 600, c: 200.
+      expect(redraftValues("adp", true)).toEqual([100, 60, 20]);
     });
   });
 
@@ -143,7 +150,9 @@ describe("wcs-pipeline.util", () => {
         }),
       ];
       return new ConsensusAggregatorService()
-        .aggregate(buildConsensusInputs(rows, "redraft"), { weights: SOURCE_WEIGHTS.redraft })
+        .aggregate(buildConsensusInputs(rows, "redraft"), {
+          weights: sourceWeights("redraft", false),
+        })
         .get("b")!.baseValue;
     };
     const base = aggregate({});

@@ -8,7 +8,7 @@ import { AppStore } from "../../core/state/app.store";
 import { toErrorMessage } from "../../core/utils/error.util";
 import { togglePositionFilter } from "../../core/utils/position-filter.util";
 import { receptionPoints, resolveDraftMode } from "../draft/utils/draft-format.util";
-import { SOURCE_WEIGHTS, type DraftMode } from "../draft/config/mode-weights";
+import { sourceWeights, type DraftMode } from "../draft/config/mode-weights";
 import { buildConsensusInputs } from "../draft/utils/wcs-pipeline.util";
 import { MyRankingsRepository } from "./my-rankings.repository";
 import {
@@ -75,7 +75,7 @@ export const MyRankingsStore = signalStore(
       if (rows.length === 0) return [];
       const mode = store.mode();
       const consensus = aggregator.aggregate(buildConsensusInputs(rows, mode), {
-        weights: SOURCE_WEIGHTS[mode],
+        weights: sourceWeights(mode, store.superflex()),
       });
       return consensusOrder(rows, consensus, mode);
     });

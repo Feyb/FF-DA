@@ -21,7 +21,7 @@ import { toErrorMessage } from "../../../core/utils/error.util";
 import {
   buildConsensusInputs,
   valueModeForLeague,
-  WAIVER_SOURCE_WEIGHTS,
+  waiverSourceWeights,
   WaiverValueMode,
 } from "../../waivers/waivers.util";
 import {
@@ -205,7 +205,7 @@ export const KeepersStore = signalStore(
           for (const fc of fcDynasty) if (fc.sleeperId) fcDynastyById.set(fc.sleeperId, fc.value);
           const consensus = aggregator.aggregate(
             buildConsensusInputs(rows, valueMode, fcDynastyById),
-            { weights: WAIVER_SOURCE_WEIGHTS[valueMode] },
+            { weights: waiverSourceWeights(valueMode, isSuperflex) },
           );
           const valueOf = (pid: string): number => consensus.get(pid)?.baseValue ?? 0;
           const rowById = new Map(rows.map((r) => [r.playerId, r]));

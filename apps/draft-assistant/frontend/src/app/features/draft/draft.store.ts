@@ -301,6 +301,7 @@ export const DraftStore = signalStore(
       return new Map([...fromDraft, ...fromLeague]);
     });
     return {
+      isSuperflex: computed(() => isSuperflexDraft(store.selectedDraft(), store.draftLeague())),
       managerIdByRoster,
       /** Everybody in the opened draft; empty until it has loaded. */
       managerIds: computed(
@@ -347,7 +348,7 @@ export const DraftStore = signalStore(
     const habitsByManager = computed(() => {
       const current = {
         mode: store.draftMode(),
-        superflex: isSuperflexDraft(store.selectedDraft(), store.draftLeague()),
+        superflex: store.isSuperflex(),
         ownLeagueIds: history.ownLeagueIds(),
         now: Date.now(),
       };
@@ -382,10 +383,11 @@ export const DraftStore = signalStore(
       sleeperService = inject(SleeperService),
       myRankingsRepo = inject(MyRankingsRepository),
     ) => {
-      const myRanking = computed((): MyRankingContext | null => {
-        const superflex = isSuperflexDraft(store.selectedDraft(), store.draftLeague());
-        return myRankingsRepo.contextFor({ mode: store.draftMode(), superflex });
-      });
+      /** Decides the sources and the user's own ranking. */
+      const format = computed(() => ({ mode: store.draftMode(), superflex: store.isSuperflex() }));
+      const myRanking = computed((): MyRankingContext | null =>
+        myRankingsRepo.contextFor(format()),
+      );
 
       const playerStatsMap = toSignal(nflverse.playerStats$, {
         initialValue: new Map(),
@@ -413,7 +415,7 @@ export const DraftStore = signalStore(
 
       /** Values, expected picks and tiers; constant while picks come in. */
       const preparedBoard = computed(() =>
-        prepareBoard(store.rows(), store.draftMode(), { aggregator, myRanking: myRanking() }),
+        prepareBoard(store.rows(), format(), { aggregator, myRanking: myRanking() }),
       );
       const baseValueByPlayer = computed(() => preparedBoard().base);
 

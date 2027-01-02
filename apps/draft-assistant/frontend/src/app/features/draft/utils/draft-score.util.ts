@@ -13,7 +13,7 @@ import {
   MyRankingContext,
 } from "../../my-rankings/my-rankings.util";
 import { valueTiers } from "../board-tier.util";
-import { type DraftMode, SOURCE_WEIGHTS } from "../config/mode-weights";
+import { type DraftMode, sourceWeights } from "../config/mode-weights";
 import { buildConsensusInputs } from "./wcs-pipeline.util";
 
 export type { ExpectedPick } from "../../../core/utils/survival.util";
@@ -120,12 +120,12 @@ export function rankingTiers(
 
 export function prepareBoard(
   rows: readonly DraftPlayerRow[],
-  mode: DraftMode,
+  { mode, superflex }: { mode: DraftMode; superflex: boolean },
   deps: { aggregator: ConsensusAggregatorService; myRanking: MyRankingContext | null },
 ): PreparedBoard {
   const consensus = new Map<string, ConsensusValue>();
   const outputs = deps.aggregator.aggregate(buildConsensusInputs(rows, mode), {
-    weights: SOURCE_WEIGHTS[mode],
+    weights: sourceWeights(mode, superflex),
   });
   for (const [id, c] of outputs) {
     consensus.set(id, { baseValue: c.baseValue, divergence: c.divergence });

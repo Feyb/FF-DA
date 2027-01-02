@@ -226,12 +226,14 @@ export const MockDraftStore = signalStore(
       });
 
       /** Uses every row, not only the pool, so values match the Draft page. */
-      const preparedBoard = computed(() =>
-        prepareBoard(store.allRows(), store.settings().mode, {
-          aggregator,
-          myRanking: myRanking(),
-        }),
-      );
+      const preparedBoard = computed(() => {
+        const { mode, format } = store.settings();
+        return prepareBoard(
+          store.allRows(),
+          { mode, superflex: format === "sf" },
+          { aggregator, myRanking: myRanking() },
+        );
+      });
       const baseValueByPlayer = computed(() => preparedBoard().base);
 
       const wcsBoard = computed((): Map<string, { wcs: number; explanation: string }> => {

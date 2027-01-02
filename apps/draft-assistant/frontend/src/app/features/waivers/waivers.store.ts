@@ -33,7 +33,7 @@ import {
   ValuedPlayer,
   valueModeForLeague,
   WAIVER_POSITIONS,
-  WAIVER_SOURCE_WEIGHTS,
+  waiverSourceWeights,
   WaiverBudget,
   WaiverPosition,
   WaiverSuggestion,
@@ -143,7 +143,7 @@ export const WaiversStore = signalStore(
 
           const consensus = aggregator.aggregate(
             buildConsensusInputs(rows, valueMode, fcDynastyById),
-            { weights: WAIVER_SOURCE_WEIGHTS[valueMode] },
+            { weights: waiverSourceWeights(valueMode, isSuperflex) },
           );
           const valueOf = (id: string): number => consensus.get(id)?.baseValue ?? 0;
 

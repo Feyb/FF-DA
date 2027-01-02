@@ -45,6 +45,8 @@ export interface BuildPlayerRowsInput {
   format: LeagueFormat;
   season: number;
   sources?: readonly RankingSource[];
+  /** For a page that shows FP Rank beside dynasty values. The default is the mode of the format. */
+  fpRankMode?: DraftMode;
   positions?: ActivePositions;
 }
 
@@ -107,7 +109,9 @@ export class PlayerNormalizationService {
           ? this.flockService.fetchRookies(format.isSuperflex)
           : of([] as FlockPlayer[]),
         wants("fpAdp")
-          ? this.fantasyProsService.getRankings(pickFantasyProsList(format))
+          ? this.fantasyProsService.getRankings(
+              pickFantasyProsList({ ...format, mode: input.fpRankMode ?? format.mode }),
+            )
           : of([] as FantasyProsPlayer[]),
         wants("fc") ? this.fcService.getValues(fcFormat) : of([] as FantasyCalcPlayer[]),
         wants("ffc") && ffcFormat ? this.ffcService.getAdp(ffcFormat) : of([] as FfcAdpPlayer[]),

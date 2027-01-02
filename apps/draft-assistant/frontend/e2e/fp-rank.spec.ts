@@ -101,6 +101,24 @@ test("REQ-SRC-14: the team's player details show rank, best, worst, spread and d
   await expectCredit(details);
 });
 
+test("REQ-SRC-12: the Team page of a redraft league shows the redraft place", async ({
+  app,
+  data,
+  page,
+}) => {
+  const league = addLeague(data, { type: "redraft", rosters: { 1: ["Jeremiyah Love"] } });
+  addEmptyWeeklyStats(data, "Jeremiyah Love");
+  await app.open("/team", { league });
+  await page.getByRole("button", { name: "Jeremiyah Love stats" }).click();
+
+  // Read from recordings/assets/fantasypros: 116th in redraft, 23rd in the dynasty list.
+  const details = page.getByRole("complementary", { name: "Player details" });
+  await expect(details.locator("z-badge").filter({ hasText: "FP Rank" })).toHaveText("FP Rank#116");
+  await expect(details.locator("z-badge").filter({ hasText: /^\s*KTC\s*#/ })).not.toContainText(
+    "—",
+  );
+});
+
 test("REQ-SRC-12: Compare shows FP Rank and credits FantasyPros", async ({ app, data, page }) => {
   const league = addLeague(data, { superflex: true });
   addDraft(data, { league });
