@@ -37,6 +37,7 @@ import { toErrorMessage } from "../../core/utils/error.util";
 import { toMapById } from "../../core/utils/array-mapping.util";
 import { modeForLeague } from "../draft/utils/draft-format.util";
 import { fullNameOf } from "../../core/utils/player-name.util";
+import { rookieYearOf } from "../../core/utils/rookie-year.util";
 
 interface TeamViewState {
   loading: boolean;
@@ -148,7 +149,7 @@ export const TeamViewStore = signalStore(
           age: sleeperPlayer?.age ?? null,
           college: sleeperPlayer?.college ?? null,
           rookie: normalizedPlayer?.rookie ?? false,
-          rookieYear: sleeperPlayer?.rookie_year ?? null,
+          rookieYear: sleeperPlayer ? rookieYearOf(sleeperPlayer) : null,
           yearsExp: sleeperPlayer?.years_exp ?? null,
           injuryStatus: sleeperPlayer?.injury_status ?? null,
           ktcValue: normalizedPlayer?.ktcValue ?? null,

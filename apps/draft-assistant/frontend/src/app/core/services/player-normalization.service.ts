@@ -19,6 +19,7 @@ import {
 import type { DraftMode } from "../../features/draft/config/mode-weights";
 import { matchPlayers } from "../utils/player-match.util";
 import { fullNameOf } from "../utils/player-name.util";
+import { rookieYearOf } from "../utils/rookie-year.util";
 
 type ActivePositions = readonly ("QB" | "RB" | "WR" | "TE")[];
 const DEFAULT_ACTIVE_POSITIONS: ActivePositions = ["QB", "RB", "WR", "TE"];
@@ -217,7 +218,7 @@ export class PlayerNormalizationService {
       team: source.team ?? null,
       age: source.age ?? null,
       yearsExp: source.years_exp ?? null,
-      rookie: ktcPlayer?.rookie ?? source.rookie_year === currentSeason,
+      rookie: ktcPlayer?.rookie ?? rookieYearOf(source) === currentSeason,
       ktcValue: ktcPlayer?.value ?? null,
       ktcRank: ktcPlayer?.rank ?? null,
       ktcPositionalRank,

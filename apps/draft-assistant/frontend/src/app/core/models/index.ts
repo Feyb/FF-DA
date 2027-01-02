@@ -142,7 +142,7 @@ export interface SleeperCatalogPlayer {
   years_exp?: number | null;
   injury_status?: string | null;
   college?: string | null;
-  rookie_year?: number | null;
+  metadata?: { rookie_year?: string | null } | null;
   espn_id?: string | number | null;
 }
 

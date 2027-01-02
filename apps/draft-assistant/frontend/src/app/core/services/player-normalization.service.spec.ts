@@ -105,6 +105,20 @@ describe("PlayerNormalizationService", () => {
     expect(names).not.toContain("Retired Player");
   });
 
+  it("REQ-SRC-17: a player of this season's class is a rookie, also when KTC does not list him", async () => {
+    const wr = { position: "WR", team: "BAL" };
+    players = {
+      "1": { ...wr, full_name: "This Class", metadata: { rookie_year: "2026" } },
+      "2": { ...wr, full_name: "Class Before", metadata: { rookie_year: "2025" } },
+      "3": { ...wr, full_name: "Unknown Class", metadata: { rookie_year: "0" } },
+      "4": { ...wr, full_name: "Without Metadata", metadata: null },
+      "5": { ...wr, full_name: "Not Signed", team: null, metadata: { rookie_year: "2026" } },
+    };
+    const rows = await load({ isSuperflex: false, mode: "rookie" });
+    const rookies = rows.filter((r) => r.rookie).map((r) => r.fullName);
+    expect(rookies).toEqual(["This Class", "Not Signed"]);
+  });
+
   it("loads dynasty values and dynasty ADP for a startup draft, and no redraft list", async () => {
     await load({ isSuperflex: false, mode: "startup" });
     expect(getValues.calls.allArgs()).toEqual([["1qb-dynasty"]]);
