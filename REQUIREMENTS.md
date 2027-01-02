@@ -223,7 +223,8 @@ the backtest: [`docs/adr/0012-habits-must-prove-themselves.md`](docs/adr/0012-ha
   alone, beyond what chance explains. Otherwise their weight is 0, as it is now, and they stay
   visible as hints.
 - **REQ-HO-03** — A habit changes the odds of one pick by a factor between 0.67 and 1.5, and only for
-  a manager with at least 2 drafts. This holds for the likely picks, too.
+  a manager with at least 2 drafts. This holds for the likely picks, too, but not for the opponents
+  in a mock draft (REQ-LM-02).
 - **REQ-HO-04** — The formula and the simulation use the same habit factors.
 - **REQ-HO-05** — Habits reach the draft score only through the waiting bonus (at most 15 %). No
   player passes a player from a better tier.
@@ -349,9 +350,9 @@ opponents; nothing is written to Sleeper.
   settings. Without a league the switch is absent. While it is off, nothing is loaded for it.
 - **REQ-LM-02** — Each opponent stands for one manager of the league, in the order of their rosters,
   and has the manager's name. Opponents without a league mate left draft as in REQ-MD-11. An opponent
-  whose league mate has a draft history picks by the chances of the likely picks (REQ-LP-04) for all
-  open players. The habits count in full there, not damped as in the hints, so that the league mate
-  is recognisable.
+  whose league mate has a draft history picks by chances for all open players, from the calculation
+  of the likely picks (REQ-LP-04) with weights of its own. The habits count in full there, from the
+  first draft on and without the limit of REQ-HO-03, so that the league mate is recognisable.
 - **REQ-LM-03** — The roster needs of REQ-MD-12 still apply. A player who fell far past his market
   rank is not avoided, because in a mock draft nothing is wrong with him.
 - **REQ-LM-04** — With the switch off, the same seed gives the same draft as without this feature.

@@ -109,6 +109,7 @@ Code: `predictPicks()`.
 
 **Habit factor**
 How much more or less likely a manager's habits make one player with one pick, from 0.67 to 1.5.
+Only mock opponents have no limit.
 Code: `oddsHabitFactors()`. Not used in the survival odds while the backtest shows no clear gain.
 
 ## Draft ranking terms

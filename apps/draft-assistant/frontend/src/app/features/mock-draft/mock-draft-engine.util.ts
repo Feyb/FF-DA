@@ -4,7 +4,6 @@ import type { DraftMode } from "../draft/config/mode-weights";
 import {
   type ManagerHabits,
   predictPicks,
-  PREDICTION_WEIGHTS,
   type PredictionWeights,
 } from "../draft/utils/pick-prediction.util";
 
@@ -260,12 +259,12 @@ interface CpuCandidate {
 }
 
 /**
- * The likely picks are careful with habits, so that their chances are right. Here the habits count
- * in full, so that the opponent is recognisable. `cpuNeedFactor()` covers the needs, and nothing is
- * wrong with a player who falls in a mock draft.
+ * Not the learned weights, so that a habit can beat the ADP: docs/adr/0012-habits-must-prove-themselves.md
+ * `cpuNeedFactor()` covers the needs, and nothing is wrong with a player who falls in a mock draft.
  */
 const LEAGUE_MATE_WEIGHTS: PredictionWeights = {
-  ...PREDICTION_WEIGHTS,
+  late: 2.9,
+  order: 0.8,
   positionHabit: 1,
   playerHabit: 1,
   need: 0,
@@ -286,6 +285,7 @@ function leagueMateChances(
     starterSlots: slots,
     picks: [{ pickNo, round, manager: 0, filled: { ...counts }, habits }],
     weights: LEAGUE_MATE_WEIGHTS,
+    limitHabits: false,
   });
   return chances;
 }

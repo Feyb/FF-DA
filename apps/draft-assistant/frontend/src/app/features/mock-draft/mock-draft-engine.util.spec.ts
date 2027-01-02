@@ -285,6 +285,29 @@ describe("mock-draft-engine.util", () => {
         expect(quarterbacks(takesQbEarly)).toBeGreaterThan(2 * quarterbacks(null));
       });
 
+      it("REQ-LM-02: the limit for habits in the odds does not hold for him", () => {
+        const sameRank = pool.slice(0, 2).map((r) => ({ ...r, position: "WR", marketRank: 1 }));
+        const habits: ManagerHabits = {
+          draftCount: 1,
+          timesTaken: new Map(),
+          players: new Map([[sameRank[1].playerId, Math.log(20)]]),
+          positions: [new Map(), new Map(), new Map(), new Map()],
+        };
+        const ctx = {
+          pickNo: 1,
+          counts: countPositions([]),
+          slots: countSlots(starterTemplate("1qb")),
+          format: "1qb" as const,
+          picksLeftIncludingThis: 15,
+          leagueMate: { habits, round: 1 },
+        };
+        const taken = Array.from({ length: 200 }, (_, seed) =>
+          chooseCpuPick(sameRank, ctx, createRng(mixSeed(seed, 1))),
+        ).filter((id) => id === sameRank[1].playerId);
+        // A factor of 20 gives 184 of 200. The limit of 1.5 would give 93.
+        expect(taken.length).toBeGreaterThan(160);
+      });
+
       it("REQ-LM-03: still avoids a second quarterback in 1QB", () => {
         expect(quarterbacks(takesQbEarly, ["QB"])).toBeLessThan(quarterbacks(takesQbEarly) / 2);
       });

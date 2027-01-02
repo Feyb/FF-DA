@@ -45,7 +45,12 @@ still do not pass.
 - `ODDS_HABIT_WEIGHTS` is 0. `pick-backtest.spec.ts` repeats the comparison on recorded, anonymous
   drafts and fails if the weight is not 0 without proof. The recording knows only the season of a
   draft, so it repeats the second row of the table.
-- The limits hold wherever habits count: a factor of 0.67 to 1.5 for one pick, from 2 drafts on.
+- The limits hold for the survival odds and the hints: a factor of 0.67 to 1.5 for one pick, from
+  2 drafts on. The hints stay on this side because lifting their limit brings no proven gain: +0.002
+  (-0.001 to 0.004) per pick on the recorded drafts of 2026.
+- The limits do not hold for mock opponents. They are meant to be recognisable, not to be right, so
+  their habits count in full. They also keep the ADP weights from before this decision (`late` 2.9,
+  `order` 0.8): the learned ones are so strict that a habit could hardly beat the ADP.
 - The weights for ADP and need were learned again without the unmarked keeper drafts, which had
   distorted them. The log loss on 2025 went from 3.35 to 3.31. The best fit reaches 3.27, but it is
   too sure of the first 6 picks and makes players who fell a few picks less likely than the next
