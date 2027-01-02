@@ -36,6 +36,9 @@ async function quarterbacksAtPick6(page: Page): Promise<number> {
     await page.getByRole("button", { name: "Start mock draft" }).click();
     await expect(page.getByText(/you're on the clock/)).toBeVisible();
     const { teamPicker } = new MockDraft(page);
+    // The board is empty until it has measured its width.
+    const userColumn = page.locator("app-mock-board-grid").getByTitle("You", { exact: true });
+    await expect(teamPicker.or(userColumn)).toBeVisible();
     if (await teamPicker.isVisible()) {
       await teamPicker.selectOption({ index: 5 });
       await expect(page.locator("app-mock-board-grid li").first()).toContainText("· 6");

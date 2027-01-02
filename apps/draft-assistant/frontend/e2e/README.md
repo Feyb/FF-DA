@@ -19,6 +19,8 @@ test("REQ-XX-01: a picked player leaves the likely picks", async ({ app, data, p
 - Players are named, never written as IDs. A name that is not recorded gives an error.
 - Manager 1 is the user, owns roster 1 and drafts first.
 - `addDraft` without a league is a draft of the same managers somewhere else, for draft history.
+- A mock draft with a league reads the draft history of its managers. Use `addMockLeague` from
+  `support/mock.ts`, or `addDraftHistory`; otherwise the test fails with "no recording".
 - `app.open(path, { storage: { key: value } })` sets saved choices. Without `league` the app is
   signed out. A reload keeps what the app has stored.
 

@@ -6,6 +6,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { nflSeason, rookieClass } from "./lib/season.mjs";
+import { warnUnknownNames } from "./lib/source-names.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -109,6 +110,11 @@ async function run() {
         await writeJsonFile(resolve(OUTPUT_DIR, cfg.output), data);
         metadata.formats[cfg.key] = { output: cfg.output, count, year: query.year, url };
         console.log(`[flock-sync] ${cfg.key}: wrote ${count} players (year ${query.year})`);
+        // The app does not use the picks of this source.
+        warnUnknownNames(
+          cfg.output,
+          data.data.filter((player) => !player.isDraftPick),
+        );
         written = true;
         break;
       } catch (error) {

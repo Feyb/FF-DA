@@ -9,6 +9,7 @@ import { KtcRatingService } from "../adapters/ktc/ktc-rating.service";
 import { NflverseService } from "../adapters/nflverse/nflverse.service";
 import { SleeperService } from "../adapters/sleeper/sleeper.service";
 import { DraftPlayerRow, FantasyCalcPlayer, KtcPlayer, League, LeagueRoster } from "../models";
+import { parseFcPickEntry } from "../utils/pick-name.util";
 import {
   blendDynastyValue,
   buildOwnedPicks,
@@ -16,7 +17,6 @@ import {
   buildRankToValueCurve,
   buildTradeValueMap,
   isRedraftLeague,
-  parseFcPickEntry,
   pickSeasons,
   pickTierForStanding,
   rescaleTo10k,
