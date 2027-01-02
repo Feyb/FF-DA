@@ -146,6 +146,9 @@ What the managers of the opened draft did in their earlier drafts. Stored on the
   and kept players are left out.
 - **REQ-HIST-02** — Each draft has a kind (startup, rookie, redraft) and a quarterback format. A
   dynasty draft of fewer than 10 rounds is a rookie draft, even if Sleeper allowed veterans in it.
+  Drafts of the user's league, also of its earlier seasons, get the kind that the opened draft gets
+  from the league, so that they match it: startup in a dynasty or keeper league, unless only rookies
+  were allowed, and redraft in a redraft league.
 - **REQ-HIST-03** — The weight of a draft is halved for every 2 years of age and doubled for each of
   these: the same kind, the same quarterback format, the user's own league. Earlier seasons of that
   league count as the same league.

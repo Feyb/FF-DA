@@ -80,6 +80,7 @@ export function earlyQbDraft(draftId: string, managerId: string, qbId: string): 
     season: 2026,
     startTime: Date.UTC(2026, 7, 1),
     mode: "startup",
+    rookiesOnly: false,
     superflex: false,
     receptionPoints: 0.5,
     teams: 12,

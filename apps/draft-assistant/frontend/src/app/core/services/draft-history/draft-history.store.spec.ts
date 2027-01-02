@@ -7,7 +7,7 @@ import type { League, SleeperDraft, SleeperDraftPick } from "../../models";
 import { DraftHistoryDb } from "./draft-history.db";
 import { DraftHistoryStore } from "./draft-history.store";
 
-const LEAGUE = { league_id: "l26", previous_league_id: "l25" };
+const LEAGUE = { league_id: "l26", previous_league_id: "l25", settings: { type: 2 } };
 const DAY = 86_400_000;
 
 /** Sleeper with drafts per user; counts what is asked and how much of it at the same time. */
@@ -188,6 +188,43 @@ describe("DraftHistoryStore (REQ-HIST)", () => {
     reopen();
     await load(["a"]);
     expect(sleeper.picksAsked()).toEqual(["picks d1"]);
+  });
+
+  describe("REQ-HIST-02: a draft of the user's league has the kind the opened draft would get", () => {
+    const kindOf = async (league: typeof LEAGUE, past: Partial<SleeperDraft>) => {
+      await store.deleteHistory();
+      sleeper.draftsOf["a"] = [draft("past", past)];
+      await load(["a"], league);
+      return store.draftsByManager().get("a")![0].mode;
+    };
+    const keeper = { ...LEAGUE, settings: { type: 1 } };
+    const redraft = { ...LEAGUE, settings: { type: 0 } };
+    const halfPpr = { metadata: { scoring_type: "half_ppr" } };
+    const fourDynastyRounds = {
+      metadata: { scoring_type: "dynasty_2qb" },
+      settings: { teams: 2, rounds: 4, player_type: 0 },
+    };
+
+    it("a keeper league drafts by dynasty values, also in its earlier seasons", async () => {
+      expect(await kindOf(keeper, { ...halfPpr, league_id: "l26" })).toBe("startup");
+      expect(await kindOf(keeper, { ...halfPpr, league_id: "l24" })).toBe("startup");
+    });
+
+    it("a short dynasty draft that allows veterans is a startup", async () => {
+      expect(await kindOf(LEAGUE, { ...fourDynastyRounds, league_id: "l25" })).toBe("startup");
+    });
+
+    it("a draft for rookies only stays a rookie draft", async () => {
+      const settings = { teams: 2, rounds: 4, player_type: 1 };
+      expect(await kindOf(LEAGUE, { ...fourDynastyRounds, settings, league_id: "l25" })).toBe(
+        "rookie",
+      );
+    });
+
+    it("another league's draft is judged by itself", async () => {
+      expect(await kindOf(keeper, halfPpr)).toBe("redraft");
+      expect(await kindOf(redraft, fourDynastyRounds)).toBe("rookie");
+    });
   });
 
   it("a manager who made no pick in a draft has no history from it", async () => {

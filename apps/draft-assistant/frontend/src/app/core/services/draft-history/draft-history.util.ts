@@ -1,10 +1,12 @@
+import { isSleeperRookieDraft } from "../../adapters/sleeper/sleeper-draft.util";
 import {
   isSuperflexDraft,
+  modeForLeague,
   receptionPoints,
   resolveDraftMode,
 } from "../../../features/draft/utils/draft-format.util";
 import type { DraftMode } from "../../../features/draft/config/mode-weights";
-import type { SleeperDraft, SleeperDraftPick } from "../../models";
+import type { League, SleeperDraft, SleeperDraftPick } from "../../models";
 
 export interface HistoryPick {
   pickNo: number;
@@ -24,6 +26,8 @@ export interface HistoryDraft {
   season: number;
   startTime: number;
   mode: DraftMode;
+  /** Sleeper allowed nobody else, so this is a rookie draft in every league. */
+  rookiesOnly: boolean;
   superflex: boolean;
   receptionPoints: number;
   teams: number;
@@ -60,6 +64,7 @@ export function toHistoryDraft(
     season,
     startTime: draft.start_time ?? Date.UTC(season, 7, 1),
     mode: mode === "startup" && rounds < MIN_STARTUP_ROUNDS ? "rookie" : mode,
+    rookiesOnly: isSleeperRookieDraft(draft),
     superflex: isSuperflexDraft(draft, null),
     receptionPoints: receptionPoints(draft, null),
     teams: Number(draft.settings?.["teams"] ?? 0),
@@ -79,7 +84,12 @@ export function toHistoryDraft(
   };
 }
 
-/** How much a draft counts for the habits of a manager (REQ-HIST-03). */
+/** The league knows more than the draft, and the opened draft takes its kind from there, too. */
+export const withKindOfLeague = (
+  draft: HistoryDraft,
+  league: Pick<League, "settings">,
+): HistoryDraft => ({ ...draft, mode: draft.rookiesOnly ? "rookie" : modeForLeague(league) });
+
 export function draftWeight(draft: HistoryDraft, current: CurrentDraft): number {
   const age = Math.max(0, current.now - draft.startTime);
   const matches = [

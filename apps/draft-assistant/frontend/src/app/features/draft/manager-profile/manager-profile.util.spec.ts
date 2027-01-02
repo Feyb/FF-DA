@@ -42,6 +42,7 @@ function draft(byManager: Record<string, Taken[]>, more: Partial<HistoryDraft> =
     season: 2026,
     startTime: NOW,
     mode: "startup",
+    rookiesOnly: false,
     superflex: true,
     receptionPoints: 0.5,
     teams: managers.length,

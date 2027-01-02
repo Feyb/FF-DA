@@ -20,19 +20,23 @@ import {
 import { SleeperService } from "../../adapters/sleeper/sleeper.service";
 import type { League, SleeperDraft } from "../../models";
 import { DraftHistoryDb, type StoredManager } from "./draft-history.db";
-import { type HistoryDraft, isHistoryDraft, toHistoryDraft } from "./draft-history.util";
+import {
+  type HistoryDraft,
+  isHistoryDraft,
+  toHistoryDraft,
+  withKindOfLeague,
+} from "./draft-history.util";
 
 export interface DraftHistoryRequest {
   managerIds: string[];
   /** The user's league of the draft; null for a draft opened by its link. */
-  league: Pick<League, "league_id" | "previous_league_id"> | null;
+  league: Pick<League, "league_id" | "previous_league_id" | "settings"> | null;
 }
 
 interface DraftHistoryState {
   /** "failed" can still have drafts: those that did load. */
   status: "idle" | "loading" | "ready" | "failed" | "deleted" | "deleteFailed";
   request: DraftHistoryRequest | null;
-  /** The drafts of the requested managers, each one once. */
   drafts: HistoryDraft[];
   /** The user's league and its earlier seasons, for the weight of a draft. */
   ownLeagueIds: string[];
@@ -55,8 +59,13 @@ export const DraftHistoryStore = signalStore(
   withComputed((store) => ({
     /** The drafts in which a manager made a pick, newest first. Without one he has no entry. */
     draftsByManager: computed((): Map<string, HistoryDraft[]> => {
+      const league = store.request()?.league;
+      const ownLeagueIds = new Set<string | null>(store.ownLeagueIds());
+      const drafts = store
+        .drafts()
+        .map((d) => (league && ownLeagueIds.has(d.leagueId) ? withKindOfLeague(d, league) : d));
       const byManager = new Map<string, HistoryDraft[]>();
-      for (const draft of [...store.drafts()].sort((a, b) => b.startTime - a.startTime)) {
+      for (const draft of drafts.sort((a, b) => b.startTime - a.startTime)) {
         for (const managerId of new Set(draft.picks.map((pick) => pick.managerId))) {
           if (managerId === null) continue;
           byManager.set(managerId, [...(byManager.get(managerId) ?? []), draft]);
@@ -124,7 +133,6 @@ export const DraftHistoryStore = signalStore(
         ),
       ).pipe(map((loaded) => loaded.filter((draft) => draft !== null)));
 
-    /** Reads the lists of these managers and every draft in them that is not stored yet. */
     const update = (managerIds: string[], stored: Map<string, StoredManager>) =>
       listDrafts(managerIds).pipe(
         switchMap((lists) => {
@@ -202,7 +210,6 @@ export const DraftHistoryStore = signalStore(
     };
 
     return {
-      /** Loads in the background what is missing on this device. */
       load,
       retry(): void {
         const request = store.request();

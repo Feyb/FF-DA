@@ -48,6 +48,7 @@ const pastDraft = (number: number, picks: PastPick[]): HistoryDraft => ({
   season: 2026,
   startTime: NOW,
   mode: "startup",
+  rookiesOnly: false,
   superflex: false,
   receptionPoints: 0.5,
   teams: 12,

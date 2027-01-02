@@ -43,6 +43,7 @@ const history = recorded.history.map(
     season: draft.season,
     startTime: startOf(draft.season),
     mode: draft.mode as DraftMode,
+    rookiesOnly: false,
     superflex: draft.superflex,
     receptionPoints: 0.5,
     teams: draft.teams,

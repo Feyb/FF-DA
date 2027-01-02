@@ -9,9 +9,9 @@ export interface StoredManager {
   checkedAt: number;
 }
 
-/** A league with its earlier seasons. */
 export interface StoredLeague {
   leagueId: string;
+  /** With the earlier seasons. */
   ownLeagueIds: string[];
 }
 
@@ -37,6 +37,8 @@ interface Stores {
 }
 
 const DB_NAME = "ffda-draft-history";
+/** Count up when the stored shape changes; the history then loads again. */
+const DB_VERSION = 2;
 const KEY_PATHS: Record<keyof Stores, string> = {
   drafts: "draftId",
   managers: "managerId",
@@ -111,12 +113,16 @@ export class DraftHistoryDb {
 
   private open(): Promise<IDBDatabase> {
     return (this.database ??= new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, 1);
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = () => {
+        const { result } = request;
+        for (const name of Array.from(result.objectStoreNames)) result.deleteObjectStore(name);
         for (const name of STORE_NAMES) {
-          request.result.createObjectStore(name, { keyPath: KEY_PATHS[name] });
+          result.createObjectStore(name, { keyPath: KEY_PATHS[name] });
         }
       };
+      // Another tab with an older version is open.
+      request.onblocked = () => reject(new Error("The draft history is in use by an older page"));
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     }));
