@@ -1,0 +1,13 @@
+{
+  "lists": {
+    "adp_ppr": "Redraft, 1QB, PPR",
+    "adp_half_ppr": "Redraft, 1QB, Half-PPR",
+    "adp_std": "Redraft, 1QB, Standard",
+    "adp_2qb": "Redraft, superflex, any reception points",
+    "adp_dynasty_ppr": "Dynasty, 1QB, PPR",
+    "adp_dynasty_half_ppr": "Dynasty, 1QB, Half-PPR",
+    "adp_dynasty_std": "Dynasty, 1QB, Standard",
+    "adp_dynasty_2qb": "Dynasty, superflex, any reception points"
+  },
+  "notDrafted": 999
+}

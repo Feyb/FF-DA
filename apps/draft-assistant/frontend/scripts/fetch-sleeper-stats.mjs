@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchJson } from "./lib/fetch-json.mjs";
 import { nflSeason } from "./lib/season.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -38,37 +39,9 @@ const STAT_FIELDS = [
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function fetchWithRetry(url, retries = 3) {
-  let lastError;
-
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} for ${url}`);
-      }
-      return response;
-    } catch (error) {
-      lastError = error;
-      if (attempt < retries) {
-        const delay = 500 * (attempt + 1);
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        console.warn(
-          `[sleeper-stats] attempt ${attempt + 1} failed for ${url}: ${errorMessage} — retrying in ${delay}ms`,
-        );
-        await sleep(delay);
-      }
-    }
-  }
-
-  throw lastError;
-}
-
 async function fetchWeekStats(year, week) {
   const url = `https://api.sleeper.app/v1/stats/nfl/regular/${year}/${week}`;
-  const response = await fetchWithRetry(url);
-  const data = await response.json();
-  return data ?? {};
+  return (await fetchJson(url, { retries: 3 })) ?? {};
 }
 
 function mergeWeekStats(totalsMap, weekData) {

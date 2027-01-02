@@ -3,6 +3,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isCurrentAdp } from "./lib/adp.mjs";
+import { fetchJson } from "./lib/fetch-json.mjs";
+import { runWhenStarted } from "./lib/nflverse.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -24,27 +26,6 @@ const FORMATS = [
   { key: "rookie", output: "adp-rookie-12team.json", path: "rookie" },
 ];
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function fetchWithRetry(url, options = {}, retries = 2) {
-  let lastError;
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    try {
-      const response = await fetch(url, options);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} for ${url}`);
-      }
-      return response;
-    } catch (error) {
-      lastError = error;
-      if (attempt < retries) {
-        await sleep(500 * (attempt + 1));
-      }
-    }
-  }
-  throw lastError;
-}
-
 function mapPlayers(rawPlayers) {
   if (!Array.isArray(rawPlayers)) return [];
   return rawPlayers
@@ -65,13 +46,9 @@ function mapPlayers(rawPlayers) {
 
 async function fetchFormat(formatConfig) {
   const url = `${BASE_URL}/${formatConfig.path}?teams=${encodeURIComponent(TEAMS)}&year=${encodeURIComponent(YEAR)}`;
-  const response = await fetchWithRetry(url, {
-    headers: {
-      accept: "application/json",
-      "user-agent": "ff-draft-assistant-ffc-sync/1.0",
-    },
+  const json = await fetchJson(url, {
+    headers: { "user-agent": "ff-draft-assistant-ffc-sync/1.0" },
   });
-  const json = await response.json();
   return { players: mapPlayers(json?.players), meta: json?.meta ?? null, url };
 }
 
@@ -79,8 +56,8 @@ async function writeJsonFile(path, data) {
   await writeFile(path, `${JSON.stringify(data)}\n`, "utf8");
 }
 
-async function run() {
-  await mkdir(OUTPUT_DIR, { recursive: true });
+export async function syncFfcAdp(dir = OUTPUT_DIR) {
+  await mkdir(dir, { recursive: true });
 
   const metadata = {
     source: "fantasyfootballcalculator.com",
@@ -97,13 +74,14 @@ async function run() {
       const { players: fetched, meta, url } = await fetchFormat(formatConfig);
       // An outdated list is written as empty, and the app uses the ranking order instead.
       const outdated = !isCurrentAdp(meta);
+      if (!outdated && !fetched.length) throw new Error("empty list");
       const players = outdated ? [] : fetched;
       if (outdated) {
         console.warn(
           `[ffc-sync] "${formatConfig.key}" ADP is from ${meta?.end_date}; ignored as outdated`,
         );
       }
-      const outputPath = resolve(OUTPUT_DIR, formatConfig.output);
+      const outputPath = resolve(dir, formatConfig.output);
       await writeJsonFile(outputPath, players);
 
       metadata.formats[formatConfig.key] = {
@@ -122,12 +100,12 @@ async function run() {
       if (STRICT) throw error;
 
       // Keep the last good list; write an empty one only when there is none.
-      const outputPath = resolve(OUTPUT_DIR, formatConfig.output);
+      const outputPath = resolve(dir, formatConfig.output);
       if (!existsSync(outputPath)) await writeJsonFile(outputPath, []);
     }
   }
 
-  await writeJsonFile(resolve(OUTPUT_DIR, "metadata.json"), metadata);
+  await writeJsonFile(resolve(dir, "metadata.json"), metadata);
 
   if (errors.length > 0) {
     console.error(
@@ -139,8 +117,4 @@ async function run() {
   }
 }
 
-run().catch((error) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`[ffc-sync] failed: ${message}`);
-  process.exitCode = 1;
-});
+runWhenStarted(import.meta.url, syncFfcAdp);

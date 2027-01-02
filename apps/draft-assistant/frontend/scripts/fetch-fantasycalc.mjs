@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchJson } from "./lib/fetch-json.mjs";
 import { runWhenStarted } from "./lib/nflverse.mjs";
 import { writeList } from "./lib/ranking-list.mjs";
 
@@ -35,27 +36,6 @@ const FORMATS = [
   },
 ];
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function fetchWithRetry(url, options = {}, retries = 2) {
-  let lastError;
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    try {
-      const response = await fetch(url, options);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} for ${url}`);
-      }
-      return response;
-    } catch (error) {
-      lastError = error;
-      if (attempt < retries) {
-        await sleep(500 * (attempt + 1));
-      }
-    }
-  }
-  throw lastError;
-}
-
 function mapPlayers(rawEntries) {
   if (!Array.isArray(rawEntries)) return [];
   return rawEntries
@@ -80,13 +60,9 @@ function mapPlayers(rawEntries) {
 async function fetchFormat(formatConfig) {
   const params = new URLSearchParams(formatConfig.params);
   const url = `${BASE_URL}?${params.toString()}`;
-  const response = await fetchWithRetry(url, {
-    headers: {
-      accept: "application/json",
-      "user-agent": "ff-draft-assistant-fc-sync/1.0",
-    },
+  const json = await fetchJson(url, {
+    headers: { "user-agent": "ff-draft-assistant-fc-sync/1.0" },
   });
-  const json = await response.json();
   return mapPlayers(json);
 }
 

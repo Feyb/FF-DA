@@ -3,24 +3,14 @@ import { inject, Injectable } from "@angular/core";
 import { map, Observable } from "rxjs";
 import { cachedBy, liveFirst } from "../../utils/live-data.util";
 import { MIN_ADP_PLAYERS } from "../../utils/survival.util";
+import sleeperAdp from "./sleeper-adp-lists.json";
 import { SleeperSeasonProjections, SleeperService } from "./sleeper.service";
 
-/** Sleeper's names. `2qb` is its superflex list, which does not depend on the reception points. */
-export type SleeperAdpList =
-  | "adp_ppr"
-  | "adp_half_ppr"
-  | "adp_std"
-  | "adp_2qb"
-  | "adp_dynasty_ppr"
-  | "adp_dynasty_half_ppr"
-  | "adp_dynasty_std"
-  | "adp_dynasty_2qb";
-
-/** Sleeper writes 999 for a player whom nobody drafts. */
-const NOT_DRAFTED = 999;
+/** Sleeper's names. The daily sync reads the same file. */
+export type SleeperAdpList = keyof typeof sleeperAdp.lists;
 
 const isAdp = (value: unknown): value is number =>
-  typeof value === "number" && value > 0 && value < NOT_DRAFTED;
+  typeof value === "number" && value > 0 && value < sleeperAdp.notDrafted;
 
 type PlayerProjection = [playerId: string, stats: Record<string, unknown>];
 

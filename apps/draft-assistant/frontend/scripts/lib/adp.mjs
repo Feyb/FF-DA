@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 /** ADP older than this says nothing about the current player pool. */
 export const MAX_ADP_AGE_DAYS = 365;
 
@@ -11,23 +13,19 @@ export function isCurrentAdp(meta, now = new Date()) {
   return now.getTime() - end <= MAX_ADP_AGE_DAYS * 86_400_000;
 }
 
-/** The lists the app chooses from; see `SleeperAdpList` in sleeper-adp.service.ts. */
-const SLEEPER_ADP_LISTS = [
-  "adp_ppr",
-  "adp_half_ppr",
-  "adp_std",
-  "adp_2qb",
-  "adp_dynasty_ppr",
-  "adp_dynasty_half_ppr",
-  "adp_dynasty_std",
-  "adp_dynasty_2qb",
-];
+/** The app chooses from the same file. */
+const { lists, notDrafted } = JSON.parse(
+  readFileSync(
+    new URL("../../src/app/core/adapters/sleeper/sleeper-adp-lists.json", import.meta.url),
+    "utf8",
+  ),
+);
 
-/** Sleeper's season projections without the projected stats and without 999, its "not drafted". */
+/** Sleeper's season projections without the projected stats and without undrafted players. */
 export function sleeperAdpCopy(projections) {
   const copy = {};
   for (const [playerId, stats] of Object.entries(projections ?? {})) {
-    const adp = SLEEPER_ADP_LISTS.filter((list) => stats?.[list] > 0 && stats[list] < 999);
+    const adp = Object.keys(lists).filter((list) => stats?.[list] > 0 && stats[list] < notDrafted);
     if (adp.length > 0) copy[playerId] = Object.fromEntries(adp.map((list) => [list, stats[list]]));
   }
   return copy;

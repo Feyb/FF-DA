@@ -9,6 +9,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { syncFantasyCalc } from "./fetch-fantasycalc.mjs";
 import { syncFantasyPros } from "./fetch-fantasypros.mjs";
+import { syncFfcAdp } from "./fetch-ffc-adp.mjs";
+import { syncSleeperAdp } from "./fetch-sleeper-adp.mjs";
+import { nflSeason } from "./lib/season.mjs";
 
 const sample = (name) =>
   readFile(new URL(`./fixtures/dynastyprocess/${name}`, import.meta.url), "utf8");
@@ -150,4 +153,58 @@ test("REQ-SRC-03: a failed or empty FantasyCalc download keeps the last list", a
   const [gibbs] = await read(dir, "values-1qb-redraft.json");
   assert.equal(gibbs.sleeperId, "9221");
   assert.equal(gibbs.value, 12090);
+});
+
+/** The FFC answer for Half-PPR on 1 January 2027, cut to one player. */
+const ffcAnswer = (meta = {}) =>
+  JSON.stringify({
+    status: "Success",
+    meta: { type: "Half-PPR", teams: 12, end_date: new Date().toISOString(), ...meta },
+    players: [{ name: "Bijan Robinson", position: "RB", team: "ATL", adp: 1.6, stdev: 0.8 }],
+  });
+
+test("REQ-SRC-03: a failed or empty FFC download keeps the last list", async (t) => {
+  const dir = await emptyDir();
+  const failed = "adp-standard-12team.json";
+  const empty = "adp-half-ppr-12team.json";
+  for (const file of [failed, empty]) await writeFile(join(dir, file), '["last good"]');
+  answerWith(t, {
+    "/adp/half-ppr": JSON.stringify({ status: "Success", meta: {}, players: [] }),
+    "/adp/standard": undefined,
+    "/adp/": ffcAnswer(),
+  });
+
+  await syncFfcAdp(dir);
+
+  assert.deepEqual(await read(dir, failed), ["last good"]);
+  assert.deepEqual(await read(dir, empty), ["last good"]);
+  assert.equal((await read(dir, "adp-ppr-12team.json"))[0].playerName, "Bijan Robinson");
+});
+
+test("REQ-SRC-03: an FFC list older than 365 days is stored as empty", async (t) => {
+  const dir = await emptyDir();
+  await writeFile(join(dir, "adp-dynasty-12team.json"), '["last good"]');
+  answerWith(t, {
+    "/adp/dynasty": ffcAnswer({ end_date: "2022-08-30" }),
+    "/adp/": ffcAnswer(),
+  });
+
+  await syncFfcAdp(dir);
+
+  assert.deepEqual(await read(dir, "adp-dynasty-12team.json"), []);
+});
+
+test("REQ-SRC-08: an empty Sleeper answer keeps the last copy", async (t) => {
+  const dir = await emptyDir();
+  const [empty, good] = [nflSeason(), nflSeason() + 1];
+  await writeFile(join(dir, `adp-${empty}.json`), '{"last":"good"}');
+  answerWith(t, {
+    [`regular/${empty}`]: "{}",
+    [`regular/${good}`]: JSON.stringify({ 9221: { adp_ppr: 1.4, adp_std: 999, pts_ppr: 300 } }),
+  });
+
+  await syncSleeperAdp(dir);
+
+  assert.deepEqual(await read(dir, `adp-${empty}.json`), { last: "good" });
+  assert.deepEqual(await read(dir, `adp-${good}.json`), { 9221: { adp_ppr: 1.4 } });
 });
