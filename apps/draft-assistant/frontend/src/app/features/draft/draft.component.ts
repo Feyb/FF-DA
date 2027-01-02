@@ -25,6 +25,8 @@ import { DraftPlayerListComponent } from "./draft-player-list/draft-player-list.
 import { DraftTierAlertsComponent } from "./draft-tier-alerts/draft-tier-alerts.component";
 import { DraftHistoryStatusComponent } from "./draft-history-status/draft-history-status.component";
 import { DraftSidebarComponent } from "./draft-sidebar/draft-sidebar.component";
+import { ManagerProfileComponent } from "./manager-profile/manager-profile.component";
+import { ManagerProfilesService } from "./manager-profile/manager-profiles.service";
 import { PlayerDetailDrawerComponent } from "./player-detail-drawer/player-detail-drawer.component";
 import { CompareBarComponent } from "../compare/compare-bar/compare-bar.component";
 import { ComparePlayerSnapshot, toCompareSnapshot } from "../compare/compare.util";
@@ -42,7 +44,7 @@ import { draftTeamsCount } from "./draft-report/draft-report-input.util";
   selector: "app-draft",
   templateUrl: "./draft.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [DraftStore, AiAssistantStore],
+  providers: [DraftStore, AiAssistantStore, ManagerProfilesService],
   imports: [
     NgIcon,
     ZardButtonComponent,
@@ -61,11 +63,13 @@ import { draftTeamsCount } from "./draft-report/draft-report-input.util";
     DraftHistoryStatusComponent,
     DraftSidebarComponent,
     PlayerDetailDrawerComponent,
+    ManagerProfileComponent,
     CompareBarComponent,
   ],
 })
 export class DraftComponent {
   protected readonly store = inject(DraftStore);
+  protected readonly managerProfiles = inject(ManagerProfilesService);
 
   protected readonly compareSnapshotFor = (playerId: string): ComparePlayerSnapshot | null => {
     const row = this.store.enrichedRows().find((r) => r.playerId === playerId);
