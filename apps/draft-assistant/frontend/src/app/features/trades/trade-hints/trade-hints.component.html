@@ -54,7 +54,7 @@
                   <div class="min-w-0">
                     <h3 class="font-semibold wrap-break-word">{{ row.name }}</h3>
                     <p class="text-xs text-muted-foreground">
-                      {{ row.position }} · {{ row.team ?? "No NFL team" }} · {{ row.owner }}
+                      {{ row.position }} · {{ row.team ?? "No NFL team" }} · {{ row.owner.name }}
                     </p>
                   </div>
                   <z-badge zType="secondary">{{
@@ -90,18 +90,12 @@
                     >{{ row.trend === null ? "—" : signed(row.trend) }}</span
                   >
                 </p>
-                <a
-                  z-button
-                  zType="outline"
-                  zSize="sm"
-                  class="self-start"
-                  routerLink="/trades"
-                  [queryParams]="row.calcQuery"
+                <app-calculator-link
+                  [playerId]="row.id"
+                  [ownerRosterId]="row.owner.rosterId"
+                  [userRosterId]="row.userRosterId"
                   replaceUrl
-                >
-                  <ng-icon name="lucideScale" data-icon="inline-start" />
-                  Open in calculator
-                </a>
+                />
               </li>
             }
           </ul>

@@ -16,6 +16,15 @@ export interface TradeHintReport {
   hints: Map<string, TradeHint>;
 }
 
+export function hintPeriod({ season, seasonEnded }: TradeHintReport): string {
+  return seasonEnded ? `end of season ${season}` : "last 4 weeks";
+}
+
+export function hintPeriodWithWeeks({ season, weeks, seasonEnded }: TradeHintReport): string {
+  const range = `weeks ${weeks[0]} to ${weeks[weeks.length - 1]}`;
+  return seasonEnded ? `End of season ${season}, ${range}` : `Season ${season}, ${range}`;
+}
+
 /** One source for every page that shows Buy low or Sell high, so that they always agree. */
 @Injectable({ providedIn: "root" })
 export class TradeHintService {

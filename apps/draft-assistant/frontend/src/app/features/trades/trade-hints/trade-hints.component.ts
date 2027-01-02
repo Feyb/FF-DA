@@ -1,22 +1,25 @@
 import { DecimalPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
-import { RouterLink } from "@angular/router";
-import { NgIcon } from "@ng-icons/core";
 import { map, of, switchMap } from "rxjs";
 import { ZardBadgeComponent } from "@/shared/components/badge";
 import { ZardButtonComponent } from "@/shared/components/button";
 import { FantasyCalcService } from "../../../core/adapters/fantasycalc/fantasycalc.service";
 import { isSuperflexLeague } from "../../../core/adapters/sleeper/sleeper-draft.util";
 import { PlayerCatalogService } from "../../../core/services/player-catalog.service";
-import { TradeHintService } from "../../../core/services/trade-hint.service";
+import { hintPeriodWithWeeks, TradeHintService } from "../../../core/services/trade-hint.service";
 import { isRedraftLeague } from "../../../core/services/trade-value.service";
 import { AppStore } from "../../../core/state/app.store";
 import { signed } from "../../../core/utils/format.util";
 import { togglePositionFilter } from "../../../core/utils/position-filter.util";
-import { HINT_POSITIONS, type HintPosition } from "../../../core/utils/trade-hint.util";
+import {
+  fitsOwner,
+  HINT_LABELS,
+  HINT_POSITIONS,
+  type HintPosition,
+} from "../../../core/utils/trade-hint.util";
+import { CalculatorLinkComponent } from "../../../shared/components/calculator-link";
 import { LoadingStateComponent } from "../../../shared/components/loading-state";
-import { calcQueryFor } from "../trade-calculator/trade-calculator.util";
 import { TradesStore } from "../trades.store";
 
 @Component({
@@ -26,10 +29,9 @@ import { TradesStore } from "../trades.store";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecimalPipe,
-    NgIcon,
-    RouterLink,
     ZardBadgeComponent,
     ZardButtonComponent,
+    CalculatorLinkComponent,
     LoadingStateComponent,
   ],
 })
@@ -61,10 +63,7 @@ export class TradeHintsComponent {
 
   protected readonly period = computed(() => {
     const report = this.report();
-    if (!report) return "";
-    const { season, weeks, seasonEnded } = report;
-    const range = `weeks ${weeks[0]} to ${weeks[weeks.length - 1]}`;
-    return seasonEnded ? `End of season ${season}, ${range}` : `Season ${season}, ${range}`;
+    return report ? hintPeriodWithWeeks(report) : "";
   });
 
   private readonly rows = computed(() => {
@@ -73,19 +72,15 @@ export class TradeHintsComponent {
     return [...(this.report()?.hints ?? [])]
       .flatMap(([id, hint]) => {
         const owner = owners.get(id);
-        const isMine = owner?.rosterId === userRosterId;
-        // Free agents are on the Waivers page.
-        if (!owner || userRosterId === null || isMine !== (hint.kind === "sell")) return [];
+        if (!owner || userRosterId === null || !fitsOwner(hint.kind, owner.rosterId, userRosterId))
+          return [];
         const { name, position, team } = this.catalog.info(id);
         const trend = this.trends()?.get(id) ?? null;
         const periods = [
           { label: "Last 4 weeks", points: hint.recent },
           { label: "Season", points: hint.season },
         ];
-        const calcQuery = calcQueryFor(id, owner.rosterId, userRosterId);
-        return [
-          { id, name, position, team, owner: owner.name, trend, periods, calcQuery, ...hint },
-        ];
+        return [{ id, name, position, team, owner, userRosterId, trend, periods, ...hint }];
       })
       .sort((a, b) => Math.abs(b.recent.difference) - Math.abs(a.recent.difference));
   });
@@ -94,13 +89,13 @@ export class TradeHintsComponent {
     const rows = this.rows().filter((row) => this.selected().some((p) => p === row.position));
     return [
       {
-        title: "Buy low",
+        title: HINT_LABELS.buy,
         hint: "Unlucky players of other teams. They scored less than their chances were worth.",
         empty: "No player of another team fits right now.",
         rows: rows.filter((row) => row.kind === "buy"),
       },
       {
-        title: "Sell high",
+        title: HINT_LABELS.sell,
         hint: "Your lucky players. They scored more than their chances were worth.",
         empty: "None of your players fits right now.",
         rows: rows.filter((row) => row.kind === "sell"),

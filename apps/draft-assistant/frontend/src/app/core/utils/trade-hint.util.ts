@@ -22,6 +22,19 @@ export interface TradeHint {
   allSeason: boolean;
 }
 
+export const HINT_LABELS: Record<TradeHint["kind"], string> = { buy: "Buy low", sell: "Sell high" };
+
+/** The user can buy only from other teams and sell only his own. Free agents are on the Waivers page. */
+export function fitsOwner(
+  kind: TradeHint["kind"],
+  ownerRosterId: number | undefined,
+  userRosterId: number | null | undefined,
+): boolean {
+  if (ownerRosterId === undefined || userRosterId === null || userRosterId === undefined)
+    return false;
+  return (ownerRosterId === userRosterId) === (kind === "sell");
+}
+
 /** Quarterbacks are left out, because a benching looks like bad luck. */
 export const HINT_POSITIONS = ["RB", "WR", "TE"] as const;
 export type HintPosition = (typeof HINT_POSITIONS)[number];

@@ -289,12 +289,13 @@ test("REQ-BS-13: the player details open him in the calculator on his side", asy
   await expect(calculatorSide(page, "You give")).toContainText(["James Cook III"]);
 });
 
-test("REQ-BS-14: the draft's player details show the badge, but no trade for a free agent", async ({
+test("REQ-BS-11: the draft's player details follow the lists: no badge for a free agent", async ({
   app,
   data,
   page,
 }) => {
-  for (const name of ["Breece Hall", "Rhamondre Stevenson"]) addEmptyWeeklyStats(data, name);
+  const names = ["Breece Hall", "Rhamondre Stevenson", "Rico Dowdle", "Khalil Shakir"];
+  for (const name of names) addEmptyWeeklyStats(data, name);
   const league = addLeague(data, { rosters: ROSTERS });
   addDraft(data, { league });
   await app.open("/draft", { league });
@@ -302,6 +303,7 @@ test("REQ-BS-14: the draft's player details show the badge, but no trade for a f
   const open = async (name: string) => {
     await board.list.getByRole("textbox", { name: "Search players" }).fill(name);
     await board.rows.filter({ hasText: name }).click();
+    await expect(details(page).getByRole("heading", { name })).toBeVisible();
   };
 
   await open("Breece Hall");
@@ -309,9 +311,15 @@ test("REQ-BS-14: the draft's player details show the badge, but no trade for a f
   await expect(details(page).getByRole("button", { name: "Open in calculator" })).toBeVisible();
   await closeDetails(page);
 
-  await open("Rhamondre Stevenson");
-  await expect(details(page).getByText("Buy low")).toBeVisible();
-  await expect(details(page).getByRole("button", { name: "Open in calculator" })).toHaveCount(0);
+  // A free agent, my own unlucky player and a lucky one of another team.
+  for (const name of names.slice(1)) {
+    const rosters = page.waitForResponse(/\/league\/\d+\/rosters/);
+    await open(name);
+    await rosters;
+    await expect(details(page).getByText(/Sell high|Buy low/)).toHaveCount(0);
+    await expect(details(page).getByRole("button", { name: "Open in calculator" })).toHaveCount(0);
+    await closeDetails(page);
+  }
 });
 
 test.describe("player details in the offseason", () => {

@@ -1,4 +1,5 @@
 import type { TradeAsset, TradeTeamInput, TradeValueKey } from "../../../core/models/trade.models";
+import { CALC_MAX_ASSETS } from "../../../core/utils/trade-calc-query.util";
 import {
   activeCount,
   applyTrade,
@@ -14,7 +15,6 @@ import {
 } from "../trade-engine.util";
 import { buildTradeReasons } from "../trade-reason.util";
 
-export const CALC_MAX_ASSETS = 6;
 export const VERDICT_FAIR_BAND = FAIRNESS_BAND;
 export const VERDICT_SLIGHT_BAND = 0.2;
 export const BALANCE_CANDIDATE_LIMIT = 3;
@@ -51,44 +51,6 @@ export function findBalanceCandidates(input: {
     .filter((a) => isFair(consolidatedValue([...adderValues, a[key]]), receiverAdjusted))
     .sort((a, b) => a[key] - b[key] || a.name.localeCompare(b.name))
     .slice(0, input.limit ?? BALANCE_CANDIDATE_LIMIT);
-}
-
-export const CALC_QUERY_PARAM = "calc";
-
-export interface CalcSelection {
-  /** Null leaves the choice to the calculator. */
-  partnerRosterId: number | null;
-  give: string[];
-  get: string[];
-}
-
-const ID_PATTERN = /^[A-Za-z0-9:_-]+$/;
-
-export function encodeCalcSelection(sel: CalcSelection): string {
-  return `${sel.partnerRosterId ?? ""}~${sel.give.join(",")}~${sel.get.join(",")}`;
-}
-
-/** Query parameters that open the calculator with this player on the side of his team. */
-export function calcQueryFor(playerId: string, rosterId: number, userRosterId: number) {
-  const selection: CalcSelection =
-    rosterId === userRosterId
-      ? { partnerRosterId: null, give: [playerId], get: [] }
-      : { partnerRosterId: rosterId, give: [], get: [playerId] };
-  return { [CALC_QUERY_PARAM]: encodeCalcSelection(selection) };
-}
-
-export function decodeCalcSelection(raw: string | null | undefined): CalcSelection | null {
-  if (!raw) return null;
-  const parts = raw.split("~");
-  if (parts.length !== 3) return null;
-  const partnerRosterId = parts[0] === "" ? null : Number(parts[0]);
-  if (partnerRosterId !== null && !(Number.isInteger(partnerRosterId) && partnerRosterId > 0))
-    return null;
-  const ids = (s: string): string[] =>
-    [...new Set(s.split(",").filter((id) => ID_PATTERN.test(id)))].slice(0, CALC_MAX_ASSETS);
-  const give = ids(parts[1]);
-  const get = ids(parts[2]).filter((id) => !give.includes(id));
-  return { partnerRosterId, give, get };
 }
 
 export function resolveSideAssets(

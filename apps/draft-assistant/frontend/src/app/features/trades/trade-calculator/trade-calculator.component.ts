@@ -18,16 +18,14 @@ import { ZardSonnerService } from "@/shared/components/sonner";
 import { ZardSwitchComponent } from "@/shared/components/switch";
 import type { TradeAsset, TradeTeamInput } from "../../../core/models/trade.models";
 import { StorageService } from "../../../core/services/storage.service";
-import { TradesStore } from "../trades.store";
 import {
   CALC_MAX_ASSETS,
   CALC_QUERY_PARAM,
-  type CalcSide,
   decodeCalcSelection,
   encodeCalcSelection,
-  evaluateCalcTrade,
-  resolveSideAssets,
-} from "./trade-calculator.util";
+} from "../../../core/utils/trade-calc-query.util";
+import { TradesStore } from "../trades.store";
+import { type CalcSide, evaluateCalcTrade, resolveSideAssets } from "./trade-calculator.util";
 
 const CALC_STORAGE_PREFIX = "draftAssistant.tradeCalc.";
 const SEARCH_LIMIT = 8;

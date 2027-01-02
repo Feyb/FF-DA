@@ -1,4 +1,14 @@
-import { DraftPlayerRow, FantasyCalcPlayer, LeagueRoster } from "../models";
+import { provideHttpClient } from "@angular/common/http";
+import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
+import { of } from "rxjs";
+import { FantasyCalcService } from "../adapters/fantasycalc/fantasycalc.service";
+import { FantasyProsService } from "../adapters/fantasypros/fantasypros.service";
+import { FlockRatingService } from "../adapters/flock/flock-rating.service";
+import { KtcRatingService } from "../adapters/ktc/ktc-rating.service";
+import { NflverseService } from "../adapters/nflverse/nflverse.service";
+import { SleeperService } from "../adapters/sleeper/sleeper.service";
+import { DraftPlayerRow, FantasyCalcPlayer, KtcPlayer, League, LeagueRoster } from "../models";
 import {
   blendDynastyValue,
   buildOwnedPicks,
@@ -11,6 +21,7 @@ import {
   pickTierForStanding,
   rescaleTo10k,
   resolvePickValue,
+  TradeValueService,
 } from "./trade-value.service";
 
 const fc = (
@@ -192,5 +203,78 @@ describe("trade-value.service (pure helpers)", () => {
     expect(map.assets.get("pick:2027:1:1")?.dynastyValue).toBeCloseTo(3000);
     expect(map.assets.get("pick:2027:1:2")?.dynastyValue).toBeCloseTo(4000);
     expect(map.pickOwners.get("pick:2027:1:2")).toBe(2);
+  });
+});
+
+describe("TradeValueService", () => {
+  it("REQ-BS-10: gives the same values with and without expected points", async () => {
+    const names = { a: "Lucky Back", b: "Unlucky Back" };
+    const entries = Object.entries(names);
+    const ktc = entries.map(([, playerName], i) => ({
+      playerName,
+      position: "RB",
+      team: "SEA",
+      rookie: false,
+      value: 9000 - i * 3000,
+      rank: i + 1,
+    })) as KtcPlayer[];
+    const values = entries.map(([sleeperId, name], i) =>
+      fc(name, 8000 - i * 2000, { position: "RB", sleeperId }),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: SleeperService,
+          useValue: {
+            getAllPlayers: () =>
+              of(
+                Object.fromEntries(
+                  entries.map(([id, full_name]) => [
+                    id,
+                    { full_name, position: "RB", team: "SEA" },
+                  ]),
+                ),
+              ),
+          },
+        },
+        { provide: KtcRatingService, useValue: { fetchPlayers: () => of(ktc) } },
+        {
+          provide: FlockRatingService,
+          useValue: { fetchPlayers: () => of([]), fetchRookies: () => of([]) },
+        },
+        { provide: FantasyProsService, useValue: { getRankings: () => of([]) } },
+        { provide: FantasyCalcService, useValue: { getValues: () => of(values) } },
+      ],
+    });
+    const service = TestBed.inject(TradeValueService);
+    const dynastyValues = async () => {
+      const { assets } = await service.buildValueMap({
+        league: {
+          season: "2026",
+          settings: { type: 2 },
+          roster_positions: ["RB"],
+        } as Partial<League> as League,
+        rosters: [{ roster_id: 1, players: ["a", "b"] }] as LeagueRoster[],
+        tradedPicks: [],
+      });
+      return entries.map(([id]) => assets.get(id)?.dynastyValue);
+    };
+    const before = await dynastyValues();
+
+    let players = 0;
+    TestBed.inject(NflverseService).expectedPoints$.subscribe((points) => (players = points.size));
+    const line = { rush_yd: 120, rush_td: 2 };
+    TestBed.inject(HttpTestingController)
+      .expectOne((request) => request.url.includes("expected-points"))
+      .flush({
+        season: 2026,
+        players: [{ player_id: "b", weeks: [{ week: 17, real: {}, expected: line }] }],
+      });
+
+    expect(players).toBe(1);
+    expect(before).toEqual([10000, jasmine.any(Number)]);
+    expect(await dynastyValues()).toEqual(before);
   });
 });

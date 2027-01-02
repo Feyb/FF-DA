@@ -427,15 +427,15 @@ opponents; nothing is written to Sleeper.
 - **REQ-BS-10** — Trade values and suggestions do not use this data. It loads when the view is
   opened, or with the first player details.
 - **REQ-BS-11** — The player details of the Draft and Team pages show a Buy low or Sell high badge
-  with the points difference per game, by the rule of REQ-BS-04 and for every player, whoever owns
-  him. Without a hint or a selected league they show nothing.
+  with the points difference per game, by the rule of the lists (REQ-BS-04, REQ-BS-06): Buy low only
+  for players of other teams, Sell high only for the user's own.
 - **REQ-BS-12** — The badge names the period: "last 4 weeks", and after the regular season "end of
   season 2026".
 - **REQ-BS-13** — "Open in calculator" in the lists and next to the badge opens the trade calculator
   with only this player: the user's player on "You give" with the default partner (REQ-TC-02),
   another team's player on the side of that team as partner.
-- **REQ-BS-14** — Next to the badge the link is missing for a free agent and for a user without a
-  team in the league.
+- **REQ-BS-14** — There is no badge for a free agent, without a selected league, for a user without a
+  team in the league, and until the teams are known.
 
 ## Draft Report & Grades (DG)
 

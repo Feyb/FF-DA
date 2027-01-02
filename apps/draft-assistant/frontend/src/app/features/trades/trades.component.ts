@@ -14,7 +14,7 @@ import { ErrorStateComponent } from "../../shared/components/error-state";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { PageHeaderComponent } from "../../shared/components/page-header";
 import { TradeCalculatorComponent } from "./trade-calculator/trade-calculator.component";
-import { CALC_QUERY_PARAM } from "./trade-calculator/trade-calculator.util";
+import { CALC_QUERY_PARAM } from "../../core/utils/trade-calc-query.util";
 import { TradeCardComponent } from "./trade-card/trade-card.component";
 import { TradeHintsComponent } from "./trade-hints/trade-hints.component";
 import { TradesStore } from "./trades.store";
