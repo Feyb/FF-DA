@@ -1,3 +1,4 @@
+import type { HistoryDraft } from "../../core/services/draft-history/draft-history.util";
 import { DraftPlayerRow } from "../../core/models";
 
 export function buildMockRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRow {
@@ -69,4 +70,28 @@ export function buildMockPool(n: number): DraftPlayerRow[] {
       flockRookieRank: i % 3 === 0 ? i / 3 + 1 : null,
     }),
   );
+}
+
+/** A finished startup draft of 12 teams, one round, in which only the manager takes a quarterback. */
+export function earlyQbDraft(draftId: string, managerId: string, qbId: string): HistoryDraft {
+  return {
+    draftId,
+    leagueId: null,
+    season: 2026,
+    startTime: Date.UTC(2026, 7, 1),
+    mode: "startup",
+    superflex: false,
+    receptionPoints: 0.5,
+    teams: 12,
+    rounds: 1,
+    picks: Array.from({ length: 12 }, (_, i) => ({
+      pickNo: i + 1,
+      round: 1,
+      managerId: i === 0 ? managerId : `other${i}`,
+      playerId: i === 0 ? qbId : `past${i}`,
+      position: i === 0 ? "QB" : i % 2 ? "RB" : "WR",
+      team: null,
+      rookie: false,
+    })),
+  };
 }

@@ -8,7 +8,13 @@ import {
   withMethods,
   withState,
 } from "@ngrx/signals";
-import { DraftPlayerRow, SleeperDraft } from "../../core/models";
+import { rxMethod } from "@ngrx/signals/rxjs-interop";
+import { catchError, EMPTY, forkJoin, map, pipe, switchMap, tap } from "rxjs";
+import type { DraftPlayerRow, League, SleeperDraft } from "../../core/models";
+import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
+import { DraftHistoryStore } from "../../core/services/draft-history/draft-history.store";
+import { toMapById } from "../../core/utils/array-mapping.util";
+import { managerHabits, type ManagerHabits } from "../draft/utils/pick-prediction.util";
 import { gradeDraftReport } from "../draft/draft-report/grade-draft-report.util";
 import { AppStore } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
@@ -88,6 +94,11 @@ export interface MockTeamGrade {
   summary: string;
 }
 
+interface LeagueMate {
+  managerId: string;
+  name: string;
+}
+
 interface MockDraftState {
   phase: MockPhase;
   error: string | null;
@@ -99,6 +110,9 @@ interface MockDraftState {
   picks: MockPick[];
   searchQuery: string;
   positionFilter: MockPositionFilter;
+  /** The managers of the selected league without the user, in the order of their rosters. */
+  leagueMates: LeagueMate[];
+  leagueMatesFailed: boolean;
 }
 
 export const MockDraftStore = signalStore(
@@ -113,6 +127,8 @@ export const MockDraftStore = signalStore(
     picks: [],
     searchQuery: "",
     positionFilter: "ALL",
+    leagueMates: [],
+    leagueMatesFailed: false,
   }),
   withComputed((store, appStore = inject(AppStore)) => {
     const snake = computed(() => isSnakeMode(store.settings().mode));
@@ -149,6 +165,43 @@ export const MockDraftStore = signalStore(
         const { teams } = store.settings();
         const from = isUserTurn() ? currentPickNo() + 1 : currentPickNo();
         return nextPickForSlot(from, store.userSlot(), teams, snake(), totalPicks());
+      }),
+    };
+  }),
+
+  withComputed((store, appStore = inject(AppStore), history = inject(DraftHistoryStore)) => {
+    const mateBySlot = computed((): Map<number, LeagueMate> => {
+      const { teams, likeLeagueMates } = store.settings();
+      if (!likeLeagueMates) return new Map();
+      const opponentSlots = Array.from({ length: teams }, (_, i) => i + 1).filter(
+        (slot) => slot !== store.userSlot(),
+      );
+      return new Map(
+        store
+          .leagueMates()
+          .slice(0, opponentSlots.length)
+          .map((mate, i) => [opponentSlots[i], mate]),
+      );
+    });
+    return {
+      leagueMatesAvailable: computed(() => appStore.selectedLeague() !== null),
+      mateBySlot,
+      /** Only slots whose league mate has a history. */
+      habitsBySlot: computed((): Map<number, ManagerHabits> => {
+        const { mode, format } = store.settings();
+        const current = {
+          mode,
+          superflex: format === "sf",
+          ownLeagueIds: history.ownLeagueIds(),
+          now: Date.now(),
+        };
+        const drafts = history.draftsByManager();
+        return new Map(
+          [...mateBySlot()].flatMap(([slot, { managerId }]) => {
+            const habits = managerHabits(managerId, drafts.get(managerId) ?? [], current);
+            return habits ? [[slot, habits] as const] : [];
+          }),
+        );
       }),
     };
   }),
@@ -305,7 +358,10 @@ export const MockDraftStore = signalStore(
       const leagueName = appStore.selectedLeague() ? "Team" : "CPU";
       const out: MockTeamRoster[] = Array.from({ length: teams }, (_, i) => ({
         slot: i + 1,
-        name: i + 1 === store.userSlot() ? "You" : `${leagueName} ${i + 1}`,
+        name:
+          i + 1 === store.userSlot()
+            ? "You"
+            : (store.mateBySlot().get(i + 1)?.name ?? `${leagueName} ${i + 1}`),
         isUser: i + 1 === store.userSlot(),
         players: [],
       }));
@@ -383,6 +439,8 @@ export const MockDraftStore = signalStore(
       appStore = inject(AppStore),
       storage = inject(StorageService),
       playerNorm = inject(PlayerNormalizationService),
+      sleeper = inject(SleeperService),
+      history = inject(DraftHistoryStore),
     ) => {
       let timer: ReturnType<typeof setTimeout> | null = null;
       const rowsCache = new Map<string, DraftPlayerRow[]>();
@@ -413,6 +471,7 @@ export const MockDraftStore = signalStore(
         const counts = countPositions(
           teamPicks.map((p) => rowById.get(p.playerId)?.position ?? ""),
         );
+        const habits = store.habitsBySlot().get(slot);
         const playerId = chooseCpuPick(
           store
             .rows()
@@ -424,6 +483,7 @@ export const MockDraftStore = signalStore(
             slots: store.rosterSlots(),
             format,
             picksLeftIncludingThis: Math.max(1, rounds - teamPicks.length),
+            leagueMate: habits ? { habits, round: store.currentRound() } : null,
           },
           createRng(mixSeed(store.seed(), pickNo)),
         );
@@ -484,7 +544,45 @@ export const MockDraftStore = signalStore(
         return rows;
       };
 
+      const fetchLeagueMates = ({ league_id }: League) =>
+        forkJoin([sleeper.getLeagueRosters(league_id), sleeper.getLeagueUsers(league_id)]).pipe(
+          map(([rosters, users]): LeagueMate[] => {
+            const usersById = toMapById(users, "user_id");
+            const userId = appStore.user()?.user_id;
+            return rosters.flatMap(({ roster_id, owner_id }) =>
+              owner_id && owner_id !== userId
+                ? [
+                    {
+                      managerId: owner_id,
+                      name: usersById[owner_id]?.display_name ?? `Roster ${roster_id}`,
+                    },
+                  ]
+                : [],
+            );
+          }),
+        );
+
       return {
+        /** The draft does not wait for it; opponents take the habits once they are there. */
+        loadLeagueMates: rxMethod<League | null>(
+          pipe(
+            tap(() => patchState(store, { leagueMates: [], leagueMatesFailed: false })),
+            switchMap((league) =>
+              league
+                ? fetchLeagueMates(league).pipe(
+                    tap((leagueMates) => {
+                      patchState(store, { leagueMates });
+                      history.load({ managerIds: leagueMates.map((m) => m.managerId), league });
+                    }),
+                    catchError(() => {
+                      patchState(store, { leagueMatesFailed: true });
+                      return EMPTY;
+                    }),
+                  )
+                : EMPTY,
+            ),
+          ),
+        ),
         loadSettings(): void {
           const defaults = defaultSettingsFromLeague(appStore.selectedLeague());
           const saved = storage.getItem<Partial<MockDraftSettings>>(MOCK_SETTINGS_STORAGE_KEY);
@@ -552,9 +650,15 @@ export const MockDraftStore = signalStore(
       };
     },
   ),
-  withHooks((store) => ({
+  withHooks((store, appStore = inject(AppStore)) => ({
     onInit(): void {
       store.loadSettings();
+      store.loadLeagueMates(
+        computed(() => (store.settings().likeLeagueMates ? appStore.selectedLeague() : null), {
+          // The league object is replaced when its data is refreshed.
+          equal: (a, b) => a?.league_id === b?.league_id,
+        }),
+      );
     },
     onDestroy(): void {
       store.stop();

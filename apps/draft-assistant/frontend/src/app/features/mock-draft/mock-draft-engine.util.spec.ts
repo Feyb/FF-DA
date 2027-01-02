@@ -22,7 +22,8 @@ import {
   unfilledStarterSlots,
 } from "./mock-draft-engine.util";
 import { createRng } from "../../core/utils/random.util";
-import { buildMockPool, buildMockRow } from "./mock-draft.testing";
+import { buildMockPool, buildMockRow, earlyQbDraft } from "./mock-draft.testing";
+import { managerHabits, type ManagerHabits } from "../draft/utils/pick-prediction.util";
 
 const ranked = (rows: DraftPlayerRow[]) => rows.map((r, i) => ({ ...r, marketRank: i + 1 }));
 
@@ -57,6 +58,7 @@ describe("mock-draft-engine.util", () => {
         format: "1qb",
         mode: "startup",
         speed: "fast",
+        likeLeagueMates: true,
       });
     });
 
@@ -93,6 +95,11 @@ describe("mock-draft-engine.util", () => {
       expect(s.format).toBe("1qb");
       expect(s.mode).toBe("startup");
       expect(s.speed).toBe("fast");
+    });
+
+    it("REQ-LM-01: keeps the switch off once it was turned off", () => {
+      expect(normalizeSettings({ likeLeagueMates: false }, defaults).likeLeagueMates).toBeFalse();
+      expect(normalizeSettings({ teams: 10 }, defaults).likeLeagueMates).toBeTrue();
     });
 
     it("keeps an explicit random slot and falls back to defaults for null input", () => {
@@ -247,6 +254,60 @@ describe("mock-draft-engine.util", () => {
         if (chooseCpuPick(ranked([...qbs, wr]), ctx, createRng(s)) === "wr") wrCount++;
       }
       expect(wrCount).toBeGreaterThan(30);
+    });
+
+    describe("with the habits of a league mate", () => {
+      const pool = ranked(buildMarketPool(buildMockPool(60), "startup"));
+      const qb = pool.find((r) => r.position === "QB")!;
+      /** In each of 5 drafts he takes the same quarterback in round 1, and nobody else does. */
+      const takesQbEarly = managerHabits(
+        "mate",
+        Array.from({ length: 5 }, (_, n) => earlyQbDraft(`d${n}`, "mate", qb.playerId)),
+        { mode: "startup", superflex: false, ownLeagueIds: [], now: Date.UTC(2027, 0, 1) },
+      );
+      const quarterbacks = (habits: ManagerHabits | null, have: string[] = []): number => {
+        const ctx = {
+          pickNo: 3,
+          counts: countPositions(have),
+          slots: countSlots(starterTemplate("1qb")),
+          format: "1qb" as const,
+          picksLeftIncludingThis: 15,
+          leagueMate: habits && { habits, round: 1 },
+        };
+        const seeds = Array.from({ length: 200 }, (_, seed) => seed);
+        return seeds.filter((seed) => {
+          const id = chooseCpuPick(pool, ctx, createRng(mixSeed(seed, 3)));
+          return pool.find((r) => r.playerId === id)!.position === "QB";
+        }).length;
+      };
+
+      it("REQ-LM-02: takes a quarterback early more often than without them", () => {
+        expect(quarterbacks(takesQbEarly)).toBeGreaterThan(2 * quarterbacks(null));
+      });
+
+      it("REQ-LM-03: still avoids a second quarterback in 1QB", () => {
+        expect(quarterbacks(takesQbEarly, ["QB"])).toBeLessThan(quarterbacks(takesQbEarly) / 2);
+      });
+
+      it("REQ-LM-03: still takes a player who fell far past his market rank", () => {
+        const fallen = [{ ...qb, marketRank: 1 }];
+        const others = pool.filter((r) => r.position !== "QB" && r.marketRank > 20);
+        const ctx = {
+          pickNo: 20,
+          counts: countPositions([]),
+          slots: countSlots(starterTemplate("1qb")),
+          format: "1qb" as const,
+          picksLeftIncludingThis: 14,
+          leagueMate: { habits: takesQbEarly!, round: 2 },
+        };
+        const seeds = Array.from({ length: 100 }, (_, seed) => seed);
+        const taken = seeds.filter(
+          (seed) =>
+            chooseCpuPick([...fallen, ...others], ctx, createRng(mixSeed(seed, 20))) ===
+            fallen[0].playerId,
+        );
+        expect(taken.length).toBeGreaterThan(50);
+      });
     });
 
     it("returns null when no players remain", () => {

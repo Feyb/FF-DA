@@ -10,9 +10,11 @@ import {
   SegmentedControlComponent,
   type SegmentedOption,
 } from "@/shared/components/segmented-control";
+import { ZardSwitchComponent } from "@/shared/components/switch";
 import { PageHeaderComponent } from "../../shared/components/page-header";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { ErrorStateComponent } from "../../shared/components/error-state";
+import { DraftHistoryStatusComponent } from "../draft/draft-history-status/draft-history-status.component";
 import { PickExplanationComponent } from "../draft/pick-explanation/pick-explanation.component";
 import { DRAFT_MODE_LABELS, DraftMode } from "../draft/config/mode-weights";
 import { MockBoardGridComponent } from "./mock-board-grid/mock-board-grid.component";
@@ -40,6 +42,8 @@ import {
     ZardCardComponent,
     ZardInputComponent,
     ZardNativeSelectDirective,
+    ZardSwitchComponent,
+    DraftHistoryStatusComponent,
     PageHeaderComponent,
     LoadingStateComponent,
     ErrorStateComponent,
@@ -115,6 +119,10 @@ export class MockDraftComponent {
 
   protected setSpeed(speed: MockSpeed): void {
     this.store.updateSettings({ speed });
+  }
+
+  protected setLikeLeagueMates(likeLeagueMates: boolean): void {
+    this.store.updateSettings({ likeLeagueMates });
   }
 
   protected start(): void {

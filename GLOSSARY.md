@@ -71,6 +71,10 @@ A simulated opponent in a mock draft. Picks via `chooseCpuPick()`: samples the
 top-N available players by market rank, weighted by ADP proximity × roster need,
 using a seeded RNG.
 
+**League mate**
+A **Manager** of the selected league other than the user. In a mock draft a CPU drafter can stand for
+one and take their **Draft habits** (REQ-LM).
+
 **Market key / market rank**
 The order CPU drafters go by: **Sleeper ADP**, then the mode-specific `marketKey()`: rookie → Flock rookie rank,
 redraft → redraft ADP, then redraft value rank, startup → FantasyPros dynasty rank, each with
