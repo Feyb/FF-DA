@@ -21,7 +21,7 @@ const DEPTH = ["RB", "WR", "QB", "TE"];
 const player = (playerId: string, position: string, mean: number): PredictionPlayer => ({
   playerId,
   position,
-  expected: { mean, std: 2 },
+  expected: { mean },
 });
 /** Player "p1" is usually drafted first, "p2" second and so on. */
 const board = (count = 40) =>

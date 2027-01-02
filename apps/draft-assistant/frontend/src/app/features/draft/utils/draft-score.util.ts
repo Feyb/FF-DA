@@ -2,10 +2,9 @@
 import type { DraftPlayerRow } from "../../../core/models";
 import type { ConsensusAggregatorService } from "../../../core/services/consensus-aggregator.service";
 import {
-  estimateSigma,
-  ExpectedPick,
+  type ExpectedPick,
   MIN_ADP_PLAYERS,
-  pStillAvailable,
+  survivalOdds,
 } from "../../../core/utils/survival.util";
 import {
   AVOID_WCS_FACTOR,
@@ -54,7 +53,11 @@ export function expectedPicks(
   rows: readonly DraftPlayerRow[],
   base: ValueMap,
   mode: DraftMode,
-): { byPlayer: Map<string, ExpectedPick>; adp: Map<string, number>; fromRanking: boolean } {
+): {
+  byPlayer: Map<string, ExpectedPick>;
+  adp: Map<string, number>;
+  fromRanking: boolean;
+} {
   const pool = rows
     .filter((r) => mode !== "rookie" || r.rookie)
     .filter((r) => valueOf(base, r.playerId) !== null)
@@ -71,13 +74,12 @@ export function expectedPicks(
   pool.forEach((row, i) => {
     const adp = adpOf(row);
     if (!fromRanking && adp !== null) {
-      const std = !useSleeper && row.adpStd ? row.adpStd : estimateSigma(adp);
-      byPlayer.set(row.playerId, { mean: adp, std });
+      byPlayer.set(row.playerId, { mean: adp });
       adpByPlayer.set(row.playerId, adp);
       return;
     }
     const mean = fromRanking ? i + 1 : Math.max(i + 1, Math.ceil(lastListed) + 1);
-    byPlayer.set(row.playerId, { mean, std: estimateSigma(mean) });
+    byPlayer.set(row.playerId, { mean });
   });
   return { byPlayer, adp: adpByPlayer, fromRanking };
 }
@@ -125,7 +127,10 @@ export function rankingTiers(
 export function prepareBoard(
   rows: readonly DraftPlayerRow[],
   { mode, superflex }: { mode: DraftMode; superflex: boolean },
-  deps: { aggregator: ConsensusAggregatorService; myRanking: MyRankingContext | null },
+  deps: {
+    aggregator: ConsensusAggregatorService;
+    myRanking: MyRankingContext | null;
+  },
 ): PreparedBoard {
   const consensus = new Map<string, ConsensusValue>();
   const outputs = deps.aggregator.aggregate(buildConsensusInputs(rows, mode), {
@@ -169,22 +174,29 @@ export function scoreBoard(input: ScoreBoardInput): Map<string, PlayerScore> {
   const survival = new Map<string, number>();
   const bestIfWaiting = new Map<string, number>();
   if (opponentPicks) {
-    // Expected best per position: walk down by value; `gone` = everyone better was taken.
-    const gone = new Map<string, number>();
-    for (const { row, value } of available) {
-      // No expected pick means "not in this draft", e.g. veterans in a rookie draft.
+    // No expected pick means "not in this draft", e.g. veterans in a rookie draft.
+    const inDraft = available.flatMap(({ row, value }) => {
       const expected = board.expected.get(row.playerId);
-      if (!expected) continue;
-      const p = pStillAvailable(expected, opponentPicks, {
+      return expected ? [{ row, value, expected }] : [];
+    });
+    const odds = survivalOdds(
+      inDraft.map(({ row, expected }) => ({
+        ...expected,
         hazardFactor: input.hazardFactors[row.position],
         habitFactors: input.habitFactors?.get(row.playerId),
-      });
+      })),
+      opponentPicks,
+    );
+    // Expected best per position: walk down by value; `gone` = everyone better was taken.
+    const gone = new Map<string, number>();
+    inDraft.forEach(({ row, value }, i) => {
+      const p = odds[i];
       survival.set(row.playerId, p);
       const goneBefore = gone.get(row.position) ?? 1;
       const soFar = bestIfWaiting.get(row.position) ?? 0;
       bestIfWaiting.set(row.position, soFar + goneBefore * p * value);
       gone.set(row.position, goneBefore * (1 - p));
-    }
+    });
   }
 
   const out = new Map<string, PlayerScore>();
@@ -207,8 +219,16 @@ export function scoreBoard(input: ScoreBoardInput): Map<string, PlayerScore> {
 }
 
 export function compareRanking(
-  a: { rankingTier: number | null; weightedCompositeScore: number | null; sleeperRank: number },
-  b: { rankingTier: number | null; weightedCompositeScore: number | null; sleeperRank: number },
+  a: {
+    rankingTier: number | null;
+    weightedCompositeScore: number | null;
+    sleeperRank: number;
+  },
+  b: {
+    rankingTier: number | null;
+    weightedCompositeScore: number | null;
+    sleeperRank: number;
+  },
 ): number {
   return (
     (a.rankingTier ?? Number.MAX_SAFE_INTEGER) - (b.rankingTier ?? Number.MAX_SAFE_INTEGER) ||

@@ -117,7 +117,7 @@ describe("manager profile (REQ-MP)", () => {
     const qbInRound2 = (others: Taken) => draft({ m: [WR, QB, RB], a: [WR, others, RB] });
     const drafts = [RB, RB, RB, QB].map(qbInRound2);
     const reason = pickReason(
-      { playerId: "x", position: "QB", expected: { mean: 20, std: 5 } },
+      { playerId: "x", position: "QB", expected: { mean: 20 } },
       {
         pick: {
           pickNo: 20,

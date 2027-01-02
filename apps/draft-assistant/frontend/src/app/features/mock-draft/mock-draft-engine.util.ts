@@ -1,4 +1,3 @@
-import { estimateSigma } from "../../core/utils/survival.util";
 import type { DraftPlayerRow } from "../../core/models";
 import type { DraftMode } from "../draft/config/mode-weights";
 import type { ManagerHabits } from "../draft/utils/draft-habits.util";
@@ -223,6 +222,13 @@ export function cpuNeedFactor(
   return f;
 }
 
+/** How many picks around his turn a CPU drafter looks. Set for credible drafts, not for the odds. */
+function cpuReach(pickNo: number): number {
+  if (pickNo <= 24) return Math.max(1.5, pickNo / 8);
+  if (pickNo <= 100) return Math.max(3, pickNo / 6);
+  return pickNo / 4;
+}
+
 export function adpProximityWeight(marketRank: number, pickNo: number, sigma: number): number {
   const delta = marketRank - pickNo;
   if (delta <= 0) return 1;
@@ -268,7 +274,7 @@ function leagueMateChances(
     players: available.map(({ playerId, position, marketRank }) => ({
       playerId,
       position,
-      expected: { mean: marketRank, std: estimateSigma(marketRank) },
+      expected: { mean: marketRank },
     })),
     starterSlots: slots,
     picks: [{ pickNo, round, manager: 0, filled: { ...counts }, habits }],
@@ -286,7 +292,7 @@ export function chooseCpuPick(
   const chances = ctx.leagueMate ? leagueMateChances(available, ctx, ctx.leagueMate) : null;
   const candidates = chances ? available : available.slice(0, CPU_CANDIDATE_POOL);
   if (candidates.length === 0) return null;
-  const sigma = estimateSigma(ctx.pickNo);
+  const sigma = cpuReach(ctx.pickNo);
   const weights = candidates.map((c) => {
     const need = cpuNeedFactor(
       c.position as MockPosition,

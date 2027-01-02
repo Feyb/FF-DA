@@ -137,6 +137,11 @@ rookie drafts, tiers calculated from redraft values in redraft, or the user's ow
 The pick number at which a player is usually drafted: **Sleeper ADP**, else another ADP list, or his
 place in the ranking when no usable list exists.
 
+**Survival odds**
+The chance that an available player is still there at the user's next pick. Each pick before it takes
+one player, more likely one whose **Expected pick** is near or past.
+Code: `survivalOdds()`, `pAvailAtNext`.
+
 **Sleeper ADP**
 Average pick of a player in Sleeper drafts of the same kind and season (`SleeperAdpService`,
 `sleeperAdp`). Not to be confused with `adpRank`, the average Flock rank, or `adpMean`, the FFC list.

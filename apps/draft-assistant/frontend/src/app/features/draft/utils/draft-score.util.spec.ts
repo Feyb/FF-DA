@@ -99,7 +99,7 @@ describe("expectedPicks", () => {
     });
     const out = expectedPicks(rows, base, "redraft");
     expect(out.fromRanking).toBeFalse();
-    expect(out.byPlayer.get("p5")).toEqual({ mean: 5, std: 2 });
+    expect(out.byPlayer.get("p5")).toEqual({ mean: 5 });
     expect(out.byPlayer.get("missing")!.mean).toBe(31);
   });
 });
@@ -182,12 +182,19 @@ describe("tier first ranking", () => {
   });
 
   it("REQ-HO-05: with strong habits no player passes a player from a better tier", () => {
+    // Each pick takes one player, so the opponents need others to choose from.
+    const others = range(1, 30).map((n) => row(`te${n}`, { position: "TE", sleeperRank: 3 + n }));
+    const all = [...rows, ...others];
     const habit = (wr: number, rb: number) => {
       const scores = scoreBoard({
-        rows,
+        rows: all,
         board: {
           ...board,
-          expected: new Map(rows.map((r) => [r.playerId, { mean: 8, std: 4 }])),
+          base: new Map([
+            ...board.base,
+            ...values(Object.fromEntries(others.map((r) => [r.playerId, 20]))),
+          ]),
+          expected: new Map(all.map((r) => [r.playerId, { mean: 8 }])),
         },
         pickedIds: new Set(),
         opponentPicks: range(2, 10),
@@ -219,15 +226,26 @@ describe("tier first ranking", () => {
 });
 
 describe("scoreBoard", () => {
-  const rows = [row("top", { position: "RB" }), row("next", { position: "RB" })];
+  // Each pick takes one player, so the opponents need others to choose from.
+  const others = range(5, 40).map((n) => `wr${n}`);
+  const rows = [
+    row("top", { position: "RB" }),
+    row("next", { position: "RB" }),
+    ...others.map((id) => row(id, { position: "WR" })),
+  ];
   const score = (picked: string[]) =>
     scoreBoard({
       rows,
       board: {
-        base: values({ top: 60, next: 50 }),
+        base: values({
+          top: 60,
+          next: 50,
+          ...Object.fromEntries(others.map((id) => [id, 40])),
+        }),
         expected: new Map([
-          ["top", { mean: 1, std: 0.2 }],
-          ["next", { mean: 200, std: 5 }],
+          ["top", { mean: 1 }],
+          ["next", { mean: 400 }],
+          ...others.map((id, i) => [id, { mean: 5 + i }] as const),
         ]),
         adp: new Map(),
         adpFromRanking: false,

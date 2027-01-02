@@ -1,60 +1,25 @@
 /**
  * The formula and the Monte Carlo worker must use the same hazard per pick. Everything is
  * conditional on the player still being available now.
+ * Measured on finished drafts: docs/adr/0013-survival-odds-fit-real-drafts.md
  */
 
 export interface ExpectedPick {
   mean: number;
-  std: number;
 }
 
 /** A real ADP list has far more players than this; fewer means the source is broken. */
 export const MIN_ADP_PLAYERS = 24;
 
-const HALF_LOG_2PI = 0.5 * Math.log(2 * Math.PI);
-
-/** Stays accurate far into the tail (relative error below 2e-7 before logs). */
-function logUpperTail(z: number): number {
-  if (z > 6) {
-    const i = 1 / (z * z);
-    return -0.5 * z * z - HALF_LOG_2PI - Math.log(z) + Math.log(1 - i + 3 * i * i - 15 * i * i * i);
-  }
-  // Complementary error function, Numerical Recipes (Chebyshev fit).
-  const x = Math.abs(z) / Math.SQRT2;
-  const t = 1 / (1 + 0.5 * x);
-  const erfc =
-    t *
-    Math.exp(
-      -x * x -
-        1.26551223 +
-        t *
-          (1.00002368 +
-            t *
-              (0.37409196 +
-                t *
-                  (0.09678418 +
-                    t *
-                      (-0.18628806 +
-                        t *
-                          (0.27886807 +
-                            t *
-                              (-1.13520398 +
-                                t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))),
-    );
-  return Math.log(z >= 0 ? erfc / 2 : 1 - erfc / 2);
+/** Log of the chance that a player with this ADP is still there after `pickNo` (logistic). */
+function logStillThere(pickNo: number, mean: number): number {
+  const z = (pickNo - mean) / Math.sqrt(Math.max(1, mean));
+  // Same as -log(1 + e^z), without overflow for players far past their ADP.
+  return z > 0 ? -z - Math.log1p(Math.exp(-z)) : -Math.log1p(Math.exp(z));
 }
 
-export function estimateSigma(adpMean: number): number {
-  if (!Number.isFinite(adpMean) || adpMean <= 0) return 12;
-  if (adpMean <= 24) return Math.max(1.5, adpMean / 8);
-  if (adpMean <= 100) return Math.max(3, adpMean / 6);
-  return Math.max(5, adpMean / 4);
-}
-
-export function pickHazard(pickNo: number, { mean, std }: ExpectedPick): number {
-  const before = logUpperTail((pickNo - 0.5 - mean) / std);
-  const after = logUpperTail((pickNo + 0.5 - mean) / std);
-  return Math.max(0, before - after);
+export function pickHazard(pickNo: number, { mean }: ExpectedPick): number {
+  return Math.max(0, logStillThere(pickNo - 0.5, mean) - logStillThere(pickNo + 0.5, mean));
 }
 
 export interface HazardFactors {
@@ -74,10 +39,20 @@ export function pickHazards(
   );
 }
 
-export function pStillAvailable(
-  expected: ExpectedPick,
+/**
+ * The chance of each player to be there after these picks, in the order of `players`, who must be
+ * everybody still available: each pick takes exactly one of them.
+ */
+export function survivalOdds(
+  players: readonly (ExpectedPick & HazardFactors)[],
   pickNumbers: readonly number[],
-  factors?: HazardFactors,
-): number {
-  return Math.exp(-pickHazards(expected, pickNumbers, factors).reduce((sum, h) => sum + h, 0));
+): number[] {
+  const hazards = players.map((player) => pickHazards(player, pickNumbers, player));
+  const odds = players.map(() => 1);
+  pickNumbers.forEach((_, pick) => {
+    const total = odds.reduce((sum, p, i) => sum + p * hazards[i][pick], 0);
+    if (total === 0) return;
+    odds.forEach((p, i) => (odds[i] = p * Math.max(0, 1 - hazards[i][pick] / total)));
+  });
+  return odds;
 }

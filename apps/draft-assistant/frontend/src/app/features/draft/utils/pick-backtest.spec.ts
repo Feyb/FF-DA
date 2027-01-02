@@ -6,7 +6,6 @@ import type {
   HistoryPick,
 } from "../../../core/services/draft-history/draft-history.util";
 import { createRng } from "../../../core/utils/random.util";
-import { estimateSigma } from "../../../core/utils/survival.util";
 import type { DraftMode } from "../config/mode-weights";
 import recorded from "./pick-backtest.fixture.json";
 import {
@@ -77,7 +76,7 @@ function compare(before: PredictionWeights, after: PredictionWeights): DraftGain
       const [playerId, adp] = entry.split(":");
       const mean = Number(adp);
       const position = positionById.get(playerId)!;
-      return { playerId, position, expected: { mean, std: estimateSigma(mean) } };
+      return { playerId, position, expected: { mean } };
     });
     const current: CurrentDraft = {
       mode: draft.mode as DraftMode,

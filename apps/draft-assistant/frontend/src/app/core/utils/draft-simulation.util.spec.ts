@@ -1,15 +1,19 @@
 import { runSimulation } from "./draft-simulation.util";
-import { pickHazards, pStillAvailable } from "./survival.util";
+import { pickHazards, survivalOdds } from "./survival.util";
 
 describe("draft simulation", () => {
   const range = (from: number, to: number): number[] =>
     Array.from({ length: to - from + 1 }, (_, i) => from + i);
   /** 80 players with ADP 1 to 80, of which those before `from` are already drafted. */
   const field = (from: number) =>
-    range(from, 80).map((n) => ({ playerId: `p${n}`, mean: n, std: 6, hazardFactor: 1 }));
+    range(from, 80).map((n) => ({
+      playerId: `p${n}`,
+      mean: n,
+      hazardFactor: 1,
+    }));
 
   it("a player far past his usual pick rarely lasts another round", () => {
-    const players = [{ playerId: "faller", mean: 20, std: 6, hazardFactor: 1 }, ...field(41)];
+    const players = [{ playerId: "faller", mean: 20, hazardFactor: 1 }, ...field(41)];
     const out = runSimulation({
       players,
       pickNumbers: range(41, 51),
@@ -17,7 +21,7 @@ describe("draft simulation", () => {
       trials: 2000,
     });
     const p = new Map(out.confidence.map((c) => [c.playerId, c.survivalRate]));
-    expect(p.get("faller")!).toBeLessThan(0.1);
+    expect(p.get("faller")!).toBeLessThan(0.15);
     expect(p.get("p80")!).toBeGreaterThan(0.95);
   });
 
@@ -26,13 +30,17 @@ describe("draft simulation", () => {
     const crowd = Array.from({ length: 400 }, (_, i) => ({
       playerId: `c${i}`,
       mean: 30,
-      std: 30,
       hazardFactor: 1,
     }));
     const picks = range(20, 29);
     const habitFactors = picks.map((_, i) => (i < 5 ? 1.5 : 0.67));
     const odds = (factors?: number[]) => {
-      const wanted = { playerId: "x", mean: 24, std: 3, hazardFactor: 1, habitFactors: factors };
+      const wanted = {
+        playerId: "x",
+        mean: 24,
+        hazardFactor: 1,
+        habitFactors: factors,
+      };
       const out = runSimulation({
         players: [wanted, ...crowd],
         pickNumbers: picks,
@@ -47,7 +55,7 @@ describe("draft simulation", () => {
     );
   });
 
-  it("roughly agrees with the formula it replaces on the clock", () => {
+  it("agrees with the formula it replaces on the clock", () => {
     const players = field(10);
     const picks = range(10, 20);
     const out = runSimulation({
@@ -57,9 +65,10 @@ describe("draft simulation", () => {
       trials: 4000,
     });
     const p = new Map(out.confidence.map((c) => [c.playerId, c.survivalRate]));
+    const formula = survivalOdds(players, picks);
     for (const id of ["p18", "p30"]) {
-      const formula = pStillAvailable(players.find((x) => x.playerId === id)!, picks);
-      expect(Math.abs(p.get(id)! - formula)).toBeLessThan(0.2);
+      const index = players.findIndex((x) => x.playerId === id);
+      expect(Math.abs(p.get(id)! - formula[index])).toBeLessThan(0.05);
     }
   });
 });

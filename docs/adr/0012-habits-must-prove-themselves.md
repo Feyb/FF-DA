@@ -72,4 +72,5 @@ still do not pass.
 - The ADP of past seasons is the last list of that season, not the one on the day of the draft. This
   helps both sides of the comparison alike.
 - The odds themselves are too sure: where they say 2 %, the player was still there in 13 % of cases,
-  and where they say 75 %, in 63 % (drafts up to 2024). Habits do not change that.
+  and where they say 75 %, in 63 % (drafts up to 2024). Habits do not change that. Fixed in
+  [ADR 0013](0013-survival-odds-fit-real-drafts.md).

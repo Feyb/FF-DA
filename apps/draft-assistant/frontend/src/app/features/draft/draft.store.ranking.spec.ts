@@ -29,6 +29,8 @@ const league = (mode: DraftMode): League =>
     roster_positions: POSITIONS,
   }) as unknown as League;
 
+const roundsOf = (mode: DraftMode): number => (mode === "rookie" ? 3 : 7);
+
 /** 90 players; market sources and Flock tiers disagree a little, as in real life. */
 function pool(): DraftPlayerRow[] {
   return buildMockPool(90).map((r, i) => ({
@@ -58,7 +60,11 @@ describe("draft ranking over a whole draft", () => {
       league_id: "L",
       type: mode === "rookie" ? "linear" : "snake",
       status: "drafting",
-      settings: { teams: TEAMS, rounds: 7, player_type: mode === "rookie" ? 1 : 0 },
+      settings: {
+        teams: TEAMS,
+        rounds: roundsOf(mode),
+        player_type: mode === "rookie" ? 1 : 0,
+      },
       draft_order: { me: SLOT },
       slot_to_roster_id: Object.fromEntries(SLOTS.map((n) => [n, n])),
     };
@@ -134,8 +140,14 @@ describe("draft ranking over a whole draft", () => {
   for (const mode of ["startup", "rookie", "redraft"] as const) {
     it(`ranks like the mock draft and never puts a worse tier first (${mode})`, async () => {
       const s = setup(mode);
-      const rounds = mode === "rookie" ? 3 : 7;
-      s.mock.updateSettings({ teams: TEAMS, rounds, userSlot: SLOT, speed: "instant", mode });
+      const rounds = roundsOf(mode);
+      s.mock.updateSettings({
+        teams: TEAMS,
+        rounds,
+        userSlot: SLOT,
+        speed: "instant",
+        mode,
+      });
       await s.real.selectDraft("D");
       expect(s.real.draftMode()).toBe(mode);
       await s.mock.start(11);
