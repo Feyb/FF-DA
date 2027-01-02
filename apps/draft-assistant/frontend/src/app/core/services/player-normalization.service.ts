@@ -311,12 +311,8 @@ export function pickSleeperAdpList(format: LeagueFormat): SleeperAdpList | null 
 
 /** Null when no ADP list exists for the format; the draft page then uses the ranking order. */
 function pickFfcFormat(format: LeagueFormat): FfcAdpFormat | null {
-  if (format.mode === "redraft") {
-    if (format.isSuperflex) return "superflex";
-    const scoring = scoringOf(format);
-    return scoring === "ppr" ? "ppr" : scoring === "half_ppr" ? "half-ppr" : "standard";
-  }
-  // The dynasty and rookie lists are 1QB lists and would place quarterbacks far too late.
-  if (format.isSuperflex) return null;
-  return format.mode === "rookie" ? "rookie" : "dynasty";
+  if (format.mode !== "redraft") return null;
+  if (format.isSuperflex) return "superflex";
+  const scoring = scoringOf(format);
+  return scoring === "ppr" ? "ppr" : scoring === "half_ppr" ? "half-ppr" : "standard";
 }

@@ -3,7 +3,7 @@ import { inject, Injectable } from "@angular/core";
 import { FfcAdpPlayer } from "../../models";
 import { assetList, cachedBy } from "../../utils/live-data.util";
 
-export type FfcAdpFormat = "half-ppr" | "ppr" | "standard" | "superflex" | "dynasty" | "rookie";
+export type FfcAdpFormat = "half-ppr" | "ppr" | "standard" | "superflex";
 
 @Injectable({ providedIn: "root" })
 export class FfcAdpService {

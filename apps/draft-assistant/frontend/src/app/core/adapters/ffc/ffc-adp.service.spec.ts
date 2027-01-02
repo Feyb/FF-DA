@@ -63,11 +63,11 @@ describe("FfcAdpService", () => {
   });
 
   it("returns empty array on error", (done) => {
-    service.getAdp("dynasty").subscribe((players) => {
+    service.getAdp("standard").subscribe((players) => {
       expect(players).toEqual([]);
       done();
     });
-    http.expectOne("assets/ffc/adp-dynasty-12team.json").error(new ProgressEvent("error"));
+    http.expectOne("assets/ffc/adp-standard-12team.json").error(new ProgressEvent("error"));
   });
 
   it("preserves bye week in the parsed player object", (done) => {

@@ -119,10 +119,10 @@ describe("PlayerNormalizationService", () => {
     expect(rookies).toEqual(["This Class", "Not Signed"]);
   });
 
-  it("loads dynasty values and dynasty ADP for a startup draft, and no redraft list", async () => {
+  it("loads dynasty values for a startup draft, and no redraft list", async () => {
     await load({ isSuperflex: false, mode: "startup" });
     expect(getValues.calls.allArgs()).toEqual([["1qb-dynasty"]]);
-    expect(getAdp.calls.allArgs()).toEqual([["dynasty"]]);
+    expect(getAdp).not.toHaveBeenCalled();
   });
 
   it("loads redraft values and the ADP list of the league's scoring", async () => {

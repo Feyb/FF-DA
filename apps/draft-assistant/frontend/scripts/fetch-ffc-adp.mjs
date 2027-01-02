@@ -17,14 +17,13 @@ const TEAMS = process.env.FFC_TEAMS ?? "12";
 
 const BASE_URL = "https://fantasyfootballcalculator.com/api/v1/adp";
 
+// FFC stopped its dynasty list in 2022 and its rookie list in 2023.
 const FORMATS = [
   { key: "half-ppr", output: "adp-half-ppr-12team.json", path: "half-ppr" },
   { key: "ppr", output: "adp-ppr-12team.json", path: "ppr" },
   { key: "standard", output: "adp-standard-12team.json", path: "standard" },
   // FFC has no superflex list; its 2QB list values quarterbacks the same way.
   { key: "superflex", output: "adp-superflex-12team.json", path: "2qb" },
-  { key: "dynasty", output: "adp-dynasty-12team.json", path: "dynasty" },
-  { key: "rookie", output: "adp-rookie-12team.json", path: "rookie" },
 ];
 
 function mapPlayers(rawPlayers) {

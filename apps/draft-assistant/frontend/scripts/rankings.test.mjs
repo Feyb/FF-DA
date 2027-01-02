@@ -192,15 +192,15 @@ test("REQ-SRC-03: without an FFC list for the new year, last year's list is used
 
 test("REQ-SRC-03: an FFC list older than 365 days is stored as empty", async (t) => {
   const dir = await emptyDir();
-  await writeFile(join(dir, "adp-dynasty-12team.json"), '["last good"]');
+  await writeFile(join(dir, "adp-ppr-12team.json"), '["last good"]');
   answerWith(t, {
-    "/adp/dynasty": ffcAnswer({ end_date: "2022-08-30" }),
+    "/adp/ppr": ffcAnswer({ end_date: "2022-08-30" }),
     "/adp/": ffcAnswer(),
   });
 
   await syncFfcAdp(dir);
 
-  assert.deepEqual(await read(dir, "adp-dynasty-12team.json"), []);
+  assert.deepEqual(await read(dir, "adp-ppr-12team.json"), []);
 });
 
 test("REQ-SRC-08: an empty Sleeper answer keeps the last copy", async (t) => {
