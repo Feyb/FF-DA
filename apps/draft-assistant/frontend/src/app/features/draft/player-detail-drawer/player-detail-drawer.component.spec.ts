@@ -7,7 +7,7 @@ import { TradeHintService } from "../../../core/services/trade-hint.service";
 import { buildMockRow } from "../../mock-draft/mock-draft.testing";
 import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
 import { DraftStore } from "../draft.store";
-import { PlayerSidebarComponent } from "../../../shared/components/player-sidebar";
+import { SidePanelComponent } from "../../../shared/components/side-panel";
 import { PlayerDetailDrawerComponent } from "./player-detail-drawer.component";
 
 @Component({ selector: "app-player-stats-panel", template: "" })
@@ -17,8 +17,8 @@ class StatsPanelStub {
 }
 
 @Component({
-  imports: [PlayerDetailDrawerComponent, PlayerSidebarComponent],
-  template: "<app-player-detail-drawer /><app-player-sidebar />",
+  imports: [PlayerDetailDrawerComponent, SidePanelComponent],
+  template: "<app-player-detail-drawer /><app-side-panel />",
 })
 class ShellStub {}
 

@@ -4,9 +4,9 @@ import { ZardSidebarImports } from "@/shared/components/sidebar";
 import { ZardTooltipImports } from "@/shared/components/tooltip";
 import { dayLabel, signed } from "../../../core/utils/format.util";
 import {
-  PlayerSidebarContentDirective,
-  PlayerSidebarHeaderComponent,
-} from "../../../shared/components/player-sidebar";
+  SidePanelContentDirective,
+  PlayerPanelHeaderComponent,
+} from "../../../shared/components/side-panel";
 import { FantasyProsCreditComponent } from "../../../shared/components/fantasypros-credit/fantasypros-credit.component";
 import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
 import { effGradeFromScore } from "../draft-display.util";
@@ -56,8 +56,8 @@ const EFF_TONES: Record<string, string> = {
     NgTemplateOutlet,
     ZardSidebarImports,
     ZardTooltipImports,
-    PlayerSidebarContentDirective,
-    PlayerSidebarHeaderComponent,
+    SidePanelContentDirective,
+    PlayerPanelHeaderComponent,
     PlayerStatsPanelComponent,
     FantasyProsCreditComponent,
   ],

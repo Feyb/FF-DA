@@ -56,6 +56,6 @@ export class PlayerNewsButtonComponent {
 
   protected open(event: Event): void {
     event.stopPropagation();
-    void this.launcher.open(this.playerId());
+    this.launcher.open(this.playerId());
   }
 }

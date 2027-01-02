@@ -3,31 +3,47 @@
 import { BreakpointObserver } from "@angular/cdk/layout";
 import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { provideRouter, Router } from "@angular/router";
 import { of } from "rxjs";
 
-import { PlayerSidebarContentDirective } from "./player-sidebar-content.directive";
-import { PlayerSidebarComponent } from "./player-sidebar.component";
+import { SidePanelContentDirective } from "./side-panel-content.directive";
+import { SidePanelComponent } from "./side-panel.component";
 
 @Component({
-  imports: [PlayerSidebarContentDirective, PlayerSidebarComponent],
+  imports: [SidePanelContentDirective, SidePanelComponent],
   template: `
     @if (onPage()) {
-      <ng-template [appPlayerSidebarContent]="open()" (closed)="open.set(false)">
+      <ng-template [appSidePanelContent]="open()" label="Details" (closed)="open.set(false)">
         <p class="content">Ja'Marr Chase</p>
       </ng-template>
+      <ng-template
+        [appSidePanelContent]="otherOpen()"
+        label="Details"
+        (closed)="otherOpen.set(false)"
+      >
+        <p class="other">Manager 2</p>
+      </ng-template>
     }
-    <app-player-sidebar />
+    <app-side-panel />
   `,
 })
 class PageStub {
   readonly onPage = signal(true);
   readonly open = signal(false);
+  readonly otherOpen = signal(false);
 }
 
-describe("PlayerSidebarComponent", () => {
+@Component({ template: "" })
+class EmptyPage {}
+
+describe("SidePanelComponent", () => {
   function render(isPhone: boolean): ComponentFixture<PageStub> {
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([
+          { path: "team", component: EmptyPage },
+          { path: "draft", component: EmptyPage },
+        ]),
         { provide: BreakpointObserver, useValue: { observe: () => of({ matches: isPhone }) } },
       ],
     });
@@ -85,5 +101,32 @@ describe("PlayerSidebarComponent", () => {
     fixture.detectChanges();
     expect(el.querySelector("[data-state=collapsed]")).not.toBeNull();
     expect(el.querySelector(".content")).toBeNull();
+  });
+
+  it("shows one content at a time and closes the one that is replaced", () => {
+    const fixture = render(false);
+    const el = open(fixture);
+    fixture.componentInstance.otherOpen.set(true);
+    fixture.detectChanges();
+    expect(el.querySelector(".other")).not.toBeNull();
+    expect(el.querySelector(".content")).toBeNull();
+    expect(fixture.componentInstance.open()).toBeFalse();
+
+    open(fixture);
+    expect(el.querySelector(".content")).not.toBeNull();
+    expect(fixture.componentInstance.otherOpen()).toBeFalse();
+    expect(el.querySelector("[data-state=expanded]")).not.toBeNull();
+  });
+
+  it("stays open on the same page and closes on another page", async () => {
+    const fixture = render(false);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl("/team");
+    open(fixture);
+    await router.navigateByUrl("/team?week=3#start-sit");
+    expect(fixture.componentInstance.open()).toBeTrue();
+
+    await router.navigateByUrl("/draft");
+    expect(fixture.componentInstance.open()).toBeFalse();
   });
 });

@@ -16,131 +16,136 @@
   </ul>
 </ng-template>
 
-<z-sheet
-  [zVisible]="profiles.openRosterId() !== null"
-  (zVisibleChange)="onVisibleChange($event)"
-  [zSide]="isDesktop() ? 'right' : 'bottom'"
-  [zHeight]="isDesktop() ? undefined : '85vh'"
+<ng-template
+  [appSidePanelContent]="profiles.openRosterId() !== null"
+  label="Manager profile"
+  (closed)="profiles.openRosterId.set(null)"
 >
   @if (profiles.shownProfile(); as profile) {
-    <z-sheet-header class="border-b">
-      <div class="flex items-center gap-3 pr-8">
-        <img class="size-10" [appAvatar]="profile.avatarId" />
-        <div class="min-w-0">
-          <z-sheet-title class="block truncate">{{ profile.name }}</z-sheet-title>
-          <z-sheet-description>
-            @if (profile.drafts > 0) {
-              {{ profile.drafts }} finished {{ profile.drafts === 1 ? "draft" : "drafts" }}
-            } @else if (history.status() === "loading") {
-              Loading draft history…
-            } @else {
-              No draft history
-            }
-          </z-sheet-description>
-        </div>
+    <app-side-panel-header>
+      <img class="size-12" [appAvatar]="profile.avatarId" />
+      <div class="min-w-0 flex-1">
+        <h2 class="truncate text-base leading-tight">{{ profile.name }}</h2>
+        <p class="mt-1 text-xs text-muted-foreground">
+          @if (profile.drafts > 0) {
+            {{ profile.drafts }} finished {{ profile.drafts === 1 ? "draft" : "drafts" }}
+          } @else if (history.status() === "loading") {
+            Loading draft history…
+          } @else {
+            No draft history
+          }
+        </p>
       </div>
-    </z-sheet-header>
+    </app-side-panel-header>
 
     @if (profile.drafts > 0) {
-      <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6">
-        <section aria-labelledby="manager-habits" class="flex flex-col gap-2">
-          <h3 id="manager-habits" class="font-bold">Draft habits</h3>
-          @if (profile.habits.length > 0) {
-            <ng-container
-              [ngTemplateOutlet]="habitList"
-              [ngTemplateOutletContext]="{ $implicit: profile.habits }"
-            />
-          } @else {
-            <p class="text-muted-foreground">
-              No clear habit. It has to show in at least 3 drafts.
-            </p>
-          }
-          @if (profiles.seasonAdp().status === "loading") {
-            <p class="text-xs text-muted-foreground">Checking picks against ADP…</p>
-          } @else if (profiles.seasonAdp().status === "missing") {
-            <p class="text-xs text-muted-foreground">
-              No ADP for these seasons, so reaches and value are unknown.
-            </p>
-          }
-          <p class="text-xs text-muted-foreground">
-            Compared with the other managers in the same drafts. Recent and similar drafts count
-            more. Early picks are those in rounds 1 to 3. A stack is a QB with a WR or TE of his NFL
-            team. A reach is far before ADP, value far after it.
-          </p>
-        </section>
-
-        <section aria-labelledby="manager-teams" class="flex flex-col gap-2">
-          <h3 id="manager-teams" class="font-bold">Favorite NFL teams</h3>
-          @if (profile.teams.length > 0) {
-            <ng-container
-              [ngTemplateOutlet]="habitList"
-              [ngTemplateOutletContext]="{ $implicit: profile.teams }"
-            />
-          } @else {
-            <p class="text-muted-foreground">No clear favorite.</p>
-          }
-        </section>
-
-        <section aria-labelledby="manager-players" class="flex flex-col gap-2">
-          <h3 id="manager-players" class="font-bold">Most drafted players</h3>
-          <ul class="flex flex-col gap-1.5">
-            @for (player of profile.players; track player.playerId) {
-              <li class="flex items-center gap-2">
-                <img class="size-6" [appHeadshot]="player.playerId" />
-                <span class="min-w-0 flex-1 truncate">
-                  {{ catalog.info(player.playerId).name }}
-                </span>
-                <span class="shrink-0 text-xs tabular-nums">
-                  {{ player.drafts }} of {{ profile.drafts }} drafts
-                </span>
-              </li>
-            } @empty {
-              <li class="text-muted-foreground">No player in more than one draft.</li>
+      <z-sidebar-content>
+        <section z-sidebar-group aria-labelledby="manager-habits">
+          <h3 z-sidebar-group-label id="manager-habits" class="font-bold">Draft habits</h3>
+          <div z-sidebar-group-content class="flex flex-col gap-2 px-2">
+            @if (profile.habits.length > 0) {
+              <ng-container
+                [ngTemplateOutlet]="habitList"
+                [ngTemplateOutletContext]="{ $implicit: profile.habits }"
+              />
+            } @else {
+              <p class="text-muted-foreground">
+                No clear habit. It has to show in at least 3 drafts.
+              </p>
             }
-          </ul>
+            @if (profiles.seasonAdp().status === "loading") {
+              <p class="text-xs text-muted-foreground">Checking picks against ADP…</p>
+            } @else if (profiles.seasonAdp().status === "missing") {
+              <p class="text-xs text-muted-foreground">
+                No ADP for these seasons, so reaches and value are unknown.
+              </p>
+            }
+            <p class="text-xs text-muted-foreground">
+              Compared with the other managers in the same drafts. Recent and similar drafts count
+              more. Early picks are those in rounds 1 to 3. A stack is a QB with a WR or TE of his
+              NFL team. A reach is far before ADP, value far after it.
+            </p>
+          </div>
+        </section>
+
+        <section z-sidebar-group aria-labelledby="manager-teams">
+          <h3 z-sidebar-group-label id="manager-teams" class="font-bold">Favorite NFL teams</h3>
+          <div z-sidebar-group-content class="flex flex-col gap-2 px-2">
+            @if (profile.teams.length > 0) {
+              <ng-container
+                [ngTemplateOutlet]="habitList"
+                [ngTemplateOutletContext]="{ $implicit: profile.teams }"
+              />
+            } @else {
+              <p class="text-muted-foreground">No clear favorite.</p>
+            }
+          </div>
+        </section>
+
+        <section z-sidebar-group aria-labelledby="manager-players">
+          <h3 z-sidebar-group-label id="manager-players" class="font-bold">Most drafted players</h3>
+          <div z-sidebar-group-content class="flex flex-col gap-2 px-2">
+            <ul class="flex flex-col gap-1.5">
+              @for (player of profile.players; track player.playerId) {
+                <li class="flex items-center gap-2">
+                  <img class="size-6" [appHeadshot]="player.playerId" />
+                  <span class="min-w-0 flex-1 truncate">
+                    {{ catalog.info(player.playerId).name }}
+                  </span>
+                  <span class="shrink-0 text-xs tabular-nums">
+                    {{ player.drafts }} of {{ profile.drafts }} drafts
+                  </span>
+                </li>
+              } @empty {
+                <li class="text-muted-foreground">No player in more than one draft.</li>
+              }
+            </ul>
+          </div>
         </section>
 
         @if (profile.rounds; as rounds) {
-          <section aria-labelledby="manager-rounds" class="flex flex-col gap-2">
-            <h3 id="manager-rounds" class="font-bold">Positions by round</h3>
-            <p class="text-xs text-muted-foreground">
-              Picks in {{ rounds.drafts }} {{ kindLabels[rounds.mode] }}
-              {{ rounds.drafts === 1 ? "draft" : "drafts" }}
-            </p>
-            <table class="w-full border-collapse text-center text-xs tabular-nums">
-              <thead>
-                <tr class="border-b">
-                  <th scope="col" class="py-1 text-left font-semibold">Round</th>
-                  @for (position of positions; track position) {
-                    <th scope="col" class="py-1 font-semibold">{{ position }}</th>
-                  }
-                  @if (hasOtherPositions()) {
-                    <th scope="col" class="py-1 font-semibold">Other</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of rounds.rows; track row.round) {
-                  <tr class="border-b border-border/50">
-                    <th scope="row" class="py-1 text-left font-medium">{{ row.round }}</th>
+          <section z-sidebar-group aria-labelledby="manager-rounds">
+            <h3 z-sidebar-group-label id="manager-rounds" class="font-bold">Positions by round</h3>
+            <div z-sidebar-group-content class="flex flex-col gap-2 px-2">
+              <p class="text-xs text-muted-foreground">
+                Picks in {{ rounds.drafts }} {{ kindLabels[rounds.mode] }}
+                {{ rounds.drafts === 1 ? "draft" : "drafts" }}
+              </p>
+              <table class="w-full border-collapse text-center text-xs tabular-nums">
+                <thead>
+                  <tr class="border-b">
+                    <th scope="col" class="py-1 text-left font-semibold">Round</th>
                     @for (position of positions; track position) {
-                      <td
-                        class="py-1 font-bold data-empty:font-normal data-empty:text-muted-foreground"
-                        [attr.data-empty]="row[position] === 0 || null"
-                      >
-                        {{ row[position] || "–" }}
-                      </td>
+                      <th scope="col" class="py-1 font-semibold">{{ position }}</th>
                     }
                     @if (hasOtherPositions()) {
-                      <td class="py-1 text-muted-foreground">{{ row.other || "–" }}</td>
+                      <th scope="col" class="py-1 font-semibold">Other</th>
                     }
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (row of rounds.rows; track row.round) {
+                    <tr class="border-b border-border/50">
+                      <th scope="row" class="py-1 text-left font-medium">{{ row.round }}</th>
+                      @for (position of positions; track position) {
+                        <td
+                          class="py-1 font-bold data-empty:font-normal data-empty:text-muted-foreground"
+                          [attr.data-empty]="row[position] === 0 || null"
+                        >
+                          {{ row[position] || "–" }}
+                        </td>
+                      }
+                      @if (hasOtherPositions()) {
+                        <td class="py-1 text-muted-foreground">{{ row.other || "–" }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </section>
         }
-      </div>
+      </z-sidebar-content>
     }
   }
-</z-sheet>
+</ng-template>

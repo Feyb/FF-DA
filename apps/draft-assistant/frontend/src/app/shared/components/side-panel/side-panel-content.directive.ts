@@ -9,18 +9,19 @@ import {
   untracked,
 } from "@angular/core";
 
-import { PlayerSidebarContent, PlayerSidebarService } from "./player-sidebar.service";
+import { SidePanelContent, SidePanelService } from "./side-panel.service";
 
 /**
  * Shows its template in the app's right sidebar while the input is true. The template keeps the
  * injector of the page that declares it, so it can use page-level stores such as `DraftStore`.
  */
-@Directive({ selector: "ng-template[appPlayerSidebarContent]" })
-export class PlayerSidebarContentDirective implements PlayerSidebarContent {
-  private readonly sidebar = inject(PlayerSidebarService);
+@Directive({ selector: "ng-template[appSidePanelContent]" })
+export class SidePanelContentDirective implements SidePanelContent {
+  private readonly sidebar = inject(SidePanelService);
   readonly template = inject<TemplateRef<unknown>>(TemplateRef);
 
-  readonly open = input.required<boolean>({ alias: "appPlayerSidebarContent" });
+  readonly open = input.required<boolean>({ alias: "appSidePanelContent" });
+  readonly label = input.required<string>();
   readonly closed = output<void>();
 
   constructor() {

@@ -76,8 +76,8 @@ keep working without a key.
 ### Draft chat & "Why this pick?"
 
 - **REQ-AI-16** — Desktop (≥ 960 px): a collapsible "AI Assistant" section in the draft sidebar.
-  Mobile (< 960 px): a small sparkle FAB on the Draft page opens the panel in a bottom sheet
-  (max height 80 vh).
+  Mobile (< 960 px): a small sparkle FAB on the Draft page opens it in the side panel
+  (REQ-PS-01).
 - **REQ-AI-17** — The panel shows streaming messages, a typing indicator, a **Stop** button while
   streaming, an error row with **Retry**, a header with settings gear and **Clear**, a textarea
   (Enter sends, Shift+Enter newline) and three suggestion chips when empty: "Who should I take
@@ -87,7 +87,7 @@ keep working without a key.
   sending while streaming is disabled.
 - **REQ-AI-19** — The conversation is in memory only and resets when the selected draft changes.
 - **REQ-AI-20** — A "Why this pick?" button (sparkle icon) next to the rule-based explanation in the
-  Best Available card opens the panel (sheet on mobile) and asks: `Why is [[{name}|{id}]]
+  Best Available card opens the panel (side panel on mobile) and asks: `Why is [[{name}|{id}]]
 recommended at pick {current}? Compare briefly with the best alternative.`
 
 ### Without a key
@@ -182,8 +182,7 @@ What the draft history says about each manager. It is information only and never
   teams in round 1. This ADP loads when a profile opens. Without it the profile says so.
 - **REQ-MP-06** — The profile lists up to 5 most drafted players, taken in at least 2 drafts, as "4 of
   9 drafts".
-- **REQ-MP-07** — A tap on a manager opens the profile: a sheet from below on a phone, from the side
-  on a desktop. It counts his positions by round in drafts of the same kind as the opened one, or
+- **REQ-MP-07** — A tap on a manager opens the profile: in the side panel (REQ-PS-01). It counts his positions by round in drafts of the same kind as the opened one, or
   else in the kind he drafted most.
 
 ## Likely picks (LP)
@@ -575,21 +574,21 @@ browser-direct (no key, no CI step). Code: `core/adapters/espn/` (ESPN JSON), `c
 (pure logic), `core/state/news-follow.store.ts`, `core/state/news.store.ts`, `features/news/`,
 `shared/components/news-card/`, `shared/components/player-news/`.
 
-| ID          | Requirement                                                                                                                                                                                                                                                                                                                                                                                     |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| REQ-NEWS-01 | A lazy-loaded route `/news` with a "News" main nav entry (own animated nav icon). The nav item shows an unread badge (99+ cap) for followed articles newer than the last visit; leaving the page marks everything seen.                                                                                                                                                                         |
-| REQ-NEWS-02 | **Sources**: ESPN `site.api.espn.com/apis/site/v2/sports/football/nfl` — `/news?limit=50` (general), `/news?team={espnTeamId}` (per followed team), `/news?athlete={espnId}` (per followed player), `/scoreboard` (game day). Sleeper `/players/nfl/trending/{add,drop}?limit=25`. No other sources.                                                                                            |
-| REQ-NEWS-03 | **Mapping**: ESPN article `categories` → Sleeper ids via the catalog's `espn_id` (athletes) and the static `SLEEPER_TO_ESPN_TEAM_ID` table (`core/constants/espn-teams.ts`, Sleeper `WAS` = ESPN 28/`WSH`). Articles fetched through a player/team feed are also tagged with that player/team. Unmapped categories are ignored.                                                                 |
-| REQ-NEWS-04 | **Following** = (rostered players − switched-off players) ∪ starred players, plus starred NFL teams. Rostered = the user's roster (`owner_id`) in every Sleeper league of the current season (`/state/nfl` season), deduplicated with the list of leagues per player.                                                                                                                           |
-| REQ-NEWS-05 | Storage keys: `draftAssistant.news.excluded` (switched-off rostered ids), `draftAssistant.news.follows` (`{ players, teams }` starred), `draftAssistant.news.cache` (articles, last refresh times, last seen).                                                                                                                                                                                  |
-| REQ-NEWS-06 | **Refresh**: game day = a scoreboard event is scheduled today in US Eastern time or any game is live (`state === "in"`), re-checked every 30 min. Game day: general + team feeds every 5 min, player feeds at most every 30 min. Other days: one refresh when the last is ≥ 24 h old. Only while the tab is visible (1-min tick + `visibilitychange`).                                          |
-| REQ-NEWS-07 | The first fetch waits until the user's rosters are loaded. When the followed set changes (switch, star, team), feeds are refreshed after 1.5 s. Manual refresh is always available. ESPN requests run with at most 4 in flight; players without `espn_id` are skipped.                                                                                                                          |
-| REQ-NEWS-08 | Cache: articles deduplicated by id (tags merged), last 7 days, newest first, max 300. A failed refresh keeps the cache and shows a message; the error state only shows when nothing is cached.                                                                                                                                                                                                  |
-| REQ-NEWS-09 | News page: **My feed / All** scope, **All / Players / Teams** filter, "Following" sheet button with counts, "Game day · live" indicator, last-updated time. Cards show image, headline (opens ESPN in a new tab), description, relative time, player/team chips (followed ones in violet, first); new-since-last-visit dot.                                                                     |
-| REQ-NEWS-10 | **Trending** (Sleeper, 24 h): adds and drops, followed players first (starred), then the overall top 10.                                                                                                                                                                                                                                                                                        |
-| REQ-NEWS-11 | **Following sheet** (bottom on mobile, right on desktop): summary "N players · N leagues · N teams"; per league "Exclude all / Include all"; rostered players grouped by position with league badge ("N leagues" + tooltip) and a switch; player search to follow others; starred chips; 32-team toggle grid.                                                                                   |
-| REQ-NEWS-12 | **Player cards** everywhere show a 📰 button with the number of articles in the last 48 h (violet when > 0 or followed). It opens the player news sheet: follow switch, roster leagues, the player's articles (fetched on open via `?athlete=`), or a notice when the player has no ESPN id. The existing ★ (draft bookmark) is unchanged.                                                      |
-| REQ-NEWS-13 | **AI summary** ("Summarize my news", BYOK, `AnthropicClientService`, usage recorded in `AiUsageStore`): context = up to 60 newest followed articles (7 days) + mentioned followed players with their leagues + followed teams; output per player, team news, then ≤ 5 "Action items". Player refs render as chips that open the player news sheet. Without a key a "Set up AI" button is shown. |
+| ID          | Requirement                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REQ-NEWS-01 | A lazy-loaded route `/news` with a "News" main nav entry (own animated nav icon). The nav item shows an unread badge (99+ cap) for followed articles newer than the last visit; leaving the page marks everything seen.                                                                                                                                                                   |
+| REQ-NEWS-02 | **Sources**: ESPN `site.api.espn.com/apis/site/v2/sports/football/nfl` — `/news?limit=50` (general), `/news?team={espnTeamId}` (per followed team), `/news?athlete={espnId}` (per followed player), `/scoreboard` (game day). Sleeper `/players/nfl/trending/{add,drop}?limit=25`. No other sources.                                                                                      |
+| REQ-NEWS-03 | **Mapping**: ESPN article `categories` → Sleeper ids via the catalog's `espn_id` (athletes) and the static `SLEEPER_TO_ESPN_TEAM_ID` table (`core/constants/espn-teams.ts`, Sleeper `WAS` = ESPN 28/`WSH`). Articles fetched through a player/team feed are also tagged with that player/team. Unmapped categories are ignored.                                                           |
+| REQ-NEWS-04 | **Following** = (rostered players − switched-off players) ∪ starred players, plus starred NFL teams. Rostered = the user's roster (`owner_id`) in every Sleeper league of the current season (`/state/nfl` season), deduplicated with the list of leagues per player.                                                                                                                     |
+| REQ-NEWS-05 | Storage keys: `draftAssistant.news.excluded` (switched-off rostered ids), `draftAssistant.news.follows` (`{ players, teams }` starred), `draftAssistant.news.cache` (articles, last refresh times, last seen).                                                                                                                                                                            |
+| REQ-NEWS-06 | **Refresh**: game day = a scoreboard event is scheduled today in US Eastern time or any game is live (`state === "in"`), re-checked every 30 min. Game day: general + team feeds every 5 min, player feeds at most every 30 min. Other days: one refresh when the last is ≥ 24 h old. Only while the tab is visible (1-min tick + `visibilitychange`).                                    |
+| REQ-NEWS-07 | The first fetch waits until the user's rosters are loaded. When the followed set changes (switch, star, team), feeds are refreshed after 1.5 s. Manual refresh is always available. ESPN requests run with at most 4 in flight; players without `espn_id` are skipped.                                                                                                                    |
+| REQ-NEWS-08 | Cache: articles deduplicated by id (tags merged), last 7 days, newest first, max 300. A failed refresh keeps the cache and shows a message; the error state only shows when nothing is cached.                                                                                                                                                                                            |
+| REQ-NEWS-09 | News page: **My feed / All** scope, **All / Players / Teams** filter, "Following" button with counts, "Game day · live" indicator, last-updated time. Cards show image, headline (opens ESPN in a new tab), description, relative time, player/team chips (followed ones in violet, first); new-since-last-visit dot.                                                                     |
+| REQ-NEWS-10 | **Trending** (Sleeper, 24 h): adds and drops, followed players first (starred), then the overall top 10.                                                                                                                                                                                                                                                                                  |
+| REQ-NEWS-11 | **Following** in the side panel (REQ-PS-01): summary "N players · N leagues · N teams"; per league "Exclude all / Include all"; rostered players grouped by position with league badge ("N leagues" + tooltip) and a switch; player search to follow others; starred chips; 32-team toggle grid.                                                                                          |
+| REQ-NEWS-12 | **Player cards** everywhere show a 📰 button with the number of articles in the last 48 h (violet when > 0 or followed). It opens the player news in the side panel: follow switch, roster leagues, the player's articles (fetched on open via `?athlete=`), or a notice when the player has no ESPN id. The existing ★ (draft bookmark) is unchanged.                                    |
+| REQ-NEWS-13 | **AI summary** ("Summarize my news", BYOK, `AnthropicClientService`, usage recorded in `AiUsageStore`): context = up to 60 newest followed articles (7 days) + mentioned followed players with their leagues + followed teams; output per player, team news, then ≤ 5 "Action items". Player refs render as chips that open the player news. Without a key a "Set up AI" button is shown. |
 
 ## Keeper Value Calculator (KP)
 
@@ -635,12 +634,14 @@ hook in `draft.store.ts` + `my-rankings-draft-toggle.component.ts`.
 
 ---
 
-## Player Sidebar (PS)
+## Side Panel (PS)
 
-- **REQ-PS-01** — Player details (Team page and Draft page) open in one right-hand Zard sidebar, the
-  counterpart of the menu: same surface, spacing and 200 ms slide, from the right edge.
-- **REQ-PS-02** — No backdrop and no focus trap at any width. The page stays usable, and clicking
-  another player changes the content of the open sidebar.
+- **REQ-PS-01** — Player details, player news, the News page's Following list, the manager profile and
+  the phone's AI Assistant open in one right-hand Zard sidebar, the counterpart of the menu: same
+  surface, spacing and 200 ms slide, from the right edge. Only the player comparison keeps its dialog
+  (a bottom sheet on a phone), because its table needs the width.
+- **REQ-PS-02** — No backdrop and no focus trap at any width. The page stays usable, and opening
+  something else replaces the content, so there are never two panels at once.
 - **REQ-PS-03** — It closes with its close button, with Escape (an open dialog or menu takes Escape
   first) and when the user goes to another page. A new query or fragment on the same page keeps it
   open.

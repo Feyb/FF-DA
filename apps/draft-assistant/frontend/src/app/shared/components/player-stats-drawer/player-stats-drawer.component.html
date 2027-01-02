@@ -1,6 +1,10 @@
-<ng-template [appPlayerSidebarContent]="drawer.playerId() !== null" (closed)="drawer.close()">
+<ng-template
+  [appSidePanelContent]="drawer.playerId() !== null"
+  label="Player details"
+  (closed)="drawer.close()"
+>
   @if (player(); as p) {
-    <app-player-sidebar-header
+    <app-player-panel-header
       [playerId]="p.id"
       [name]="p.name"
       [position]="p.position"

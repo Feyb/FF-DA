@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { NgIcon } from "@ng-icons/core";
 import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardSidebarImports } from "@/shared/components/sidebar";
 import { ZardSwitchComponent } from "@/shared/components/switch";
 import { ZardTooltipImports } from "@/shared/components/tooltip";
-import { injectOverlayClose } from "@/shared/overlay-close";
 import { NFL_TEAMS } from "../../core/constants/espn-teams";
 import {
   CatalogPlayerInfo,
   PlayerCatalogService,
 } from "../../core/services/player-catalog.service";
 import { NewsFollowStore } from "../../core/state/news-follow.store";
+import { SidePanelHeaderComponent } from "../../shared/components/side-panel";
 
 const POSITION_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF"];
 
@@ -19,12 +20,19 @@ interface RosterRow extends CatalogPlayerInfo {
 }
 
 @Component({
-  selector: "app-following-sheet",
+  selector: "app-following-panel",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, ZardButtonComponent, ZardSwitchComponent, ZardTooltipImports],
-  host: { class: "flex h-full min-h-0 flex-col" },
+  imports: [
+    NgIcon,
+    SidePanelHeaderComponent,
+    ZardSidebarImports,
+    ZardButtonComponent,
+    ZardSwitchComponent,
+    ZardTooltipImports,
+  ],
+  host: { class: "contents" },
   template: `
-    <header class="flex items-start gap-3 border-b border-border px-4 pt-4 pb-3">
+    <app-side-panel-header>
       <div class="min-w-0 flex-1">
         <h2 class="text-base">Following</h2>
         <p class="text-xs text-muted-foreground">
@@ -34,12 +42,9 @@ interface RosterRow extends CatalogPlayerInfo {
           {{ follow.starredTeams().length === 1 ? "team" : "teams" }}
         </p>
       </div>
-      <button z-button zType="ghost" zSize="icon-sm" type="button" aria-label="Close" (click)="close()">
-        <ng-icon name="lucideX" />
-      </button>
-    </header>
+    </app-side-panel-header>
 
-    <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
+    <z-sidebar-content class="gap-5 px-4 py-3">
       @if (follow.leagues().length > 0) {
         <section class="flex flex-col gap-2" aria-label="Leagues">
           <h3 class="text-xs tracking-wide text-muted-foreground uppercase">
@@ -204,13 +209,12 @@ interface RosterRow extends CatalogPlayerInfo {
           }
         </div>
       </section>
-    </div>
+    </z-sidebar-content>
   `,
 })
-export class FollowingSheetComponent {
+export class FollowingPanelComponent {
   protected readonly follow = inject(NewsFollowStore);
   private readonly catalog = inject(PlayerCatalogService);
-  protected readonly close = injectOverlayClose();
   protected readonly teams = NFL_TEAMS;
 
   protected readonly query = signal("");

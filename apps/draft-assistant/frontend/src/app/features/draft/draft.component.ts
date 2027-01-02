@@ -12,7 +12,11 @@ import { NgIcon } from "@ng-icons/core";
 import { ZardButtonComponent } from "@/shared/components/button";
 import { ZardCardComponent } from "@/shared/components/card";
 import { ZardDialogComponent } from "@/shared/components/dialog";
-import { ZardSheetComponent } from "@/shared/components/sheet";
+import { ZardSidebarImports } from "@/shared/components/sidebar";
+import {
+  SidePanelContentDirective,
+  SidePanelHeaderComponent,
+} from "@/shared/components/side-panel";
 import { SleeperDraft } from "../../core/models";
 import { AppStore } from "../../core/state/app.store";
 import { DraftSourceMode, DraftStore } from "./draft.store";
@@ -34,7 +38,7 @@ import { ComparePlayerSnapshot, toCompareSnapshot } from "../compare/compare.uti
 import { getSleeperDraftTypeLabel } from "../../core/adapters/sleeper/sleeper-draft.util";
 import { AiSettingsStore } from "../../core/services/ai/ai-settings.store";
 import { AiAssistantStore } from "./ai-assistant/ai-assistant.store";
-import { AiAssistantSheetComponent } from "./ai-assistant/ai-assistant-sheet.component";
+import { AiAssistantPanelComponent } from "./ai-assistant/ai-assistant-panel.component";
 import { DraftReportComponent } from "./draft-report/draft-report.component";
 import { injectIsAiDesktop } from "./ai-assistant/ai-layout.util";
 import { isDraftReportAvailable } from "./draft-report/draft-grade.util";
@@ -51,8 +55,10 @@ import { draftTeamsCount } from "./draft-report/draft-report-input.util";
     ZardButtonComponent,
     ZardCardComponent,
     ZardDialogComponent,
-    ZardSheetComponent,
-    AiAssistantSheetComponent,
+    AiAssistantPanelComponent,
+    SidePanelContentDirective,
+    SidePanelHeaderComponent,
+    ZardSidebarImports,
     DraftReportComponent,
     DraftBoardGridComponent,
     LoadingStateComponent,
@@ -84,16 +90,7 @@ export class DraftComponent {
   protected readonly aiSettings = inject(AiSettingsStore);
   protected readonly aiStore = inject(AiAssistantStore);
   protected readonly isAiDesktop = injectIsAiDesktop();
-  /** Declared in the template, so that it shares DraftStore. */
-  protected readonly aiSheetOpen = linkedSignal({
-    source: () => this.isAiDesktop() || !this.aiSettings.isConfigured(),
-    computation: () => false,
-  });
-  /**
-   * Linked to the same source, because zAfterClose does not fire when the sheet is removed on a
-   * switch to desktop.
-   */
-  protected readonly aiSheetRendered = linkedSignal({
+  protected readonly aiPanelOpen = linkedSignal({
     source: () => this.isAiDesktop() || !this.aiSettings.isConfigured(),
     computation: () => false,
   });
@@ -124,13 +121,8 @@ export class DraftComponent {
       const seq = this.aiStore.openRequestSeq();
       if (seq === lastSeq) return;
       lastSeq = seq;
-      if (!untracked(this.isAiDesktop)) untracked(() => this.openAiSheet());
+      if (!untracked(this.isAiDesktop)) this.aiPanelOpen.set(true);
     });
-  }
-
-  protected openAiSheet(): void {
-    this.aiSheetRendered.set(true);
-    this.aiSheetOpen.set(true);
   }
 
   protected picksUntilMyTurnLabel(): string {

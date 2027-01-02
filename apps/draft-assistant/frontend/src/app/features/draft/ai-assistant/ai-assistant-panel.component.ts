@@ -6,8 +6,6 @@ import {
   afterRenderEffect,
   computed,
   inject,
-  input,
-  output,
   signal,
   viewChild,
 } from "@angular/core";
@@ -31,9 +29,6 @@ export class AiAssistantPanelComponent {
   protected readonly ai = inject(AiAssistantStore);
   private readonly draftStore = inject(DraftStore);
   private readonly injector = inject(Injector);
-
-  readonly showTitle = input(false);
-  readonly playerSelected = output<string>();
 
   protected readonly suggestions = AI_SUGGESTIONS;
   protected readonly draft = signal("");
@@ -88,6 +83,5 @@ export class AiAssistantPanelComponent {
 
   protected selectPlayer(playerId: string): void {
     this.draftStore.selectDetailPlayer(playerId);
-    this.playerSelected.emit(playerId);
   }
 }

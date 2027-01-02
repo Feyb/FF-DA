@@ -89,7 +89,8 @@ test("REQ-MP-06, REQ-MP-07: a tap opens the profile with players, rounds and dra
   await app.open("/draft", { league });
   await habitsOf(page, "Manager 2").click();
 
-  const profile = page.getByRole("dialog", { name: "Manager 2" });
+  const profile = page.getByRole("complementary", { name: "Manager profile" });
+  await expect(profile.getByRole("heading", { name: "Manager 2" })).toBeVisible();
   await expect(profile.getByText("3 finished drafts")).toBeVisible();
   await expect(profile.getByRole("listitem").filter({ hasText: "QB early" })).toContainText(
     "3 of 3 drafts",
@@ -100,10 +101,14 @@ test("REQ-MP-06, REQ-MP-07: a tap opens the profile with players, rounds and dra
   await expect(profile.getByText("Picks in 3 startup drafts")).toBeVisible();
   await expect(profile.getByRole("row", { name: /^1 / })).toHaveText(/1\s*3\s*–\s*–\s*–/);
 
-  const { width } = (await profile.boundingBox())!;
-  expect(width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  const rightEdge = async () => {
+    const { x, width } = (await profile.getByRole("table").boundingBox())!;
+    return x + width;
+  };
+  // The panel is still sliding in.
+  await expect.poll(rightEdge).toBeLessThanOrEqual(page.viewportSize()!.width);
   await profile.getByRole("button", { name: "Close" }).click();
-  await expect(profile).toHaveCount(0);
+  await expect(profile.getByText("3 finished drafts")).not.toBeInViewport();
 });
 
 test("REQ-MP-02: two drafts are too few for a habit", async ({ app, data, page }) => {

@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from "@angular/core";
-import { NavigationStart, Router } from "@angular/router";
-import { filter } from "rxjs";
 
 import { ZardBadgeComponent } from "@/shared/components/badge";
 import { ZardSidebarImports } from "@/shared/components/sidebar";
 
 import { PlayerCatalogService } from "../../../core/services/player-catalog.service";
 import { FantasyProsCreditComponent } from "../fantasypros-credit/fantasypros-credit.component";
-import { PlayerSidebarContentDirective, PlayerSidebarHeaderComponent } from "../player-sidebar";
+import { SidePanelContentDirective, PlayerPanelHeaderComponent } from "../side-panel";
 import { PlayerStatsPanelComponent } from "../player-stats-panel/player-stats-panel.component";
 import { PlayerStatsDrawerService } from "./player-stats-drawer.service";
 
@@ -17,8 +15,8 @@ import { PlayerStatsDrawerService } from "./player-stats-drawer.service";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FantasyProsCreditComponent,
-    PlayerSidebarContentDirective,
-    PlayerSidebarHeaderComponent,
+    SidePanelContentDirective,
+    PlayerPanelHeaderComponent,
     PlayerStatsPanelComponent,
     ZardBadgeComponent,
     ZardSidebarImports,
@@ -48,12 +46,4 @@ export class PlayerStatsDrawerComponent {
       injury: p?.injury_status ?? null,
     };
   });
-
-  constructor() {
-    const router = inject(Router);
-    const path = (url: string) => url.split(/[?#]/)[0];
-    router.events.pipe(filter((e) => e instanceof NavigationStart)).subscribe((e) => {
-      if (path(e.url) !== path(router.url)) this.drawer.close();
-    });
-  }
 }

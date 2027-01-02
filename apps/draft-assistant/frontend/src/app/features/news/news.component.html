@@ -6,7 +6,7 @@
 
   <div class="flex flex-wrap items-center gap-2">
     <app-segmented-control [options]="scopeOptions" [(value)]="scope" ariaLabel="Feed scope" />
-    <button z-button zType="outline" zSize="sm" type="button" (click)="openFollowing()">
+    <button z-button zType="outline" zSize="sm" type="button" (click)="followingOpen.set(true)">
       <ng-icon name="lucideSlidersHorizontal" data-icon="inline-start" />
       Following
       <span class="text-xs text-muted-foreground">{{ followSummary() }}</span>
@@ -227,3 +227,11 @@
     }
   </section>
 </section>
+
+<ng-template
+  [appSidePanelContent]="followingOpen()"
+  label="Following"
+  (closed)="followingOpen.set(false)"
+>
+  <app-following-panel />
+</ng-template>

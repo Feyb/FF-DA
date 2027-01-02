@@ -27,11 +27,12 @@
 </ng-template>
 
 <ng-template
-  [appPlayerSidebarContent]="store.selectedDetailPlayerId() !== null"
+  [appSidePanelContent]="store.selectedDetailPlayerId() !== null"
+  label="Player details"
   (closed)="store.selectDetailPlayer(null)"
 >
   @if (detail(); as d) {
-    <app-player-sidebar-header
+    <app-player-panel-header
       [playerId]="d.row.playerId"
       [name]="d.row.fullName"
       [position]="d.row.position"

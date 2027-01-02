@@ -31,7 +31,7 @@ test("REQ-AI-23, REQ-AI-25: a question carries the likely picks without user nam
   await expect(card).toContainText("No draft history");
 
   const question = page.getByRole("textbox", { name: "Ask the AI Assistant" });
-  // Desktop has a section in the sidebar, the phone a button that opens a sheet.
+  // Desktop has a section in the sidebar, the phone a button that opens the side panel.
   await page
     .locator("summary", { hasText: "AI Assistant" })
     .or(page.getByRole("button", { name: "Open AI Assistant" }))

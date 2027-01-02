@@ -11,10 +11,13 @@
     </div>
   </main>
 
-  <app-player-sidebar />
+  <app-side-panel />
 </z-sidebar-provider>
 @defer (when statsDrawer.playerId(); prefetch on idle) {
   <app-player-stats-drawer />
+}
+@defer (when newsLauncher.playerId(); prefetch on idle) {
+  <app-player-news-panel />
 }
 @defer (on idle) {
   <z-sonner position="bottom-center" [theme]="appStore.darkMode() ? 'dark' : 'light'" />

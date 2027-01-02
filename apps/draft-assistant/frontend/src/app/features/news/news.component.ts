@@ -1,4 +1,3 @@
-import { BreakpointObserver } from "@angular/cdk/layout";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +13,6 @@ import {
   SegmentedControlComponent,
   type SegmentedOption,
 } from "@/shared/components/segmented-control";
-import { ZardSheetService } from "@/shared/components/sheet";
 import { ZardSpinnerComponent } from "@/shared/components/spinner";
 import { AiSettingsStore } from "../../core/services/ai/ai-settings.store";
 import { PlayerCatalogService } from "../../core/services/player-catalog.service";
@@ -27,8 +25,9 @@ import { ErrorStateComponent } from "../../shared/components/error-state";
 import { NewsCardComponent } from "../../shared/components/news-card/news-card.component";
 import { PageHeaderComponent } from "../../shared/components/page-header";
 import { PlayerNewsLauncherService } from "../../shared/components/player-news";
+import { SidePanelContentDirective } from "../../shared/components/side-panel";
 import { AiMessageTextComponent } from "../draft/ai-assistant/ai-message-text.component";
-import { FollowingSheetComponent } from "./following-sheet.component";
+import { FollowingPanelComponent } from "./following-panel.component";
 import { NewsSummaryStore } from "./news-summary.store";
 
 type FeedScope = "mine" | "all";
@@ -59,6 +58,8 @@ const TRENDING_TOP = 10;
     PageHeaderComponent,
     NewsCardComponent,
     AiMessageTextComponent,
+    FollowingPanelComponent,
+    SidePanelContentDirective,
   ],
 })
 export class NewsComponent implements OnDestroy {
@@ -69,13 +70,12 @@ export class NewsComponent implements OnDestroy {
   protected readonly aiSettings = inject(AiSettingsStore);
   private readonly catalog = inject(PlayerCatalogService);
   private readonly launcher = inject(PlayerNewsLauncherService);
-  private readonly sheet = inject(ZardSheetService);
-  private readonly breakpoints = inject(BreakpointObserver);
   private readonly injector = inject(Injector);
 
   /** Unread boundary captured on entry, so "new" dots survive while reading. */
   protected readonly seenAtEntry = this.news.lastSeenAt();
 
+  protected readonly followingOpen = signal(false);
   protected readonly scope = signal<FeedScope>("mine");
   protected readonly filter = signal<FeedFilter>("all");
 
@@ -159,19 +159,7 @@ export class NewsComponent implements OnDestroy {
   }
 
   protected openPlayer(playerId: string): void {
-    void this.launcher.open(playerId);
-  }
-
-  protected openFollowing(): void {
-    const mobile = this.breakpoints.isMatched("(max-width: 767px)");
-    this.sheet.create({
-      zContent: FollowingSheetComponent,
-      zSide: mobile ? "bottom" : "right",
-      zHeight: mobile ? "88vh" : undefined,
-      zWidth: mobile ? undefined : "min(480px, 100vw)",
-      zHideFooter: true,
-      zClosable: false,
-    });
+    this.launcher.open(playerId);
   }
 
   protected openAiSettings(): void {
