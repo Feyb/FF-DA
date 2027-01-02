@@ -12,7 +12,35 @@
     @case ("setup") {
       <z-card class="p-4">
         <h2 class="text-[1rem] font-semibold mb-3">Setup</h2>
-        <div class="grid gap-x-4 gap-y-0 grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+        @if (store.leagues().length > 0) {
+          <label class="mb-4 flex max-w-md min-w-0 flex-col gap-1">
+            <span class="text-xs leading-none font-medium text-muted-foreground"
+              >Settings from league</span
+            >
+            <select
+              z-native-select
+              [ngModel]="store.league()?.league_id ?? null"
+              (ngModelChange)="setLeague($event)"
+            >
+              @for (league of store.leagues(); track league.league_id) {
+                <option [ngValue]="league.league_id">{{ league.name }}</option>
+              }
+              <option [ngValue]="null">No league</option>
+            </select>
+            @if (store.leaguesFailed()) {
+              <span class="text-ink-muted text-[0.8125rem]" role="status"
+                >Your other leagues could not be loaded.</span
+              >
+            }
+            @if (cutTeams(); as teams) {
+              <span class="text-ink-muted text-[0.8125rem]"
+                >This league has {{ teams }} teams. A mock draft has at most
+                {{ teamOptions.at(-1) }}.</span
+              >
+            }
+          </label>
+        }
+        <div class="mb-4 grid gap-x-4 gap-y-3 grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
           <label class="inline-flex min-w-0 flex-col gap-1">
             <span class="text-xs leading-none font-medium text-muted-foreground">Teams</span>
             <select
@@ -66,6 +94,23 @@
               }
             </select>
           </label>
+
+          @if (store.settings().mode === "rookie") {
+            <label class="inline-flex min-w-0 flex-col gap-1">
+              <span class="text-xs leading-none font-medium text-muted-foreground"
+                >Rookie class</span
+              >
+              <select
+                z-native-select
+                [ngModel]="store.settings().rookieClass"
+                (ngModelChange)="setRookieClass($event)"
+              >
+                @for (year of rookieClasses; track year) {
+                  <option [ngValue]="year">{{ year }}</option>
+                }
+              </select>
+            </label>
+          }
         </div>
 
         <div class="flex items-center flex-wrap gap-3 mb-3">
@@ -87,6 +132,23 @@
             (valueChange)="setSpeed($event)"
           />
         </div>
+
+        @if (offersProspects()) {
+          <div class="mb-3">
+            <z-switch
+              [zChecked]="store.settings().includeProspects"
+              (zCheckedChange)="setIncludeProspects($event)"
+            >
+              Include {{ nextClass }} rookies
+            </z-switch>
+            @if (store.settings().includeProspects) {
+              <p class="mt-1 text-ink-muted text-[0.8125rem]">
+                Their place is an estimate: the best prospect is worth an early {{ nextClass }} 1st,
+                and so on.
+              </p>
+            }
+          </div>
+        }
 
         @if (store.leagueMatesAvailable()) {
           <div class="mb-3">
@@ -113,7 +175,7 @@
 
         <p class="text-ink-muted text-[0.8125rem]">
           {{ store.snake() ? "Snake order" : "Linear order (rookie draft)" }} ·
-          {{ store.totalPicks() }} picks
+          {{ store.totalPicks() }} picks · {{ scoringLabel() }}
         </p>
 
         <button z-button class="mt-2 self-start" (click)="start()">
@@ -169,9 +231,15 @@
                     <div class="flex items-center flex-wrap gap-x-3 gap-y-1">
                       <span class="font-semibold">{{ rec.row.fullName }}</span>
                       <span class="text-[0.8125rem] flex-auto"
-                        >{{ rec.row.position }} · {{ rec.row.team ?? "FA" }} · ADP
-                        {{ rec.adp ?? "—" }}</span
-                      >
+                        >{{ rec.row.position }} ·
+                        @if (isEstimate(rec.row)) {
+                          {{ nextClass }} rookie · estimate
+                        } @else if (isProspect(rec.row.playerId)) {
+                          Prospect
+                        } @else {
+                          {{ rec.row.team ?? "FA" }} · ADP {{ rec.adp ?? "—" }}
+                        }
+                      </span>
                       <span class="tabular-nums font-semibold" title="Weighted Composite Score">{{
                         rec.wcs | number: "1.0-0"
                       }}</span>
@@ -214,9 +282,14 @@
                     [attr.data-pos]="item.row.position"
                     >{{ item.row.position }}</span
                   >
-                  <span class="truncate">{{ item.row.fullName }}</span>
+                  <span class="truncate"
+                    >{{ item.row.fullName }}
+                    @if (isEstimate(item.row)) {
+                      <span class="text-ink-muted text-[0.8125rem]">{{ nextClass }} · est.</span>
+                    }
+                  </span>
                   <span class="text-ink-muted text-[0.8125rem] max-[599px]:hidden">{{
-                    item.row.team ?? "FA"
+                    item.row.team ?? (isProspect(item.row.playerId) ? "—" : "FA")
                   }}</span>
                   <span class="text-ink-muted text-[0.8125rem] max-[599px]:hidden"
                     >ADP {{ item.adp ?? "—" }}</span
@@ -282,8 +355,9 @@
         </aside>
       </div>
 
-      <z-card class="p-4">
+      <z-card class="overflow-visible p-4">
         <app-mock-board-grid
+          [belowBar]="true"
           [grid]="store.boardGrid()"
           [teams]="store.teamRosters()"
           [rowById]="store.rowById()"
@@ -293,13 +367,18 @@
 
     @case ("complete") {
       <div
-        class="flex items-center flex-wrap gap-x-3 gap-y-2 px-4 py-3 rounded-[12px] border border-line sticky top-0 z-5 bg-background"
+        class="flex items-center flex-wrap gap-x-3 gap-y-2 px-4 py-3 rounded-[12px] border border-line bg-background"
       >
         <ng-icon name="lucideTrophy" />
         <span class="font-semibold flex-[1_1_12rem]">
           Draft complete
           @if (userGrade(); as g) {
             — your grade: <strong>{{ g.grade }}</strong> ({{ g.summary }})
+          }
+          @if (endedEarly()) {
+            <span class="block text-[0.8125rem] font-normal text-ink-muted"
+              >No ranked players were left after pick {{ store.picks().length }}.</span
+            >
           }
         </span>
         <span class="flex flex-wrap gap-2 items-center">
@@ -374,7 +453,7 @@
         </z-card>
       </div>
 
-      <z-card class="p-4">
+      <z-card class="overflow-visible p-4">
         <h2 class="text-[1rem] font-semibold mb-3">All rosters</h2>
         <app-mock-board-grid
           [grid]="store.boardGrid()"

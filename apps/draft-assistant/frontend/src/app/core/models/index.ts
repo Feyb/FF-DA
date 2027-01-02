@@ -235,6 +235,8 @@ export interface FlockPlayer {
   averageTier: number | null;
   averagePositionalRank: number | null;
   averagePositionalTier: number | null;
+  /** Only in the prospect lists. */
+  draftYear: number | null;
 }
 
 export interface FantasyProsPlayer {

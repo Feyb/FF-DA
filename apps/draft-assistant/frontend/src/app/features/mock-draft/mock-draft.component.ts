@@ -19,13 +19,19 @@ import { PickExplanationComponent } from "../draft/pick-explanation/pick-explana
 import { DRAFT_MODE_LABELS, DraftMode } from "../draft/config/mode-weights";
 import { MockBoardGridComponent } from "./mock-board-grid/mock-board-grid.component";
 import { MockDraftStore, MockPositionFilter } from "./mock-draft.store";
+import type { DraftPlayerRow } from "../../core/models";
+import { isProspect } from "../../core/utils/prospect.util";
+import { receptionPoints } from "../draft/utils/draft-format.util";
 import {
+  canIncludeProspects,
+  defaultRookieClass,
   MOCK_MAX_ROUNDS,
   MOCK_MAX_TEAMS,
   MOCK_MIN_ROUNDS,
   MOCK_MIN_TEAMS,
   MockFormat,
   MockSpeed,
+  rookieClassOptions,
 } from "./mock-draft-engine.util";
 
 @Component({
@@ -95,6 +101,48 @@ export class MockDraftComponent {
   protected readonly hasUserPick = computed(() => this.store.picks().some((p) => p.isUser));
 
   protected readonly recentPicks = computed(() => [...this.store.picks()].reverse().slice(0, 8));
+
+  protected readonly rookieClasses = rookieClassOptions();
+  protected readonly nextClass = defaultRookieClass();
+
+  protected readonly offersProspects = computed(
+    () => this.store.settings().mode === "startup" && canIncludeProspects(),
+  );
+
+  /** Sleeper allows more teams than the mock. */
+  protected readonly cutTeams = computed(() => {
+    const teams = this.store.league()?.total_rosters ?? 0;
+    return teams > MOCK_MAX_TEAMS ? teams : null;
+  });
+
+  protected readonly scoringLabel = computed(() => {
+    const points = receptionPoints(null, this.store.league());
+    const name =
+      points === 1 ? "PPR" : points === 0.5 ? "Half-PPR" : points === 0 ? "Standard" : null;
+    return name ?? `${points} points per reception`;
+  });
+
+  protected readonly endedEarly = computed(
+    () => this.store.picks().length < this.store.totalPicks(),
+  );
+
+  protected readonly isProspect = isProspect;
+
+  protected isEstimate(row: DraftPlayerRow): boolean {
+    return this.offersProspects() && this.store.settings().includeProspects && row.rookie;
+  }
+
+  protected setLeague(leagueId: string | null): void {
+    this.store.setLeague(this.store.leagues().find((l) => l.league_id === leagueId) ?? null);
+  }
+
+  protected setRookieClass(rookieClass: number): void {
+    this.store.updateSettings({ rookieClass });
+  }
+
+  protected setIncludeProspects(includeProspects: boolean): void {
+    this.store.updateSettings({ includeProspects });
+  }
 
   protected setTeams(teams: number): void {
     this.store.updateSettings({ teams });

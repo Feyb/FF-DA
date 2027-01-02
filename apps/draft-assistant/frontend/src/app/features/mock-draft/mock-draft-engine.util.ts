@@ -1,7 +1,10 @@
-import type { DraftPlayerRow } from "../../core/models";
+import type { DraftPlayerRow, League } from "../../core/models";
+import { draftRounds } from "../../core/utils/pick-ownership.util";
+import { nflSeason, rookieClass } from "../../core/utils/season.util";
 import type { DraftMode } from "../draft/config/mode-weights";
 import type { ManagerHabits } from "../draft/utils/draft-habits.util";
 import { roundForPick } from "../draft/utils/pick-order.util";
+import { modeForLeague } from "../draft/utils/draft-format.util";
 import { predictPicks, type PredictionWeights } from "../draft/utils/pick-prediction.util";
 
 export type MockFormat = "1qb" | "sf";
@@ -17,7 +20,16 @@ export interface MockDraftSettings {
   speed: MockSpeed;
   /** Has no effect without a selected league. */
   likeLeagueMates: boolean;
+  /** The draft year of the players in a rookie mock. */
+  rookieClass: number;
+  /** Only in a startup mock, see `canIncludeProspects()`. */
+  includeProspects: boolean;
 }
+
+/** What the mock takes from a league. */
+export type MockLeagueShape = Partial<
+  Pick<League, "settings" | "total_rosters" | "roster_positions">
+>;
 
 export interface MockPick {
   pickNo: number;
@@ -27,8 +39,8 @@ export interface MockPick {
   isUser: boolean;
 }
 
-export const MOCK_MIN_TEAMS = 8;
-export const MOCK_MAX_TEAMS = 14;
+export const MOCK_MIN_TEAMS = 4;
+export const MOCK_MAX_TEAMS = 16;
 export const MOCK_MIN_ROUNDS = 1;
 export const MOCK_MAX_ROUNDS = 40;
 export const MOCK_DEFAULT_TEAMS = 12;
@@ -39,6 +51,27 @@ export const SPEED_DELAY_MS: Record<MockSpeed, number> = { instant: 0, fast: 120
 const POSITIONS: MockPosition[] = ["QB", "RB", "WR", "TE"];
 const VALID_MODES: DraftMode[] = ["startup", "rookie", "redraft"];
 const VALID_SPEEDS: MockSpeed[] = ["instant", "fast", "normal"];
+
+/** The class of the next rookie draft: from September the coming one, before that the current one. */
+export const defaultRookieClass = (): number => nflSeason() + 1;
+
+/** The class of a year ago, or from May to August the one that Flock may already rank. */
+export const rookieClassOptions = (): number[] => [rookieClass(), rookieClass() - 1];
+
+/** From May to August the class has its real place in every ranking. */
+export const canIncludeProspects = (): boolean => rookieClass() === defaultRookieClass();
+
+export function modeForMock(league: MockLeagueShape | null): DraftMode {
+  if (!league) return "startup";
+  const settings = league.settings ?? {};
+  // A running dynasty league has had its startup, so its next draft is for rookies.
+  return Number(settings["type"]) === 2 ? "rookie" : modeForLeague({ settings });
+}
+
+export function roundsForMock(mode: DraftMode, league: MockLeagueShape | null): number {
+  if (mode === "rookie") return draftRounds({ settings: league?.settings ?? {} });
+  return (league?.roster_positions ?? []).filter((s) => s !== "IR").length || MOCK_DEFAULT_ROUNDS;
+}
 
 /** Simulating the same pick again after an undo must give the same result. */
 export function mixSeed(seed: number, n: number): number {
@@ -76,24 +109,28 @@ export function normalizeSettings(
     speed: VALID_SPEEDS.includes(p.speed as MockSpeed) ? (p.speed as MockSpeed) : defaults.speed,
     likeLeagueMates:
       typeof p.likeLeagueMates === "boolean" ? p.likeLeagueMates : defaults.likeLeagueMates,
+    rookieClass: p.rookieClass ?? defaults.rookieClass,
+    includeProspects: p.includeProspects ?? defaults.includeProspects,
   };
 }
 
-export function defaultSettingsFromLeague(
-  league: { total_rosters?: number; roster_positions?: string[] } | null,
-): MockDraftSettings {
-  const rosterPositions = league?.roster_positions ?? [];
+export function defaultSettingsFromLeague(league: MockLeagueShape | null): MockDraftSettings {
+  const mode = modeForMock(league);
   return {
     teams: clampInt(league?.total_rosters, MOCK_MIN_TEAMS, MOCK_MAX_TEAMS, MOCK_DEFAULT_TEAMS),
     userSlot: null,
-    rounds:
-      rosterPositions.length > 0
-        ? clampInt(rosterPositions.length, MOCK_MIN_ROUNDS, MOCK_MAX_ROUNDS, MOCK_DEFAULT_ROUNDS)
-        : MOCK_DEFAULT_ROUNDS,
-    format: rosterPositions.includes("SUPER_FLEX") ? "sf" : "1qb",
-    mode: "startup",
+    rounds: clampInt(
+      roundsForMock(mode, league),
+      MOCK_MIN_ROUNDS,
+      MOCK_MAX_ROUNDS,
+      MOCK_DEFAULT_ROUNDS,
+    ),
+    format: league?.roster_positions?.includes("SUPER_FLEX") ? "sf" : "1qb",
+    mode,
     speed: "fast",
     likeLeagueMates: true,
+    rookieClass: defaultRookieClass(),
+    includeProspects: false,
   };
 }
 

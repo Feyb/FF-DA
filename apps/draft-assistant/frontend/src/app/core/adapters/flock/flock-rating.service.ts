@@ -15,6 +15,7 @@ interface FlockAssetPlayer {
   averageTier?: number | null;
   averagePositionalRank?: number | null;
   averagePositionalTier?: number | null;
+  draftYear?: number | null;
 }
 
 interface FlockAssetResponse {
@@ -63,6 +64,7 @@ export class FlockRatingService {
       averageTier: player.averageTier ?? null,
       averagePositionalRank: player.averagePositionalRank ?? null,
       averagePositionalTier: player.averagePositionalTier ?? null,
+      draftYear: player.draftYear ?? null,
     }));
   }
 }

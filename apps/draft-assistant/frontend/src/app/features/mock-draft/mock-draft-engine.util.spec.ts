@@ -7,6 +7,7 @@ import {
   chooseCpuPick,
   countPositions,
   cpuNeedFactor,
+  defaultRookieClass,
   defaultSettingsFromLeague,
   isSnakeMode,
   marketKey,
@@ -59,6 +60,8 @@ describe("mock-draft-engine.util", () => {
         mode: "startup",
         speed: "fast",
         likeLeagueMates: true,
+        rookieClass: defaultRookieClass(),
+        includeProspects: false,
       });
     });
 
@@ -72,9 +75,9 @@ describe("mock-draft-engine.util", () => {
       expect(s.format).toBe("sf");
     });
 
-    it("clamps league teams into 8–14", () => {
-      expect(defaultSettingsFromLeague({ total_rosters: 20 }).teams).toBe(14);
-      expect(defaultSettingsFromLeague({ total_rosters: 4 }).teams).toBe(8);
+    it("clamps league teams into 4–16", () => {
+      expect(defaultSettingsFromLeague({ total_rosters: 20 }).teams).toBe(16);
+      expect(defaultSettingsFromLeague({ total_rosters: 2 }).teams).toBe(4);
     });
 
     it("normalizes invalid persisted values", () => {
@@ -89,8 +92,8 @@ describe("mock-draft-engine.util", () => {
         },
         defaults,
       );
-      expect(s.teams).toBe(14);
-      expect(s.userSlot).toBe(14);
+      expect(s.teams).toBe(16);
+      expect(s.userSlot).toBe(16);
       expect(s.rounds).toBe(1);
       expect(s.format).toBe("1qb");
       expect(s.mode).toBe("startup");

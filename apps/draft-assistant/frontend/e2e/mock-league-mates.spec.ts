@@ -1,14 +1,13 @@
 import type { Page } from "@playwright/test";
 import { addDraft, type DraftFixture } from "./support/draft";
 import { addLeague } from "./support/league";
+import { MockDraft, type MockChoices } from "./support/mock";
 import { SLEEPER } from "./support/players";
 import type { Recordings } from "./support/recordings";
 import { expect, test } from "./support/test";
 
 /** The user picks last, so the 11 opponents pick at once. Manager 7 has the sixth pick. */
-const SETTINGS = {
-  "draftAssistant.mockDraft.settings": { userSlot: 12, rounds: 3, speed: "instant" },
-};
+const CHOICES: MockChoices = { mode: "Startup / Dynasty", slot: 12, rounds: 3 };
 const mateSwitch = (page: Page) => page.getByRole("switch", { name: "Draft like my league mates" });
 
 /** Manager 7 takes the quarterback in round 1 of every draft. Nobody else takes one. */
@@ -36,6 +35,11 @@ async function quarterbacksAtPick6(page: Page): Promise<number> {
     await page.clock.setFixedTime(`2027-01-01T13:${10 + n}:00Z`);
     await page.getByRole("button", { name: "Start mock draft" }).click();
     await expect(page.getByText(/you're on the clock/)).toBeVisible();
+    const { teamPicker } = new MockDraft(page);
+    if (await teamPicker.isVisible()) {
+      await teamPicker.selectOption({ index: 5 });
+      await expect(page.locator("app-mock-board-grid li").first()).toContainText("· 6");
+    }
     count += await page.getByText("QB · 6", { exact: true }).count();
     await page.getByRole("button", { name: "Restart" }).click();
   }
@@ -49,7 +53,8 @@ test("REQ-LM-02, REQ-LM-04: an opponent takes his quarterback early only when th
 }) => {
   const league = addLeague(data);
   addHistory(data);
-  await app.open("/mock-draft", { league, storage: SETTINGS });
+  await app.open("/mock-draft", { league });
+  await new MockDraft(page).choose(CHOICES);
   await expect(page.getByText("Draft history: 5 finished drafts")).toBeVisible();
 
   await expect(mateSwitch(page)).toBeChecked();
@@ -69,7 +74,8 @@ test("REQ-LM-01, REQ-LM-02: the switch fits the screen, and the teams have the n
 }) => {
   const league = addLeague(data);
   addHistory(data);
-  await app.open("/mock-draft", { league, storage: SETTINGS });
+  await app.open("/mock-draft", { league });
+  await new MockDraft(page).choose(CHOICES);
   await expect(page.getByText("Draft history: 5 finished drafts")).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -77,11 +83,16 @@ test("REQ-LM-01, REQ-LM-02: the switch fits the screen, and the teams have the n
   expect(overflow).toBeLessThanOrEqual(0);
 
   await page.getByRole("button", { name: "Start mock draft" }).click();
-  await expect(page.getByText("Manager 7", { exact: true })).toBeVisible();
+  const board = page.locator("app-mock-board-grid");
+  await expect(
+    board
+      .getByTitle("Manager 7", { exact: true })
+      .or(board.getByLabel("Team", { exact: true }).getByRole("option", { name: "6. Manager 7" })),
+  ).toBeAttached();
 });
 
 test("REQ-LM-01: the switch is absent without a league", async ({ app, page }) => {
-  await app.open("/mock-draft", { storage: SETTINGS });
+  await app.open("/mock-draft");
   await expect(page.getByRole("button", { name: "Start mock draft" })).toBeVisible();
   await expect(mateSwitch(page)).toHaveCount(0);
 });
@@ -93,7 +104,8 @@ test("REQ-LM-05: the mock draft starts when the league mates cannot be loaded", 
 }) => {
   const league = addLeague(data);
   data.fail(`${SLEEPER}/league/${league.info.league_id}/rosters`);
-  await app.open("/mock-draft", { league, storage: SETTINGS });
+  await app.open("/mock-draft", { league });
+  await new MockDraft(page).choose(CHOICES);
   await expect(page.getByText("Your league mates could not be loaded.")).toBeVisible();
   await page.getByRole("button", { name: "Start mock draft" }).click();
   await expect(page.getByText(/you're on the clock/)).toBeVisible();
@@ -106,7 +118,8 @@ test("REQ-LM-05: the mock draft starts when the draft history cannot be loaded",
 }) => {
   const league = addLeague(data);
   for (const { info } of addHistory(data)) data.fail(`${SLEEPER}/draft/${info.draft_id}/picks`);
-  await app.open("/mock-draft", { league, storage: SETTINGS });
+  await app.open("/mock-draft", { league });
+  await new MockDraft(page).choose(CHOICES);
   await expect(page.getByText("Draft history could not be loaded.")).toBeVisible();
   await page.getByRole("button", { name: "Start mock draft" }).click();
   await expect(page.getByText(/you're on the clock/)).toBeVisible();

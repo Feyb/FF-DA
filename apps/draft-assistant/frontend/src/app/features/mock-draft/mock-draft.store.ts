@@ -9,8 +9,9 @@ import {
   withState,
 } from "@ngrx/signals";
 import { rxMethod } from "@ngrx/signals/rxjs-interop";
-import { catchError, EMPTY, forkJoin, map, pipe, switchMap, tap } from "rxjs";
+import { catchError, EMPTY, firstValueFrom, forkJoin, map, pipe, switchMap, tap } from "rxjs";
 import type { DraftPlayerRow, League, SleeperDraft } from "../../core/models";
+import { FantasyCalcService } from "../../core/adapters/fantasycalc/fantasycalc.service";
 import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
 import { DraftHistoryStore } from "../../core/services/draft-history/draft-history.store";
 import { toMapById } from "../../core/utils/array-mapping.util";
@@ -18,7 +19,7 @@ import { managerHabits, type ManagerHabits } from "../draft/utils/draft-habits.u
 import { roundForPick } from "../draft/utils/pick-order.util";
 import { countSlots } from "../draft/utils/starter-needs.util";
 import { gradeDraftReport } from "../draft/draft-report/grade-draft-report.util";
-import { AppStore } from "../../core/state/app.store";
+import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
 import { PlayerNormalizationService } from "../../core/services/player-normalization.service";
 import { ConsensusAggregatorService } from "../../core/services/consensus-aggregator.service";
@@ -42,8 +43,10 @@ import { MyRankingsRepository } from "../my-rankings/my-rankings.repository";
 import { MyRankingContext } from "../my-rankings/my-rankings.util";
 import {
   buildMarketPool,
+  canIncludeProspects,
   chooseCpuPick,
   countPositions,
+  defaultRookieClass,
   defaultSettingsFromLeague,
   isSnakeMode,
   mixSeed,
@@ -52,11 +55,14 @@ import {
   MockPosition,
   nextPickForSlot,
   normalizeSettings,
+  roundsForMock,
   slotForPick,
   SPEED_DELAY_MS,
   starterTemplate,
   undoLastUserPick,
 } from "./mock-draft-engine.util";
+import { placeProspects } from "./prospect-place.util";
+import { sortLeaguesForSwitcher } from "../../shared/components/app-nav/league-switcher.util";
 import { createRng } from "../../core/utils/random.util";
 
 export const MOCK_SETTINGS_STORAGE_KEY = "draftAssistant.mockDraft.settings";
@@ -104,6 +110,11 @@ interface LeagueMate {
 interface MockDraftState {
   phase: MockPhase;
   error: string | null;
+  /** The league that the mock takes its settings from. The app can have another one selected. */
+  league: League | null;
+  /** The leagues of the user, or only the selected one while they are not loaded. */
+  leagues: League[];
+  leaguesFailed: boolean;
   settings: MockDraftSettings;
   userSlot: number;
   seed: number;
@@ -121,6 +132,9 @@ export const MockDraftStore = signalStore(
   withState<MockDraftState>({
     phase: "setup",
     error: null,
+    league: null,
+    leagues: [],
+    leaguesFailed: false,
     settings: defaultSettingsFromLeague(null),
     userSlot: 1,
     seed: 1,
@@ -132,7 +146,7 @@ export const MockDraftStore = signalStore(
     leagueMates: [],
     leagueMatesFailed: false,
   }),
-  withComputed((store, appStore = inject(AppStore)) => {
+  withComputed((store) => {
     const snake = computed(() => isSnakeMode(store.settings().mode));
     const totalPicks = computed(() => store.settings().teams * store.settings().rounds);
     const currentPickNo = computed(() => store.picks().length + 1);
@@ -149,7 +163,7 @@ export const MockDraftStore = signalStore(
         onClockSlot() === store.userSlot(),
     );
     const rosterTemplate = computed(() =>
-      starterTemplate(store.settings().format, appStore.selectedLeague()?.roster_positions),
+      starterTemplate(store.settings().format, store.league()?.roster_positions),
     );
     return {
       snake,
@@ -171,7 +185,7 @@ export const MockDraftStore = signalStore(
     };
   }),
 
-  withComputed((store, appStore = inject(AppStore), history = inject(DraftHistoryStore)) => {
+  withComputed((store, history = inject(DraftHistoryStore)) => {
     const mateBySlot = computed((): Map<number, LeagueMate> => {
       const { teams, likeLeagueMates } = store.settings();
       if (!likeLeagueMates) return new Map();
@@ -186,7 +200,7 @@ export const MockDraftStore = signalStore(
       );
     });
     return {
-      leagueMatesAvailable: computed(() => appStore.selectedLeague() !== null),
+      leagueMatesAvailable: computed(() => store.league() !== null),
       mateBySlot,
       habitsBySlot: computed((): Map<number, ManagerHabits> => {
         const { mode, format } = store.settings();
@@ -328,7 +342,7 @@ export const MockDraftStore = signalStore(
     },
   ),
 
-  withComputed((store, appStore = inject(AppStore)) => ({
+  withComputed((store) => ({
     recommendations: computed((): MockRecommendation[] => {
       const board = store.wcsBoard();
       const rowById = store.rowById();
@@ -367,7 +381,7 @@ export const MockDraftStore = signalStore(
     teamRosters: computed((): MockTeamRoster[] => {
       const { teams } = store.settings();
       const rowById = store.rowById();
-      const leagueName = appStore.selectedLeague() ? "Team" : "CPU";
+      const leagueName = store.league() ? "Team" : "CPU";
       const out: MockTeamRoster[] = Array.from({ length: teams }, (_, i) => ({
         slot: i + 1,
         name:
@@ -453,6 +467,7 @@ export const MockDraftStore = signalStore(
       playerNorm = inject(PlayerNormalizationService),
       sleeper = inject(SleeperService),
       history = inject(DraftHistoryStore),
+      fantasyCalc = inject(FantasyCalcService),
     ) => {
       let timer: ReturnType<typeof setTimeout> | null = null;
       const rowsCache = new Map<string, DraftPlayerRow[]>();
@@ -540,19 +555,45 @@ export const MockDraftStore = signalStore(
       };
 
       const loadRows = async (settings: MockDraftSettings): Promise<DraftPlayerRow[]> => {
+        const { mode } = settings;
         const isSuperflex = settings.format === "sf";
-        const rec = receptionPoints(null, appStore.selectedLeague());
-        const key = `${isSuperflex}|${settings.mode}|${rec}`;
-        let rows = rowsCache.get(key);
-        if (!rows) {
-          // From May on people draft for the coming season, which starts in September.
-          const season = Number(appStore.selectedLeague()?.season ?? rookieClass() - 1);
-          rows = await playerNorm.buildPlayerRows({
-            format: { isSuperflex, mode: settings.mode, receptionPoints: rec },
-            season,
-          });
-          rowsCache.set(key, rows);
+        const league = store.league();
+        const rec = receptionPoints(null, league);
+        // From May on people draft for the coming season, which starts in September.
+        const season = Number(league?.season ?? rookieClass() - 1);
+        const withProspects =
+          mode === "startup" && settings.includeProspects && canIncludeProspects();
+        const classYear =
+          mode === "rookie"
+            ? settings.rookieClass
+            : withProspects
+              ? defaultRookieClass()
+              : undefined;
+        const key = [isSuperflex, mode, rec, season, classYear].join("|");
+        const cached = rowsCache.get(key);
+        if (cached) return cached;
+
+        let rows = await playerNorm.buildPlayerRows({
+          format: { isSuperflex, mode, receptionPoints: rec },
+          season,
+          rookieClass: classYear,
+        });
+        if (classYear !== undefined && !rows.some((r) => r.rookie)) {
+          throw new Error(`The ranking of the ${classYear} rookies could not be loaded.`);
         }
+        if (withProspects) {
+          const values = await firstValueFrom(
+            fantasyCalc.getValues(isSuperflex ? "superflex-dynasty" : "1qb-dynasty"),
+          );
+          const placed = placeProspects(rows, values, classYear!);
+          if (!placed) {
+            throw new Error(
+              `The values of the ${classYear} picks could not be loaded. Start without the ${classYear} rookies, or try again.`,
+            );
+          }
+          rows = placed;
+        }
+        rowsCache.set(key, rows);
         return rows;
       };
 
@@ -595,15 +636,40 @@ export const MockDraftStore = signalStore(
             ),
           ),
         ),
-        loadSettings(): void {
-          const defaults = defaultSettingsFromLeague(appStore.selectedLeague());
+        /** Takes over the league's settings. Only the speed and the league mate switch stay. */
+        setLeague(league: League | null): void {
           const saved = storage.getItem<Partial<MockDraftSettings>>(MOCK_SETTINGS_STORAGE_KEY);
-          patchState(store, { settings: normalizeSettings(saved, defaults) });
+          patchState(store, {
+            league,
+            settings: normalizeSettings(
+              { speed: saved?.speed, likeLeagueMates: saved?.likeLeagueMates },
+              defaultSettingsFromLeague(league),
+            ),
+          });
+        },
+        async loadLeagues(): Promise<void> {
+          const user = appStore.user();
+          const selected = appStore.selectedLeague();
+          patchState(store, { leagues: selected ? [selected] : [], leaguesFailed: false });
+          if (!user) return;
+          const season = selected?.season ?? String(rookieClass() - 1);
+          try {
+            const leagues = await firstValueFrom(sleeper.getLeaguesByUserId(user.user_id, season));
+            patchState(store, { leagues: sortLeaguesForSwitcher(leagues ?? [], selected) });
+          } catch {
+            patchState(store, { leaguesFailed: true });
+          }
         },
         updateSettings(partial: Partial<MockDraftSettings>): void {
-          const settings = normalizeSettings({ ...store.settings(), ...partial }, store.settings());
+          const before = store.settings();
+          const rounds =
+            partial.mode && partial.mode !== before.mode
+              ? roundsForMock(partial.mode, store.league())
+              : before.rounds;
+          const settings = normalizeSettings({ ...before, rounds, ...partial }, before);
           patchState(store, { settings });
-          storage.setItem(MOCK_SETTINGS_STORAGE_KEY, settings);
+          const { speed, likeLeagueMates } = settings;
+          storage.setItem(MOCK_SETTINGS_STORAGE_KEY, { speed, likeLeagueMates });
         },
         async start(seed?: number): Promise<void> {
           cancelTimer();
@@ -664,9 +730,17 @@ export const MockDraftStore = signalStore(
   ),
   withHooks((store, appStore = inject(AppStore)) => ({
     onInit(): void {
-      store.loadSettings();
+      store.setLeague(appStore.selectedLeague());
+      onLeagueChange(() => {
+        const selected = appStore.selectedLeague();
+        // A running draft keeps its league.
+        if (store.phase() === "setup" && store.league()?.league_id !== selected?.league_id) {
+          store.setLeague(selected);
+        }
+        void store.loadLeagues();
+      });
       store.loadLeagueMates(
-        computed(() => (store.settings().likeLeagueMates ? appStore.selectedLeague() : null), {
+        computed(() => (store.settings().likeLeagueMates ? store.league() : null), {
           // The league object is replaced when its data is refreshed.
           equal: (a, b) => a?.league_id === b?.league_id,
         }),
