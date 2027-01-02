@@ -2,6 +2,7 @@
 import type {
   TradeAsset,
   TradeDirection,
+  TradeEngineMessage,
   TradeEngineRequest,
   TradeSuggestion,
   TradeTeamInput,
@@ -385,19 +386,16 @@ export function selectTopOverall(
   return [...trades].sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-export function runTradeEngine(
-  req: TradeEngineRequest,
-  onProgress?: (done: number, total: number) => void,
-): TradeSuggestion[] {
+export function* runTradeEngine(req: TradeEngineRequest): Generator<TradeEngineMessage> {
   const ranks = buildLeagueRanks([req.user, ...req.partners], req.fairnessKey);
   const all: TradeSuggestion[] = [];
-  req.partners.forEach((partner, i) => {
+  for (const [i, partner] of req.partners.entries()) {
     all.push(
       ...generateTradesForPartner(req.user, partner, req.rosterPositions, req.fairnessKey, ranks),
     );
-    onProgress?.(i + 1, req.partners.length);
-  });
-  return all.sort((a, b) => b.score - a.score);
+    yield { type: "progress", done: i + 1, total: req.partners.length };
+  }
+  yield { type: "result", trades: all.sort((a, b) => b.score - a.score) };
 }
 
 export function applyTrade(

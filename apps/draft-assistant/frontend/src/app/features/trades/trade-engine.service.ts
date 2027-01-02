@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { Observable } from "rxjs";
+import { asyncScheduler, Observable, scheduled } from "rxjs";
 import type { TradeEngineMessage, TradeEngineRequest } from "../../core/models/trade.models";
 import { runTradeEngine } from "./trade-engine.util";
 
@@ -11,6 +11,10 @@ export class TradeEngineService {
     return new Observable<TradeEngineMessage>((observer) => {
       this.worker?.terminate();
 
+      // One partner per task, so that the page stays usable in between.
+      const calculateInPage = () =>
+        scheduled(runTradeEngine(req), asyncScheduler).subscribe(observer);
+
       let workerInstance: Worker;
       try {
         workerInstance = new Worker(
@@ -20,11 +24,7 @@ export class TradeEngineService {
           },
         );
       } catch {
-        const trades = runTradeEngine(req, (done, total) =>
-          observer.next({ type: "progress", done, total }),
-        );
-        observer.next({ type: "result", trades });
-        observer.complete();
+        calculateInPage();
         return;
       }
 
@@ -40,8 +40,11 @@ export class TradeEngineService {
       };
 
       workerInstance.onerror = (event) => {
-        observer.error(new Error(event.message || "Trade engine failed."));
         if (this.worker === workerInstance) this.worker = null;
+        // Only an error inside the worker has a message. Without one the file did not load, which
+        // happens offline and when a deploy has replaced it.
+        if (event.message) observer.error(new Error(event.message));
+        else calculateInPage();
       };
 
       workerInstance.postMessage(req);
