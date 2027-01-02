@@ -75,6 +75,11 @@ using a seeded RNG.
 **Mock league**
 The league whose settings a mock draft uses. Starts as the selected league and can differ from it.
 
+**Draft situation**
+Order, traded picks and keepers that a mock draft takes over from a league, and the team the user
+drafts for. Without one, slot N belongs to team N. `describeMockDraft()` turns it into the same kind
+of draft object that Sleeper delivers.
+
 **Rookie class**
 The players of one NFL draft year.
 

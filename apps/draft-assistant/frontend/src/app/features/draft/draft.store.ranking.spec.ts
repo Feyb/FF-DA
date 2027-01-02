@@ -120,10 +120,10 @@ describe("draft ranking over a whole draft", () => {
         ({
           pick_no: p.pickNo,
           round: p.round,
-          draft_slot: p.slot,
-          roster_id: p.slot,
+          draft_slot: p.rosterId,
+          roster_id: p.rosterId,
           player_id: p.playerId,
-          picked_by: p.isUser ? "me" : `u${p.slot}`,
+          picked_by: p.isUser ? "me" : `u${p.rosterId}`,
         }) as unknown as SleeperDraftPick,
     );
     await s.real.refreshNow();
@@ -158,7 +158,7 @@ describe("draft ranking over a whole draft", () => {
         expect(s.real.isUserOnClock()).toBeTrue();
         const tiers = s.real.preparedBoard().tiers;
         // A rookie draft lists only rookies; the real board keeps veterans until filtered.
-        const real = order(s.real).filter((id) => s.mock.rowById().has(id));
+        const real = order(s.real).filter((id) => s.mock.rows().some((r) => r.playerId === id));
         const mock = [...s.mock.wcsBoard().keys()];
         expect(real).withContext(`turn ${turns}`).toEqual(mock);
         const sequence = mock.map((id) => tiers.get(id)!);

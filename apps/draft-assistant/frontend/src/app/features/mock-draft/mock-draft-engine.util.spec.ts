@@ -9,13 +9,10 @@ import {
   cpuNeedFactor,
   defaultRookieClass,
   defaultSettingsFromLeague,
-  isSnakeMode,
   marketKey,
   mixSeed,
   MockPick,
-  nextPickForSlot,
   normalizeSettings,
-  slotForPick,
   starterTemplate,
   undoLastUserPick,
   unfilledStarterSlots,
@@ -23,7 +20,6 @@ import {
 import { createRng } from "../../core/utils/random.util";
 import { buildMockPool, buildMockRow, earlyQbDraft } from "./mock-draft.testing";
 import { managerHabits, type ManagerHabits } from "../draft/utils/draft-habits.util";
-import { roundForPick } from "../draft/utils/pick-order.util";
 import { countSlots } from "../draft/utils/starter-needs.util";
 
 const ranked = (rows: DraftPlayerRow[]) => rows.map((r, i) => ({ ...r, marketRank: i + 1 }));
@@ -110,26 +106,6 @@ describe("mock-draft-engine.util", () => {
         null,
       );
       expect(normalizeSettings(null, defaults)).toEqual(defaults);
-    });
-  });
-
-  describe("draft order", () => {
-    it("is snake except in rookie mode", () => {
-      expect(isSnakeMode("startup")).toBeTrue();
-      expect(isSnakeMode("redraft")).toBeTrue();
-      expect(isSnakeMode("rookie")).toBeFalse();
-    });
-
-    it("maps pick numbers to slots for snake and linear", () => {
-      expect([1, 4, 5, 8, 9].map((n) => slotForPick(n, 4, true))).toEqual([1, 4, 4, 1, 1]);
-      expect([1, 4, 5, 8].map((n) => slotForPick(n, 4, false))).toEqual([1, 4, 1, 4]);
-      expect(roundForPick(5, 4)).toBe(2);
-    });
-
-    it("finds a slot's next pick or null at the end", () => {
-      expect(nextPickForSlot(2, 1, 4, true, 12)).toBe(8);
-      expect(nextPickForSlot(2, 1, 4, false, 12)).toBe(5);
-      expect(nextPickForSlot(10, 1, 4, true, 12)).toBeNull();
     });
   });
 
@@ -357,9 +333,10 @@ describe("mock-draft-engine.util", () => {
     const pick = (pickNo: number, isUser: boolean): MockPick => ({
       pickNo,
       round: 1,
-      slot: 1,
+      rosterId: 1,
       playerId: `p${pickNo}`,
       isUser,
+      isKeeper: false,
     });
 
     it("drops the last user pick and everything after it", () => {

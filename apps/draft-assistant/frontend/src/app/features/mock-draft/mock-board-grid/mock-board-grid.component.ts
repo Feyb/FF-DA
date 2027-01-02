@@ -12,17 +12,14 @@ import {
 import { FormsModule } from "@angular/forms";
 import { ZardNativeSelectDirective } from "@/shared/components/native-select";
 import { DraftPlayerRow } from "../../../core/models";
-import { MockPick } from "../mock-draft-engine.util";
-import { MockTeamRoster } from "../mock-draft.store";
+import { MockBoardCell, MockTeamRoster } from "../mock-draft.store";
 
 /** Names stay readable down to this width. */
 const MIN_COLUMN_PX = 72;
 const GAP_PX = 2;
 const ROUND_COLUMN_PX = 36;
 
-interface Cell {
-  pick: MockPick | null;
-  isUser: boolean;
+interface Cell extends MockBoardCell {
   player: { firstName: string; lastName: string; fullName: string; position: string } | null;
 }
 
@@ -35,7 +32,7 @@ interface Cell {
   imports: [FormsModule, ZardNativeSelectDirective],
 })
 export class MockBoardGridComponent {
-  readonly grid = input.required<(MockPick | null)[][]>();
+  readonly grid = input.required<MockBoardCell[][]>();
   readonly teams = input.required<MockTeamRoster[]>();
   readonly rowById = input.required<Map<string, DraftPlayerRow>>();
   /** The status bar of a running draft sticks above the team names. */
@@ -57,11 +54,19 @@ export class MockBoardGridComponent {
   private readonly userSlot = computed(() => this.teams().find((t) => t.isUser)?.slot ?? 1);
   protected readonly shownSlot = linkedSignal(() => this.userSlot());
 
-  protected readonly rounds = computed((): Cell[][] => {
-    const teams = this.teams();
-    return this.grid().map((round) =>
-      round.map((pick, i) => ({ pick, isUser: teams[i].isUser, player: this.playerOf(pick) })),
-    );
+  protected readonly rounds = computed((): Cell[][] =>
+    this.grid().map((round) =>
+      round.map((cell) => ({ ...cell, player: this.playerOf(cell.pick) })),
+    ),
+  );
+
+  /** With trades a team can have several picks in a round, or none. */
+  protected readonly teamCells = computed((): Cell[] => {
+    const rosterId = this.teams().find((t) => t.slot === this.shownSlot())?.rosterId;
+    return this.rounds()
+      .flat()
+      .filter((cell) => cell.rosterId === rosterId)
+      .sort((a, b) => a.pickNo - b.pickNo);
   });
 
   constructor() {
@@ -71,7 +76,7 @@ export class MockBoardGridComponent {
     inject(DestroyRef).onDestroy(() => observer.disconnect());
   }
 
-  private playerOf(pick: MockPick | null): Cell["player"] {
+  private playerOf(pick: MockBoardCell["pick"]): Cell["player"] {
     const row = pick && this.rowById().get(pick.playerId);
     if (!row) return null;
     const { fullName, position } = row;

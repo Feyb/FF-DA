@@ -10,13 +10,20 @@ import {
 } from "@ngrx/signals";
 import { rxMethod } from "@ngrx/signals/rxjs-interop";
 import { catchError, EMPTY, firstValueFrom, forkJoin, map, pipe, switchMap, tap } from "rxjs";
-import type { DraftPlayerRow, League, SleeperDraft } from "../../core/models";
+import type { DraftPlayerRow, League, SleeperDraftPick } from "../../core/models";
 import { FantasyCalcService } from "../../core/adapters/fantasycalc/fantasycalc.service";
 import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
 import { DraftHistoryStore } from "../../core/services/draft-history/draft-history.store";
 import { toMapById } from "../../core/utils/array-mapping.util";
 import { managerHabits, type ManagerHabits } from "../draft/utils/draft-habits.util";
-import { roundForPick } from "../draft/utils/pick-order.util";
+import {
+  currentPickNumber,
+  nextUserPick,
+  openPicksBefore,
+  pickNumberFor,
+  pickOwners,
+  roundForPick,
+} from "../draft/utils/pick-order.util";
 import { countSlots } from "../draft/utils/starter-needs.util";
 import { gradeDraftReport } from "../draft/draft-report/grade-draft-report.util";
 import { AppStore, onLeagueChange } from "../../core/state/app.store";
@@ -48,19 +55,21 @@ import {
   countPositions,
   defaultRookieClass,
   defaultSettingsFromLeague,
-  isSnakeMode,
   mixSeed,
   MockDraftSettings,
   MockPick,
   MockPosition,
-  nextPickForSlot,
   normalizeSettings,
   roundsForMock,
-  slotForPick,
   SPEED_DELAY_MS,
   starterTemplate,
   undoLastUserPick,
 } from "./mock-draft-engine.util";
+import {
+  describeMockDraft,
+  type DraftSituation,
+  type MockDraftDescription,
+} from "./mock-draft-description.util";
 import { placeProspects } from "./prospect-place.util";
 import { sortLeaguesForSwitcher } from "../../shared/components/app-nav/league-switcher.util";
 import { createRng } from "../../core/utils/random.util";
@@ -87,9 +96,20 @@ export interface MockListRow {
 
 export interface MockTeamRoster {
   slot: number;
+  rosterId: number;
   name: string;
   isUser: boolean;
   players: { pick: MockPick; row: DraftPlayerRow | null }[];
+}
+
+export interface MockBoardCell {
+  pickNo: number;
+  round: number;
+  /** The team that owns the pick, in another team's column after a trade. */
+  rosterId: number | null;
+  isUser: boolean;
+  tradedTo: string | null;
+  pick: MockPick | null;
 }
 
 export interface MockTeamGrade {
@@ -107,6 +127,14 @@ interface LeagueMate {
   name: string;
 }
 
+const toSleeperPick = (pick: MockPick): SleeperDraftPick => ({
+  player_id: pick.playerId,
+  roster_id: pick.rosterId,
+  round: pick.round,
+  pick_no: pick.pickNo,
+  is_keeper: pick.isKeeper,
+});
+
 interface MockDraftState {
   phase: MockPhase;
   error: string | null;
@@ -116,6 +144,9 @@ interface MockDraftState {
   leagues: League[];
   leaguesFailed: boolean;
   settings: MockDraftSettings;
+  /** For the next start. A draft that was started keeps its own. */
+  situation: DraftSituation | null;
+  started: MockDraftDescription | null;
   userSlot: number;
   seed: number;
   allRows: DraftPlayerRow[];
@@ -136,6 +167,8 @@ export const MockDraftStore = signalStore(
     leagues: [],
     leaguesFailed: false,
     settings: defaultSettingsFromLeague(null),
+    situation: null,
+    started: null,
     userSlot: 1,
     seed: 1,
     allRows: [],
@@ -147,41 +180,59 @@ export const MockDraftStore = signalStore(
     leagueMatesFailed: false,
   }),
   withComputed((store) => {
-    const snake = computed(() => isSnakeMode(store.settings().mode));
-    const totalPicks = computed(() => store.settings().teams * store.settings().rounds);
-    const currentPickNo = computed(() => store.picks().length + 1);
-    const pickedIds = computed(() => new Set(store.picks().map((p) => p.playerId)));
-    const rowById = computed(() => new Map(store.rows().map((r) => [r.playerId, r])));
-    const availableRows = computed(() => store.rows().filter((r) => !pickedIds().has(r.playerId)));
-    const onClockSlot = computed(() =>
-      slotForPick(currentPickNo(), store.settings().teams, snake()),
+    const description = computed(
+      () => store.started() ?? describeMockDraft(store.settings(), store.situation()),
     );
+    const draft = computed(() => description().draft);
+    const tradedPicks = computed(() => description().tradedPicks);
+    const owners = computed(() => pickOwners(draft(), tradedPicks()));
+    const slotByRoster = computed(
+      () =>
+        new Map(
+          Object.entries(draft().slot_to_roster_id).map(([slot, rosterId]) => [
+            rosterId,
+            Number(slot),
+          ]),
+        ),
+    );
+    const userRosterId = computed(() => draft().slot_to_roster_id[String(store.userSlot())]);
+    const sleeperPicks = computed(() => store.picks().map(toSleeperPick));
+    const totalPicks = computed(() => store.settings().teams * store.settings().rounds);
+    const currentPickNo = computed(() => currentPickNumber(sleeperPicks()));
+    const pickedIds = computed(() => new Set(store.picks().map((p) => p.playerId)));
+    const rowById = computed(() => new Map(store.allRows().map((r) => [r.playerId, r])));
+    const availableRows = computed(() => store.rows().filter((r) => !pickedIds().has(r.playerId)));
+    const onClockRosterId = computed(() => owners().get(currentPickNo())?.rosterId ?? null);
     const isUserTurn = computed(
       () =>
         store.phase() === "drafting" &&
         currentPickNo() <= totalPicks() &&
-        onClockSlot() === store.userSlot(),
+        onClockRosterId() === userRosterId(),
     );
     const rosterTemplate = computed(() =>
       starterTemplate(store.settings().format, store.league()?.roster_positions),
     );
     return {
-      snake,
+      draft,
+      tradedPicks,
+      owners,
+      sleeperPicks,
+      userRosterId,
       totalPicks,
       currentPickNo,
       currentRound: computed(() => roundForPick(currentPickNo(), store.settings().teams)),
       pickedIds,
       rowById,
       availableRows,
-      onClockSlot,
+      onClockRosterId,
+      /** The seat of the team on the clock. After a trade the pick is in another column. */
+      onClockSlot: computed(() => slotByRoster().get(onClockRosterId() ?? NaN) ?? null),
       isUserTurn,
       rosterTemplate,
       rosterSlots: computed(() => countSlots(rosterTemplate())),
-      userNextPickNumber: computed((): number | null => {
-        const { teams } = store.settings();
-        const from = isUserTurn() ? currentPickNo() + 1 : currentPickNo();
-        return nextPickForSlot(from, store.userSlot(), teams, snake(), totalPicks());
-      }),
+      userNextPickNumber: computed(() =>
+        nextUserPick(draft(), sleeperPicks(), tradedPicks(), store.userSlot()),
+      ),
     };
   }),
 
@@ -260,21 +311,17 @@ export const MockDraftStore = signalStore(
         const currentPick = store.currentPickNo();
         const board = preparedBoard();
 
-        const picks = store.picks().map((p) => ({
-          roster_id: p.slot,
-          player_id: p.playerId,
-          pick_no: p.pickNo,
-        }));
+        const picks = store.sleeperPicks();
         const { configuredByPos, filledByPos } = buildRosterFillInfo(
           store.rosterTemplate(),
           picks,
-          store.userSlot(),
-          rows,
+          store.userRosterId(),
+          store.allRows(),
           [],
         );
         const mine = store
           .picks()
-          .filter((p) => p.isUser)
+          .filter((p) => p.rosterId === store.userRosterId())
           .flatMap((p) => store.rowById().get(p.playerId) ?? []);
         const qbByTeam = qbNameByTeam(mine);
         const available = store.availableRows();
@@ -282,12 +329,12 @@ export const MockDraftStore = signalStore(
         const smart = computeSmartNeeds({
           mode,
           rosterPositions: store.rosterTemplate(),
-          leagueRosters: Array.from({ length: store.settings().teams }, (_, i) => ({
-            rosterId: i + 1,
+          leagueRosters: Object.values(store.draft().slot_to_roster_id).map((rosterId) => ({
+            rosterId,
             playerIds: [],
           })),
           picks,
-          userRosterId: store.userSlot(),
+          userRosterId: store.userRosterId(),
           existingRosterPlayerIds: [],
           rows,
           base: board.base,
@@ -306,10 +353,7 @@ export const MockDraftStore = signalStore(
           rows,
           board,
           pickedIds: store.pickedIds(),
-          opponentPicks:
-            nextPick === null
-              ? null
-              : Array.from({ length: nextPick - currentPick - 1 }, (_, i) => currentPick + 1 + i),
+          opponentPicks: nextPick === null ? null : openPicksBefore(picks, nextPick).slice(1),
           needMultipliers,
           hazardFactors: runHazardFactors(picks, positionById),
           avoidIds: myRanking()?.avoidIds ?? null,
@@ -384,6 +428,7 @@ export const MockDraftStore = signalStore(
       const leagueName = store.league() ? "Team" : "CPU";
       const out: MockTeamRoster[] = Array.from({ length: teams }, (_, i) => ({
         slot: i + 1,
+        rosterId: store.draft().slot_to_roster_id[String(i + 1)],
         name:
           i + 1 === store.userSlot()
             ? "You"
@@ -391,26 +436,44 @@ export const MockDraftStore = signalStore(
         isUser: i + 1 === store.userSlot(),
         players: [],
       }));
+      const teamByRoster = new Map(out.map((team) => [team.rosterId, team]));
       for (const pick of store.picks()) {
-        out[pick.slot - 1]?.players.push({ pick, row: rowById.get(pick.playerId) ?? null });
+        teamByRoster
+          .get(pick.rosterId ?? NaN)
+          ?.players.push({ pick, row: rowById.get(pick.playerId) ?? null });
       }
       return out;
-    }),
-
-    boardGrid: computed((): (MockPick | null)[][] => {
-      const { teams, rounds } = store.settings();
-      const grid: (MockPick | null)[][] = Array.from({ length: rounds }, () =>
-        Array.from<MockPick | null>({ length: teams }).fill(null),
-      );
-      for (const p of store.picks()) {
-        const row = grid[p.round - 1];
-        if (row) row[p.slot - 1] = p;
-      }
-      return grid;
     }),
   })),
 
   withComputed((store) => ({
+    /** Rounds × slots. A cell stays in the column of the slot, whoever owns the pick. */
+    boardGrid: computed((): MockBoardCell[][] => {
+      const draft = store.draft();
+      const teams = store.teamRosters();
+      const nameByRoster = new Map(teams.map((team) => [team.rosterId, team.name]));
+      const pickByNo = new Map(store.picks().map((pick) => [pick.pickNo, pick]));
+      return Array.from({ length: store.settings().rounds }, (_, i) =>
+        teams.map((team): MockBoardCell => {
+          const round = i + 1;
+          const pickNo = pickNumberFor(draft, round, team.slot);
+          const pick = pickByNo.get(pickNo) ?? null;
+          const rosterId = pick?.rosterId ?? store.owners().get(pickNo)?.rosterId ?? null;
+          return {
+            pickNo,
+            round,
+            rosterId,
+            isUser: rosterId === store.userRosterId(),
+            tradedTo:
+              rosterId === null || rosterId === team.rosterId
+                ? null
+                : (nameByRoster.get(rosterId) ?? `Roster ${rosterId}`),
+            pick,
+          };
+        }),
+      );
+    }),
+
     userRosterByPosition: computed((): { position: MockPosition; rows: DraftPlayerRow[] }[] => {
       const mine = store.teamRosters().find((t) => t.isUser);
       return (["QB", "RB", "WR", "TE"] as MockPosition[]).map((position) => ({
@@ -423,27 +486,16 @@ export const MockDraftStore = signalStore(
 
     grades: computed((): MockTeamGrade[] => {
       const teams = store.teamRosters();
-      const draft: SleeperDraft = {
-        draft_id: "mock",
-        league_id: "",
-        settings: { teams: teams.length },
-        slot_to_roster_id: Object.fromEntries(teams.map((t) => [t.slot, t.slot])),
-      };
       const report = gradeDraftReport({
-        draft,
-        picks: store.picks().map((p) => ({
-          player_id: p.playerId,
-          roster_id: p.slot,
-          round: p.round,
-          pick_no: p.pickNo,
-        })),
+        draft: store.draft(),
+        picks: store.sleeperPicks(),
         rows: store.allRows(),
         valueByPlayer: new Map(
           [...store.baseValueByPlayer()].map(([id, v]) => [id, v.baseValue] as const),
         ),
-        rosterDisplayNames: Object.fromEntries(teams.map((t) => [t.slot, t.name])),
+        rosterDisplayNames: Object.fromEntries(teams.map((t) => [t.rosterId, t.name])),
         rosterPositions: store.rosterTemplate(),
-        userRosterId: store.userSlot(),
+        userRosterId: store.userRosterId(),
         rookiePool: store.settings().mode === "rookie",
         leagueRosters: [],
       });
@@ -480,25 +532,30 @@ export const MockDraftStore = signalStore(
       };
 
       const isComplete = (): boolean =>
-        store.picks().length >= store.totalPicks() || store.availableRows().length === 0;
+        store.currentPickNo() > store.totalPicks() || store.availableRows().length === 0;
 
       const addPick = (playerId: string, isUser: boolean): void => {
         const pickNo = store.currentPickNo();
         const round = roundForPick(pickNo, store.settings().teams);
-        const pick: MockPick = { pickNo, round, slot: store.onClockSlot(), playerId, isUser };
+        const rosterId = store.onClockRosterId();
+        const pick: MockPick = { pickNo, round, rosterId, playerId, isUser, isKeeper: false };
         patchState(store, { picks: [...store.picks(), pick] });
       };
 
       const makeCpuPick = (): boolean => {
         const pickNo = store.currentPickNo();
-        const slot = store.onClockSlot();
-        const { format, rounds } = store.settings();
+        const rosterId = store.onClockRosterId();
+        const { format } = store.settings();
         const rowById = store.rowById();
-        const teamPicks = store.picks().filter((p) => p.slot === slot);
+        const teamPicks = store.picks().filter((p) => p.rosterId === rosterId);
         const counts = countPositions(
           teamPicks.map((p) => rowById.get(p.playerId)?.position ?? ""),
         );
-        const habits = store.habitsBySlot().get(slot);
+        const habits = store.habitsBySlot().get(store.onClockSlot() ?? NaN);
+        const made = new Set(store.picks().map((p) => p.pickNo));
+        const openPicks = [...store.owners()].filter(
+          ([n, owner]) => owner.rosterId === rosterId && !made.has(n),
+        );
         const playerId = chooseCpuPick(
           store
             .rows()
@@ -509,7 +566,7 @@ export const MockDraftStore = signalStore(
             counts,
             slots: store.rosterSlots(),
             format,
-            picksLeftIncludingThis: Math.max(1, rounds - teamPicks.length),
+            picksLeftIncludingThis: Math.max(1, openPicks.length),
             leagueMate: habits ? { habits, round: store.currentRound() } : null,
           },
           createRng(mixSeed(store.seed(), pickNo)),
@@ -641,11 +698,19 @@ export const MockDraftStore = signalStore(
           const saved = storage.getItem<Partial<MockDraftSettings>>(MOCK_SETTINGS_STORAGE_KEY);
           patchState(store, {
             league,
+            situation: null,
             settings: normalizeSettings(
               { speed: saved?.speed, likeLeagueMates: saved?.likeLeagueMates },
               defaultSettingsFromLeague(league),
             ),
           });
+        },
+        /**
+         * The one way to give the mock a league's order, trades, keepers and the user's team. Counts
+         * from the next start and ends when the league changes.
+         */
+        setSituation(situation: DraftSituation | null): void {
+          patchState(store, { situation });
         },
         async loadLeagues(): Promise<void> {
           const user = appStore.user();
@@ -675,20 +740,36 @@ export const MockDraftStore = signalStore(
           cancelTimer();
           const settings = store.settings();
           const resolvedSeed = (seed ?? Date.now()) >>> 0;
-          patchState(store, { phase: "loading", error: null, picks: [], searchQuery: "" });
+          patchState(store, {
+            phase: "loading",
+            error: null,
+            started: null,
+            picks: [],
+            searchQuery: "",
+          });
           try {
             const allRows = await loadRows(settings);
             const rows = buildMarketPool(allRows, settings.mode);
             if (rows.length === 0) throw new Error("No players with rankings available.");
+            const started = describeMockDraft(settings, store.situation());
             const userSlot =
+              started.userSlot ??
               settings.userSlot ??
               1 + Math.floor(createRng(mixSeed(resolvedSeed, -1))() * settings.teams);
             patchState(store, {
               allRows,
               rows,
+              started,
               userSlot,
               seed: resolvedSeed,
-              picks: [],
+              picks: started.keepers.map((keeper) => ({
+                pickNo: keeper.pick_no,
+                round: keeper.round,
+                rosterId: keeper.roster_id ?? null,
+                playerId: keeper.player_id,
+                isUser: false,
+                isKeeper: true,
+              })),
               phase: "drafting",
             });
             runCpu();
@@ -700,8 +781,8 @@ export const MockDraftStore = signalStore(
           }
         },
         draftPlayer(playerId: string): void {
-          if (!store.isUserTurn() || store.pickedIds().has(playerId)) return;
-          if (!store.rowById().has(playerId)) return;
+          if (!store.isUserTurn()) return;
+          if (!store.availableRows().some((r) => r.playerId === playerId)) return;
           addPick(playerId, true);
           patchState(store, { searchQuery: "" });
           runCpu();
@@ -714,7 +795,13 @@ export const MockDraftStore = signalStore(
         },
         restart(): void {
           cancelTimer();
-          patchState(store, { phase: "setup", picks: [], error: null, searchQuery: "" });
+          patchState(store, {
+            phase: "setup",
+            started: null,
+            picks: [],
+            error: null,
+            searchQuery: "",
+          });
         },
         setSearchQuery(searchQuery: string): void {
           patchState(store, { searchQuery });

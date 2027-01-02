@@ -3,7 +3,6 @@ import { draftRounds } from "../../core/utils/pick-ownership.util";
 import { nflSeason, rookieClass } from "../../core/utils/season.util";
 import type { DraftMode } from "../draft/config/mode-weights";
 import type { ManagerHabits } from "../draft/utils/draft-habits.util";
-import { roundForPick } from "../draft/utils/pick-order.util";
 import { modeForLeague } from "../draft/utils/draft-format.util";
 import { predictPicks, type PredictionWeights } from "../draft/utils/pick-prediction.util";
 
@@ -34,9 +33,12 @@ export type MockLeagueShape = Partial<
 export interface MockPick {
   pickNo: number;
   round: number;
-  slot: number;
+  /** The team that made the pick. After a trade it is not the team of the slot. */
+  rosterId: number | null;
   playerId: string;
+  /** Made by the user in this mock, so never a keeper. */
   isUser: boolean;
+  isKeeper: boolean;
 }
 
 export const MOCK_MIN_TEAMS = 4;
@@ -132,29 +134,6 @@ export function defaultSettingsFromLeague(league: MockLeagueShape | null): MockD
     rookieClass: defaultRookieClass(),
     includeProspects: false,
   };
-}
-
-export function isSnakeMode(mode: DraftMode): boolean {
-  return mode !== "rookie";
-}
-
-export function slotForPick(pickNo: number, teams: number, snake: boolean): number {
-  const round = roundForPick(pickNo, teams);
-  const pickInRound = ((pickNo - 1) % teams) + 1;
-  return snake && round % 2 === 0 ? teams - pickInRound + 1 : pickInRound;
-}
-
-export function nextPickForSlot(
-  fromPickNo: number,
-  slot: number,
-  teams: number,
-  snake: boolean,
-  totalPicks: number,
-): number | null {
-  for (let n = Math.max(1, fromPickNo); n <= totalPicks; n++) {
-    if (slotForPick(n, teams, snake) === slot) return n;
-  }
-  return null;
 }
 
 export function marketKey(

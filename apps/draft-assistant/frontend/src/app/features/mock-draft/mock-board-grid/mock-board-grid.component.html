@@ -21,16 +21,24 @@
         </div>
         @for (cell of round; track $index) {
           <div
-            class="flex min-h-14 min-w-0 animate-in flex-col justify-center rounded-[6px] border border-line px-1 py-1 leading-tight pos-tint duration-180 fade-in zoom-in-92 data-empty:animate-none data-empty:border-dashed data-empty:opacity-50 data-mine:outline-2 data-mine:-outline-offset-2 data-mine:outline-primary/45 motion-reduce:animate-none"
+            class="flex min-h-14 min-w-0 animate-in flex-col justify-center rounded-[6px] border border-line px-1 py-1 leading-tight pos-tint duration-180 fade-in zoom-in-92 data-empty:animate-none data-empty:border-dashed data-empty:opacity-50 data-mine:outline-2 data-mine:-outline-offset-2 data-mine:outline-primary/45 not-data-pos:data-traded:border-warning-border data-traded:shadow-[inset_3px_0_0_var(--color-warning-border)] motion-reduce:animate-none"
             [attr.data-pos]="cell.player?.position"
             [attr.data-empty]="!cell.pick || null"
             [attr.data-mine]="cell.isUser || null"
+            [attr.data-traded]="!!cell.tradedTo || null"
             [title]="cell.player?.fullName ?? ''"
           >
             @if (cell.player; as player) {
               <span class="text-2xs truncate">{{ player.firstName }}</span>
               <span class="text-[0.75rem] font-semibold truncate">{{ player.lastName }}</span>
               <span class="text-2xs">{{ player.position }} · {{ cell.pick?.pickNo }}</span>
+            }
+            @if (cell.tradedTo) {
+              <span
+                class="text-2xs font-bold text-warning-fg truncate"
+                [attr.title]="'Now owned by ' + cell.tradedTo"
+                >{{ cell.tradedTo }}</span
+              >
             }
           </div>
         }
@@ -52,14 +60,13 @@
       </select>
     </label>
     <ol class="flex flex-col gap-1" aria-label="Picks of the team">
-      @for (round of rounds(); track $index; let r = $index) {
-        @let cell = round[shownSlot() - 1];
+      @for (cell of teamCells(); track cell.pickNo) {
         <li
           class="grid min-h-10 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2 rounded-[6px] border border-line px-2 py-1 pos-tint data-empty:border-dashed data-empty:opacity-50"
           [attr.data-pos]="cell.player?.position"
           [attr.data-empty]="!cell.pick || null"
         >
-          <span class="text-[0.75rem] text-ink-muted">R{{ r + 1 }}</span>
+          <span class="text-[0.75rem] text-ink-muted">R{{ cell.round }}</span>
           <span class="text-[0.875rem] font-semibold truncate">{{ cell.player?.fullName }}</span>
           @if (cell.player; as player) {
             <span class="text-[0.75rem]">{{ player.position }} · {{ cell.pick?.pickNo }}</span>

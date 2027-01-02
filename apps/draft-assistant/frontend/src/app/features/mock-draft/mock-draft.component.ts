@@ -92,15 +92,20 @@ export class MockDraftComponent {
     const pickInRound = ((pickNo - 1) % teams) + 1;
     const label = `Pick ${pickNo} · R${this.store.currentRound()}.${String(pickInRound).padStart(2, "0")}`;
     if (this.store.isUserTurn()) return `${label} — you're on the clock`;
-    const team = this.store.teamRosters()[this.store.onClockSlot() - 1];
-    return `${label} — ${team?.name ?? "CPU"} is picking…`;
+    return `${label} — ${this.teamName(this.store.onClockRosterId())} is picking…`;
   });
 
   protected readonly userGrade = computed(() => this.store.grades().find((g) => g.isUser) ?? null);
 
   protected readonly hasUserPick = computed(() => this.store.picks().some((p) => p.isUser));
 
-  protected readonly recentPicks = computed(() => [...this.store.picks()].reverse().slice(0, 8));
+  protected readonly recentPicks = computed(() =>
+    this.store
+      .picks()
+      .filter((p) => !p.isKeeper)
+      .reverse()
+      .slice(0, 8),
+  );
 
   protected readonly rookieClasses = rookieClassOptions();
   protected readonly nextClass = defaultRookieClass();
@@ -108,6 +113,11 @@ export class MockDraftComponent {
   protected readonly offersProspects = computed(
     () => this.store.settings().mode === "startup" && canIncludeProspects(),
   );
+
+  protected readonly orderLabel = computed(() => {
+    if (this.store.draft().type !== "linear") return "Snake order";
+    return this.store.settings().mode === "rookie" ? "Linear order (rookie draft)" : "Linear order";
+  });
 
   /** Sleeper allows more teams than the mock. */
   protected readonly cutTeams = computed(() => {
@@ -123,7 +133,7 @@ export class MockDraftComponent {
   });
 
   protected readonly endedEarly = computed(
-    () => this.store.picks().length < this.store.totalPicks(),
+    () => this.store.currentPickNo() <= this.store.totalPicks(),
   );
 
   protected readonly isProspect = isProspect;
@@ -189,7 +199,7 @@ export class MockDraftComponent {
     return this.store.rowById().get(playerId)?.position ?? "";
   }
 
-  protected teamName(slot: number): string {
-    return this.store.teamRosters()[slot - 1]?.name ?? `Team ${slot}`;
+  protected teamName(rosterId: number | null): string {
+    return this.store.teamRosters().find((t) => t.rosterId === rosterId)?.name ?? "CPU";
   }
 }

@@ -174,8 +174,7 @@
         }
 
         <p class="text-ink-muted text-[0.8125rem]">
-          {{ store.snake() ? "Snake order" : "Linear order (rookie draft)" }} ·
-          {{ store.totalPicks() }} picks · {{ scoringLabel() }}
+          {{ orderLabel() }} · {{ store.totalPicks() }} picks · {{ scoringLabel() }}
         </p>
 
         <button z-button class="mt-2 self-start" (click)="start()">
@@ -344,7 +343,7 @@
                   <span class="text-ink-muted text-[0.8125rem]">#{{ p.pickNo }}</span>
                   {{ playerName(p.playerId) }}
                   <span class="text-ink-muted text-[0.8125rem]"
-                    >{{ playerPos(p.playerId) }} · {{ teamName(p.slot) }}</span
+                    >{{ playerPos(p.playerId) }} · {{ teamName(p.rosterId) }}</span
                   >
                 </li>
               } @empty {
@@ -377,7 +376,7 @@
           }
           @if (endedEarly()) {
             <span class="block text-[0.8125rem] font-normal text-ink-muted"
-              >No ranked players were left after pick {{ store.picks().length }}.</span
+              >No ranked players were left after pick {{ store.currentPickNo() - 1 }}.</span
             >
           }
         </span>

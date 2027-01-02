@@ -174,7 +174,7 @@ describe("MockDraftStore", () => {
   it("uses linear order in rookie mode", async () => {
     store.updateSettings({ mode: "rookie", rounds: 2 });
     await store.start(1);
-    expect(store.snake()).toBeFalse();
+    expect(store.draft().type).toBe("linear");
     expect(store.rows().every((r) => r.rookie)).toBeTrue();
   });
 
@@ -185,6 +185,149 @@ describe("MockDraftStore", () => {
     await store.start(1);
     expect(store.phase()).toBe("setup");
     expect(store.error()).toContain("boom");
+  });
+
+  describe("with a draft situation", () => {
+    /** Slots 1 to 8 belong to the rosters 11 to 18. The user is roster 13 in slot 3. */
+    const draft = {
+      type: "snake",
+      slot_to_roster_id: Object.fromEntries(
+        Array.from({ length: 8 }, (_, i) => [String(i + 1), 11 + i]),
+      ),
+    };
+    const trade = (round: number, from: number, to: number) => ({
+      season: "2027",
+      round,
+      roster_id: from,
+      previous_owner_id: from,
+      owner_id: to,
+    });
+    const keeper = (player_id: string, pick_no: number, roster_id: number) => ({
+      player_id,
+      pick_no,
+      roster_id,
+      round: Math.ceil(pick_no / 8),
+      is_keeper: true,
+    });
+    const team = (rosterId: number) => store.teamRosters().find((t) => t.rosterId === rosterId)!;
+    const pickNumbers = (rosterId: number) => team(rosterId).players.map((p) => p.pick.pickNo);
+    /** Returns the numbers of the picks that the user was on the clock for. */
+    const draftToTheEnd = (): number[] => {
+      const turns: number[] = [];
+      while (store.phase() === "drafting") {
+        turns.push(store.currentPickNo());
+        store.draftPlayer(store.recommendations()[0].row.playerId);
+      }
+      return turns;
+    };
+
+    it("REQ-MD-23: the user picks for an acquired pick and is skipped for one traded away", async () => {
+      store.setSituation({ draft, tradedPicks: [trade(1, 11, 13), trade(2, 13, 15)] });
+      await store.start(1);
+      expect(store.currentPickNo()).toBe(1);
+      expect(store.userNextPickNumber()).toBe(3);
+      expect(draftToTheEnd()).toEqual([1, 3, 19, 30]);
+      expect(pickNumbers(13)).toEqual([1, 3, 19, 30]);
+      expect(pickNumbers(11)).toEqual([16, 17, 32]);
+      expect(pickNumbers(15)).toEqual([5, 12, 14, 21, 28]);
+      expect(store.userRosterByPosition().flatMap((g) => g.rows).length).toBe(4);
+    });
+
+    it("REQ-MD-17: a traded pick stays in its column and names the new owner", async () => {
+      store.setSituation({ draft, tradedPicks: [trade(1, 11, 13), trade(2, 13, 15)] });
+      await store.start(1);
+      draftToTheEnd();
+      const [first, second] = store.boardGrid();
+      expect(first[0]).toEqual(jasmine.objectContaining({ pickNo: 1, isUser: true }));
+      expect(first[0].tradedTo).toBe("You");
+      expect(first[0].pick?.pickNo).toBe(1);
+      expect(second[2]).toEqual(jasmine.objectContaining({ pickNo: 14, isUser: false }));
+      expect(second[2].tradedTo).toBe("CPU 5");
+      expect(first[1].tradedTo).toBeNull();
+    });
+
+    it("REQ-MD-23: keepers are gone and the picks they cost are skipped", async () => {
+      store.setSituation({ draft, keepers: [keeper("p1", 2, 12), keeper("p2", 14, 13)] });
+      await store.start(1);
+      expect(store.currentPickNo()).toBe(3);
+      expect(store.userNextPickNumber()).toBe(19);
+      expect(store.playerList().some((r) => ["p1", "p2"].includes(r.row.playerId))).toBeFalse();
+      expect(draftToTheEnd()).toEqual([3, 19, 30]);
+      expect(store.picks().length).toBe(32);
+      expect(new Set(store.picks().map((p) => p.playerId)).size).toBe(32);
+      expect([...pickNumbers(13)].sort((a, b) => a - b)).toEqual([3, 14, 19, 30]);
+      expect(store.boardGrid()[1][2].pick?.playerId).toBe("p2");
+    });
+
+    it("REQ-MD-18: a keeper in the last pick ends the draft one pick earlier", async () => {
+      store.setSituation({ draft, keepers: [keeper("p1", 32, 11)] });
+      await store.start(1);
+      draftToTheEnd();
+      expect(store.phase()).toBe("complete");
+      expect(store.picks().length).toBe(32);
+    });
+
+    it("REQ-MD-16: undo keeps the keepers and gives the same draft again", async () => {
+      store.setSituation({
+        draft,
+        tradedPicks: [trade(4, 13, 11)],
+        keepers: [keeper("p2", 14, 13)],
+      });
+      await store.start(1);
+      const turns = draftToTheEnd();
+      expect(turns).toEqual([3, 19]);
+      const drafted = store.picks().map((p) => p.playerId);
+      store.undo();
+      expect(store.currentPickNo()).toBe(19);
+      expect(store.picks().filter((p) => p.isKeeper).length).toBe(1);
+      draftToTheEnd();
+      expect(store.picks().map((p) => p.playerId)).toEqual(drafted);
+      store.undo();
+      store.undo();
+      store.undo();
+      expect(store.currentPickNo()).toBe(3);
+    });
+
+    it("REQ-MD-19: the grade counts acquired picks for the new owner", async () => {
+      store.setSituation({ draft, tradedPicks: [1, 2, 3, 4].map((r) => trade(r, 11, 13)) });
+      await store.start(1);
+      draftToTheEnd();
+      const grades = new Map(store.grades().map((g) => [g.name, g]));
+      expect(grades.size).toBe(8);
+      expect(grades.get("CPU 1")!.value).toBe(0);
+      expect(grades.get("You")!.value).toBeGreaterThan(grades.get("CPU 2")!.value);
+      expect(grades.get("You")!.isUser).toBeTrue();
+    });
+
+    it("REQ-MD-23: the chosen team decides the seat, and a player kept from outside the pool has a name", async () => {
+      store.updateSettings({ mode: "rookie", rounds: 2 });
+      store.setSituation({ draft, userRosterId: 15, keepers: [keeper("p2", 1, 11)] });
+      await store.start(1);
+      expect(store.rows().some((r) => r.playerId === "p2")).toBeFalse();
+      expect(team(11).players[0].row?.fullName).toBe("Player 2");
+      expect(store.currentPickNo()).toBe(5);
+      expect(team(15).name).toBe("You");
+    });
+
+    it("REQ-MD-23: a draft keeps the situation that it started with", async () => {
+      store.setSituation({ draft, userRosterId: 15 });
+      await store.start(1);
+      store.setSituation(null);
+      expect(store.currentPickNo()).toBe(5);
+      expect(store.isUserTurn()).toBeTrue();
+      expect(draftToTheEnd()).toEqual([5, 12, 21, 28]);
+      store.restart();
+      await store.start(1);
+      expect(store.currentPickNo()).toBe(3);
+    });
+
+    it("REQ-MD-23: another league ends the situation", async () => {
+      store.setSituation({ draft, userRosterId: 15 });
+      store.setLeague(null);
+      store.updateSettings(SETTINGS);
+      await store.start(1);
+      expect(store.currentPickNo()).toBe(3);
+    });
   });
 
   describe("like my league mates", () => {
