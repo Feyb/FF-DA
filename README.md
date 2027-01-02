@@ -87,6 +87,7 @@ The site is deployed to **GitHub Pages** via **GitHub Actions** using the offici
    - Restores the last good data from the Actions cache, fetches all sources fresh (`sync-all.mjs`) and saves the result back to the cache. Failed sources fall back to their cached data and show up as warnings in the run summary.
    - Builds the Angular app with `--base-href /FF-DA/` so all asset and route paths are relative to the project sub-path.
    - Runs the browser tests against the build. A failure stops the deploy.
+   - Checks the format and the code style and runs the unit tests in a job of its own. A failure stops the deploy too.
    - Uploads the build output as a Pages artifact.
    - Deploys the artifact to GitHub Pages.
 2. The **Probe data sources** workflow (`.github/workflows/probe-sources.yml`, manual) checks whether the scraped sources (KTC, Flock) are reachable from GitHub runners.

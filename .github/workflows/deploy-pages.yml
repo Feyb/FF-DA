@@ -36,6 +36,28 @@ env:
     apps/draft-assistant/frontend/src/assets/sleeper-stats
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run draft-assistant:fmt:check
+
+      - run: pnpm run draft-assistant:lint
+
+      - name: Run the unit tests
+        run: pnpm --dir apps/draft-assistant/frontend run test:ci
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -108,7 +130,7 @@ jobs:
           path: apps/draft-assistant/frontend/dist/browser
 
   deploy:
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

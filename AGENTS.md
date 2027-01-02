@@ -20,7 +20,7 @@ Everything else has its own place:
 
 - A decision with real alternatives goes into `docs/adr/`, with a one-line pointer in the code.
 - The meaning of a fantasy or app term goes into `GLOSSARY.md`.
-- Requirement numbers (`REQ-…`) stay in `REQUIREMENTS.md` and test names.
+- Requirement numbers (`REQ-…`) stay in `REQUIREMENTS.md` and test names; `pnpm draft-assistant:lint` checks this.
 
 Copied Zard UI components (`shared/components/<zard name>`, `shared/core`, `shared/utils`) keep their upstream comments.
 

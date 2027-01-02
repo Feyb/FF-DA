@@ -22,6 +22,10 @@ File issues only into the user's own repo. Never file into `mattpocock/skills` (
 
 This repo does not use pull requests. Finished work is pushed directly to `main`, which deploys the site. Commit messages name the issue, and the issue is closed with a comment once its work is on `main`.
 
+## Cutting tickets
+
+Tickets on the same frontier are built in parallel, blind to each other. When two of them need the same calculation, data reading or rule, that shared part gets its own ticket, which blocks both. Name the shared part in the blocked tickets, so that they call it.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
