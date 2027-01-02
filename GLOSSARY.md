@@ -107,6 +107,10 @@ The view of a manager's draft habits, most drafted players and positions by roun
 A player with the chance that a manager takes him with a certain pick, after the picks before it.
 Code: `predictPicks()`.
 
+**Habit factor**
+How much more or less likely a manager's habits make one player with one pick, from 0.67 to 1.5.
+Code: `oddsHabitFactors()`. Not used in the survival odds while the backtest shows no clear gain.
+
 ## Draft ranking terms
 
 **Draft score**

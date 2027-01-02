@@ -148,6 +148,8 @@ export interface ScoreBoardInput {
   opponentPicks: readonly number[] | null;
   needMultipliers: ReadonlyMap<string, number>;
   hazardFactors: Readonly<Record<string, number>>;
+  /** By player, one per opponent pick (`oddsHabitFactors`). */
+  habitFactors?: ReadonlyMap<string, readonly number[]>;
   avoidIds: ReadonlySet<string> | null;
 }
 
@@ -168,7 +170,10 @@ export function scoreBoard(input: ScoreBoardInput): Map<string, PlayerScore> {
       // No expected pick means "not in this draft", e.g. veterans in a rookie draft.
       const expected = board.expected.get(row.playerId);
       if (!expected) continue;
-      const p = pStillAvailable(expected, opponentPicks, input.hazardFactors[row.position]);
+      const p = pStillAvailable(expected, opponentPicks, {
+        hazardFactor: input.hazardFactors[row.position],
+        habitFactors: input.habitFactors?.get(row.playerId),
+      });
       survival.set(row.playerId, p);
       const goneBefore = gone.get(row.position) ?? 1;
       const soFar = bestIfWaiting.get(row.position) ?? 0;
