@@ -3,7 +3,6 @@ import { extname, join } from "node:path";
 import type { BrowserContext, Route } from "@playwright/test";
 
 const DIR = join(__dirname, "../recordings");
-const APP_PATH = "/FF-DA/";
 
 const TYPES: Record<string, string> = {
   ".css": "text/css",
@@ -95,14 +94,14 @@ export function missingMessage(missing: string[]): string {
 }
 
 const isSyncedData = (path: string): boolean =>
-  path.startsWith(`${APP_PATH}assets/`) && path.endsWith(".json");
+  path.startsWith("/assets/") && path.endsWith(".json");
 
 const withoutQuery = (address: string): string => address.split("?")[0];
 
 function addressOf(url: string): string {
   if (!/^https?:/.test(url)) return url;
   const { host, pathname, search } = new URL(url);
-  return isSyncedData(pathname) ? pathname.slice(APP_PATH.length) : host + pathname + search;
+  return isSyncedData(pathname) ? pathname.slice(1) : host + pathname + search;
 }
 
 function fileOf(address: string): string | undefined {
