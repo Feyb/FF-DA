@@ -9,7 +9,7 @@ import { DraftStore } from "../draft.store";
 
 const SHORT_LIST = 4;
 
-/** Who the managers before the user's next turn will probably take */
+/** Who the managers before the user's next turn will probably take. */
 @Component({
   selector: "app-likely-picks-card",
   templateUrl: "./likely-picks-card.component.html",

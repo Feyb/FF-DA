@@ -188,7 +188,6 @@ export const MockDraftStore = signalStore(
     return {
       leagueMatesAvailable: computed(() => appStore.selectedLeague() !== null),
       mateBySlot,
-      /** Only slots whose league mate has a history. */
       habitsBySlot: computed((): Map<number, ManagerHabits> => {
         const { mode, format } = store.settings();
         const current = {

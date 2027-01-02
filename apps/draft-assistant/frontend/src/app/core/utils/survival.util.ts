@@ -64,7 +64,6 @@ export interface HazardFactors {
   habitFactors?: readonly number[];
 }
 
-/** The hazard of each of these picks. */
 export function pickHazards(
   expected: ExpectedPick,
   pickNumbers: readonly number[],

@@ -40,7 +40,6 @@ export interface LikelyPlayer {
 export interface LikelyPicks extends UpcomingPick {
   managerId: string | null;
   isOnClock: boolean;
-  /** Finished drafts behind the chances. */
   draftCount: number;
   players: LikelyPlayer[];
 }

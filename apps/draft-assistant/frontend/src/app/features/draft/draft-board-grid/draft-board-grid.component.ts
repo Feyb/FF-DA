@@ -46,11 +46,9 @@ export class DraftBoardGridComponent {
   readonly currentUserId = input<string | null>(null);
   readonly isLoading = input<boolean>(false);
   readonly tierSource = input<TierSource>("flock");
-  /** The draft habits of the manager of each roster. */
   readonly managerNotes = input<ReadonlyMap<number, BoardNote>>(new Map());
   readonly followCurrentPick = input<boolean>(true);
 
-  /** The roster ID of the tapped manager. */
   readonly managerOpened = output<number>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

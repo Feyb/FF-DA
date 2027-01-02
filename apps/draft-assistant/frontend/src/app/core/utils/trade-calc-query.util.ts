@@ -15,7 +15,6 @@ export function encodeCalcSelection(sel: CalcSelection): string {
   return `${sel.partnerRosterId ?? ""}~${sel.give.join(",")}~${sel.get.join(",")}`;
 }
 
-/** Query parameters that open the calculator with this player on the side of his team. */
 export function calcQueryFor(playerId: string, rosterId: number, userRosterId: number) {
   const selection: CalcSelection =
     rosterId === userRosterId

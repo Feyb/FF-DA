@@ -16,7 +16,7 @@ interface SeasonAdp {
 
 const NO_ADP: AdpByDraft = new Map();
 
-/** The habits of the managers in the opened draft, for the board and the profile */
+/** The habits of the managers in the opened draft, for the board and the profile. */
 @Injectable()
 export class ManagerProfilesService {
   private readonly draft = inject(DraftStore);

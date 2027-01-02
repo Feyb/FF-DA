@@ -25,12 +25,7 @@ interface Answer {
   body: unknown;
 }
 
-/**
- * Answers every request that leaves the app, and every synced data file under `assets/`.
- *
- * An address is a full URL or `assets/…`. An answer given for an address without a query counts
- * for every query. `e2e/README.md` explains the files.
- */
+/** An answer for an address without a query counts for every query. See `e2e/README.md`. */
 export class Recordings {
   private readonly answers = new Map<string, Answer>();
   private readonly requested: string[] = [];

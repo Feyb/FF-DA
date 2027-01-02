@@ -1,6 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
 
-/** The player list of the draft page. */
 export class Board {
   readonly list: Locator;
 

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/c
 import { ZardButtonComponent } from "@/shared/components/button";
 import { DraftHistoryStore } from "../../../core/services/draft-history/draft-history.store";
 
-/** One line under the board about the stored draft history (REQ-HIST-06, REQ-HIST-07). */
+/** One line under the board about the stored draft history. */
 @Component({
   selector: "app-draft-history-status",
   templateUrl: "./draft-history-status.component.html",
