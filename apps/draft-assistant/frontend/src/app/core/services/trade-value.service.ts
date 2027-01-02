@@ -11,6 +11,7 @@ import {
   SleeperTradedPick,
 } from "../models";
 import type { OwnedPick, TradeAsset } from "../models/trade.models";
+import { parseFcPickEntry, type PickTier } from "../utils/pick-name.util";
 import { buildOwnedPicks, draftRounds, pickSeasons } from "../utils/pick-ownership.util";
 
 export { buildOwnedPicks, draftRounds, pickSeasons };
@@ -21,7 +22,6 @@ import { PlayerNormalizationService } from "./player-normalization.service";
 
 export const SOURCE_WEIGHTS = { fc: 0.35, ktc: 0.35, flock: 0.15, fp: 0.15 } as const;
 export type TradeValueSource = keyof typeof SOURCE_WEIGHTS;
-export type PickTier = "Early" | "Mid" | "Late";
 
 /** Sleeper `league.settings.type`: 0 redraft, 1 keeper, 2 dynasty. */
 export function isRedraftLeague(league: Pick<League, "settings">): boolean {
@@ -57,40 +57,6 @@ export function buildRankToValueCurve(values: readonly number[]): (rank: number)
     const frac = idx - lo;
     return sorted[lo] + (sorted[lo + 1] - sorted[lo]) * frac;
   };
-}
-
-export interface ParsedFcPick {
-  season: string;
-  round: number;
-  tier: PickTier | null;
-}
-
-/**
- * FantasyCalc names picks "2027 1st", "2027 1st (Early)", "2026 Early 1st" or "2026 Pick 1.05";
- * the generic id is `FP_{season}_{round}`.
- */
-export function parseFcPickEntry(
-  entry: Pick<FantasyCalcPlayer, "playerName" | "sleeperId">,
-): ParsedFcPick | null {
-  const name = entry.playerName.trim();
-  const tiered =
-    /^(\d{4})\s+(?:(Early|Mid|Late)\s+)?(\d+)(?:st|nd|rd|th)\b(?:\s+\((Early|Mid|Late)\))?/i.exec(
-      name,
-    );
-  if (tiered) {
-    const word = tiered[2] ?? tiered[4];
-    const tier = word ? ((word[0].toUpperCase() + word.slice(1).toLowerCase()) as PickTier) : null;
-    return { season: tiered[1], round: Number(tiered[3]), tier };
-  }
-  const slot = /^(\d{4})\s+(?:Pick|Round)\s+(\d+)\.(\d+)/i.exec(name);
-  if (slot) {
-    const pickNo = Number(slot[3]);
-    const tier: PickTier = pickNo <= 4 ? "Early" : pickNo <= 8 ? "Mid" : "Late";
-    return { season: slot[1], round: Number(slot[2]), tier };
-  }
-  const generic = /^FP_(\d{4})_(\d+)$/.exec(entry.sleeperId ?? "");
-  if (generic) return { season: generic[1], round: Number(generic[2]), tier: null };
-  return null;
 }
 
 const pickKey = (season: string, round: number, tier: PickTier | null): string =>

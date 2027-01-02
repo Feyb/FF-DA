@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { fetchJson } from "./lib/fetch-json.mjs";
 import { runWhenStarted } from "./lib/nflverse.mjs";
 import { writeList } from "./lib/ranking-list.mjs";
+import { warnUnknownNames } from "./lib/source-names.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -80,6 +81,7 @@ export async function syncFantasyCalc(dir = OUTPUT_DIR) {
       await writeList(resolve(dir, output), players);
       metadata.formats[key] = { output, count: players.length, params };
       console.log(`[fc-sync] wrote ${players.length} players to ${output}`);
+      warnUnknownNames(output, players);
     } catch (error) {
       if (STRICT) throw error;
       errors.push(`${key}: ${error.message}`);

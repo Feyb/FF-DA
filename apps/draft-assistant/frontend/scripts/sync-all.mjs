@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 import { appendFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { UNKNOWN_NAMES } from "./lib/source-names.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const STRICT = (process.env.SYNC_STRICT ?? "false").toLowerCase() === "true";
@@ -42,11 +43,13 @@ function runScript(name, script) {
     });
     let tail = "";
     const outdated = [];
+    const unknown = [];
     const keep = (chunk) => {
       const text = chunk.toString();
       for (const line of text.split("\n")) {
         if (line.trim()) console.log(`[${name}] ${line}`);
         if (line.includes("ignored as outdated")) outdated.push(line.trim());
+        if (line.includes(UNKNOWN_NAMES)) unknown.push(line.trim());
       }
       tail = (tail + text).slice(-600);
     };
@@ -55,7 +58,7 @@ function runScript(name, script) {
     child.on("close", (code) => {
       const lastLine = tail.trim().split("\n").pop() ?? "";
       const seconds = (Date.now() - started) / 1000;
-      resolveRun({ name, ok: code === 0, code, seconds, lastLine, outdated });
+      resolveRun({ name, ok: code === 0, code, seconds, lastLine, outdated, unknown });
     });
   });
 }
@@ -100,6 +103,7 @@ async function writeSummary(results) {
     "",
     "⚠️ = failed this run; the previous data for that source is used.",
     ...results.flatMap((r) => r.outdated.map((line) => `- ${line}`)),
+    ...results.flatMap((r) => r.unknown.map((line) => `- ⚠️ ${r.name}: ${line}`)),
   ];
   if (process.env.GITHUB_STEP_SUMMARY)
     await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
@@ -117,7 +121,9 @@ for (const f of failed) {
     console.log(`::warning title=Data sync: ${f.name}::${f.lastLine}`);
 }
 if (process.env.GITHUB_ACTIONS) {
-  for (const r of results)
+  for (const r of results) {
     for (const line of r.outdated) console.log(`::notice title=Outdated data: ${r.name}::${line}`);
+    for (const line of r.unknown) console.log(`::warning title=Unknown names: ${r.name}::${line}`);
+  }
 }
 if (failed.length === results.length || (STRICT && failed.length)) process.exitCode = 1;

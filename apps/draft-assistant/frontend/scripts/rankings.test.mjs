@@ -155,6 +155,25 @@ test("REQ-SRC-03: a failed or empty FantasyCalc download keeps the last list", a
   assert.equal(gibbs.value, 12090);
 });
 
+test("REQ-SRC-18: FantasyCalc names that the app cannot read give a warning", async (t) => {
+  const pick = (name) => ({ player: { name, position: "PICK" }, value: 5000 });
+  const log = t.mock.method(console, "warn", () => {});
+  const syncWith = async (entries) => {
+    answerWith(t, { "": JSON.stringify(entries) });
+    await syncFantasyCalc(await emptyDir());
+    return log.mock.calls.splice(0).map((call) => call.arguments[0]);
+  };
+
+  const known = ["2027 1st", "2027 1st (Early)", "2026 Early 1st", "2026 Pick 1.05"];
+  assert.deepEqual(await syncWith([GIBBS, ...known.map(pick)]), []);
+
+  const [warning] = await syncWith([
+    pick("2027 1st [Early]"),
+    { ...GIBBS, player: { ...GIBBS.player, position: "HB" } },
+  ]);
+  assert.match(warning, /pick "2027 1st \[Early\]", position "HB"/);
+});
+
 /** The FFC answer for Half-PPR on 1 January 2027, cut to one player. */
 const ffcAnswer = (meta = {}) =>
   JSON.stringify({

@@ -244,6 +244,7 @@ the backtest: [`docs/adr/0012-habits-must-prove-themselves.md`](docs/adr/0012-ha
 - **REQ-SRC-15** — The link "Rankings by FantasyPros" stands in the draft's player list, in the player details and in a comparison that shows FP Rank.
 - **REQ-SRC-16** — A player on injured reserve stays in every player list as long as he has an NFL team. Players whom Sleeper marks as inactive and without a team are left out.
 - **REQ-SRC-17** — A player is a rookie when KTC says so. For a player whom KTC does not list, the rookie year of Sleeper decides: it must be the season of the league.
+- **REQ-SRC-18** — When KTC, Flock or FantasyCalc uses a position, or FantasyCalc a pick name, that the app cannot read completely, the sync still writes the list and the sync summary shows a warning with the names.
 
 ## NFL data (NFL)
 

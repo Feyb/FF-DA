@@ -1,9 +1,6 @@
 import type { DraftPlayerRow, FantasyCalcPlayer } from "../../core/models";
-import {
-  buildPickValueTable,
-  type PickTier,
-  resolvePickValue,
-} from "../../core/services/trade-value.service";
+import { buildPickValueTable, resolvePickValue } from "../../core/services/trade-value.service";
+import type { PickTier } from "../../core/utils/pick-name.util";
 
 /** The middle of each third of a round in the 12-team leagues that FantasyCalc values. */
 const TIER_MIDDLES: [PickTier, number][] = [

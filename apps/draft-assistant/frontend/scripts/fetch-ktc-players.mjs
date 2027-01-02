@@ -5,6 +5,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { warnUnknownNames } from "./lib/source-names.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -187,6 +188,7 @@ async function run() {
       await writeJsonFile(outputPath, players);
       metadata.formats[cfg.key] = { ...stats, output: cfg.output };
       console.log(`[ktc-sync] wrote ${players.length} players to ${outputPath}`);
+      warnUnknownNames(cfg.output, players);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error(`[ktc-sync] failed format "${cfg.key}": ${message} (existing file kept)`);
