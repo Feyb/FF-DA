@@ -7,6 +7,7 @@ import { ZardSidebarImports } from "@/shared/components/sidebar";
 
 import { SleeperImageDirective } from "../../directives/sleeper-image.directive";
 import { injuryBadge } from "../../utils/tones";
+import { TradeHintBadgeComponent } from "../trade-hint-badge/trade-hint-badge.component";
 import { PlayerSidebarService } from "./player-sidebar.service";
 
 @Component({
@@ -17,6 +18,7 @@ import { PlayerSidebarService } from "./player-sidebar.service";
     ZardButtonComponent,
     ZardSidebarImports,
     SleeperImageDirective,
+    TradeHintBadgeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "block shrink-0" },
@@ -51,6 +53,7 @@ import { PlayerSidebarService } from "./player-sidebar.service";
           <ng-icon name="lucideX" />
         </button>
       </div>
+      <app-trade-hint-badge class="px-2 pb-2 empty:hidden" [playerId]="playerId()" />
     </div>
     <z-sidebar-separator class="data-[orientation=horizontal]:w-auto" />
   `,

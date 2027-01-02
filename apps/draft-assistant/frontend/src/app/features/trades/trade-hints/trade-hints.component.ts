@@ -1,6 +1,8 @@
 import { DecimalPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
+import { RouterLink } from "@angular/router";
+import { NgIcon } from "@ng-icons/core";
 import { map, of, switchMap } from "rxjs";
 import { ZardBadgeComponent } from "@/shared/components/badge";
 import { ZardButtonComponent } from "@/shared/components/button";
@@ -14,6 +16,7 @@ import { signed } from "../../../core/utils/format.util";
 import { togglePositionFilter } from "../../../core/utils/position-filter.util";
 import { HINT_POSITIONS, type HintPosition } from "../../../core/utils/trade-hint.util";
 import { LoadingStateComponent } from "../../../shared/components/loading-state";
+import { calcQueryFor } from "../trade-calculator/trade-calculator.util";
 import { TradesStore } from "../trades.store";
 
 @Component({
@@ -21,7 +24,14 @@ import { TradesStore } from "../trades.store";
   host: { class: "flex flex-col gap-4" },
   templateUrl: "./trade-hints.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, ZardBadgeComponent, ZardButtonComponent, LoadingStateComponent],
+  imports: [
+    DecimalPipe,
+    NgIcon,
+    RouterLink,
+    ZardBadgeComponent,
+    ZardButtonComponent,
+    LoadingStateComponent,
+  ],
 })
 export class TradeHintsComponent {
   private readonly store = inject(TradesStore);
@@ -65,14 +75,17 @@ export class TradeHintsComponent {
         const owner = owners.get(id);
         const isMine = owner?.rosterId === userRosterId;
         // Free agents are on the Waivers page.
-        if (!owner || isMine !== (hint.kind === "sell")) return [];
+        if (!owner || userRosterId === null || isMine !== (hint.kind === "sell")) return [];
         const { name, position, team } = this.catalog.info(id);
         const trend = this.trends()?.get(id) ?? null;
         const periods = [
           { label: "Last 4 weeks", points: hint.recent },
           { label: "Season", points: hint.season },
         ];
-        return [{ id, name, position, team, owner: owner.name, trend, periods, ...hint }];
+        const calcQuery = calcQueryFor(id, owner.rosterId, userRosterId);
+        return [
+          { id, name, position, team, owner: owner.name, trend, periods, calcQuery, ...hint },
+        ];
       })
       .sort((a, b) => Math.abs(b.recent.difference) - Math.abs(a.recent.difference));
   });

@@ -1,9 +1,12 @@
 import type { Page } from "@playwright/test";
 import type { NflverseExpectedPoints } from "../src/app/core/adapters/nflverse/nflverse.service";
+import { Board } from "./support/board";
+import { addDraft } from "./support/draft";
 import { addLeague, type LeagueOptions, USER } from "./support/league";
 import { playerNamed, SLEEPER } from "./support/players";
 import type { Recordings } from "./support/recordings";
 import { expect, test } from "./support/test";
+import { addEmptyWeeklyStats } from "./support/weekly-stats";
 
 const EXPECTED_POINTS = "assets/nflverse/expected-points.json";
 
@@ -200,4 +203,128 @@ test("REQ-BS-10: suggestions stay the same, and the data loads only with the tab
 
   await expect(trades.first()).toBeVisible();
   expect(await trades.allInnerTexts()).toEqual(before);
+});
+
+const details = (page: Page) => page.getByRole("complementary", { name: "Player details" });
+const calculatorSide = (page: Page, name: string) =>
+  page.getByRole("region", { name }).getByRole("listitem");
+const partner = (page: Page) =>
+  page.getByRole("combobox", { name: "Trade partner" }).locator("option:checked");
+
+// On a phone the open details cover the list.
+const closeDetails = (page: Page) =>
+  details(page).getByRole("button", { name: "Close player details" }).click();
+
+async function openOnTeamPage(page: Page, name: string, manager?: string): Promise<void> {
+  if (manager) await page.getByRole("combobox", { name: "Roster" }).selectOption(manager);
+  await page.getByRole("button", { name: `${name} stats` }).click();
+  await expect(details(page).getByRole("heading", { name })).toBeVisible();
+}
+
+test("REQ-BS-13: a listed player opens in the calculator on his side", async ({
+  app,
+  data,
+  page,
+}) => {
+  const league = addLeague(data, { rosters: ROSTERS });
+  await app.open("/trades", { league });
+  await openTab(page);
+
+  await player(page, "Christian Watson")
+    .getByRole("button", { name: "Open in calculator" })
+    .click();
+  await expect(partner(page)).toHaveText("Manager 3");
+  await expect(calculatorSide(page, "Manager 3 gives")).toContainText(["Christian Watson"]);
+  await expect(calculatorSide(page, "You give")).toHaveText(["No assets yet."]);
+
+  await openTab(page);
+  await player(page, "James Cook III").getByRole("button", { name: "Open in calculator" }).click();
+  await expect(calculatorSide(page, "You give")).toContainText(["James Cook III"]);
+  await expect(calculatorSide(page, "Manager 10 gives")).toHaveText(["No assets yet."]);
+});
+
+test("REQ-BS-11: the team's player details show the badge only for a player with a hint", async ({
+  app,
+  data,
+  page,
+}) => {
+  for (const name of ["James Cook III", "Josh Allen", "Breece Hall"])
+    addEmptyWeeklyStats(data, name);
+  const league = addLeague(data, { rosters: ROSTERS });
+  await app.open("/team", { league });
+
+  await openOnTeamPage(page, "James Cook III");
+  await expect(details(page).getByText("Sell high")).toBeVisible();
+  await closeDetails(page);
+
+  await openOnTeamPage(page, "Josh Allen");
+  await expect(details(page).getByText(/Sell high|Buy low/)).toHaveCount(0);
+  await expect(details(page).getByRole("button", { name: "Open in calculator" })).toHaveCount(0);
+  await closeDetails(page);
+
+  await openOnTeamPage(page, "Breece Hall", "Manager 2");
+  await expect(details(page).getByText("Buy low")).toBeVisible();
+  await expect(
+    details(page).getByText("-7.2 points per game against expected, last 4 weeks"),
+  ).toBeVisible();
+});
+
+test("REQ-BS-13: the player details open him in the calculator on his side", async ({
+  app,
+  data,
+  page,
+}) => {
+  for (const name of ["James Cook III", "Breece Hall"]) addEmptyWeeklyStats(data, name);
+  const league = addLeague(data, { rosters: ROSTERS });
+  await app.open("/team", { league });
+
+  await openOnTeamPage(page, "Breece Hall", "Manager 2");
+  await details(page).getByRole("button", { name: "Open in calculator" }).click();
+  await expect(partner(page)).toHaveText("Manager 2");
+  await expect(calculatorSide(page, "Manager 2 gives")).toContainText(["Breece Hall"]);
+
+  await page.goBack();
+  await openOnTeamPage(page, "James Cook III");
+  await details(page).getByRole("button", { name: "Open in calculator" }).click();
+  await expect(calculatorSide(page, "You give")).toContainText(["James Cook III"]);
+});
+
+test("REQ-BS-14: the draft's player details show the badge, but no trade for a free agent", async ({
+  app,
+  data,
+  page,
+}) => {
+  for (const name of ["Breece Hall", "Rhamondre Stevenson"]) addEmptyWeeklyStats(data, name);
+  const league = addLeague(data, { rosters: ROSTERS });
+  addDraft(data, { league });
+  await app.open("/draft", { league });
+  const board = new Board(page);
+  const open = async (name: string) => {
+    await board.list.getByRole("textbox", { name: "Search players" }).fill(name);
+    await board.rows.filter({ hasText: name }).click();
+  };
+
+  await open("Breece Hall");
+  await expect(details(page).getByText("Buy low")).toBeVisible();
+  await expect(details(page).getByRole("button", { name: "Open in calculator" })).toBeVisible();
+  await closeDetails(page);
+
+  await open("Rhamondre Stevenson");
+  await expect(details(page).getByText("Buy low")).toBeVisible();
+  await expect(details(page).getByRole("button", { name: "Open in calculator" })).toHaveCount(0);
+});
+
+test.describe("player details in the offseason", () => {
+  test.use({ now: "2027-03-01T12:00:00Z" });
+
+  test("REQ-BS-12: the badge names the last season", async ({ app, data, page }) => {
+    addEmptyWeeklyStats(data, "James Cook III");
+    data.set(`${SLEEPER}/state/nfl`, { week: 0, season: "2027", season_type: "off" });
+    data.set(`${SLEEPER}/user/${USER.user_id}/leagues/nfl/2027`, []);
+    const league = addLeague(data, { rosters: ROSTERS, status: "complete" });
+    await app.open("/team", { league });
+
+    await openOnTeamPage(page, "James Cook III");
+    await expect(details(page).getByText("end of season 2026")).toBeVisible();
+  });
 });

@@ -21,6 +21,7 @@ import { StorageService } from "../../../core/services/storage.service";
 import { TradesStore } from "../trades.store";
 import {
   CALC_MAX_ASSETS,
+  CALC_QUERY_PARAM,
   type CalcSide,
   decodeCalcSelection,
   encodeCalcSelection,
@@ -28,7 +29,6 @@ import {
   resolveSideAssets,
 } from "./trade-calculator.util";
 
-export const CALC_QUERY_PARAM = "calc";
 const CALC_STORAGE_PREFIX = "draftAssistant.tradeCalc.";
 const SEARCH_LIMIT = 8;
 
@@ -168,7 +168,7 @@ export class TradeCalculatorComponent {
     const valid = (sel: typeof fromUrl) =>
       sel &&
       sel.partnerRosterId !== ctx.userRosterId &&
-      ctx.teams.some((t) => t.rosterId === sel.partnerRosterId)
+      (sel.partnerRosterId === null || ctx.teams.some((t) => t.rosterId === sel.partnerRosterId))
         ? sel
         : null;
     const sel = valid(fromUrl) ?? valid(saved);

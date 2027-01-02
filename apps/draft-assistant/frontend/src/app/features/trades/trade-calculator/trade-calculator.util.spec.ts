@@ -2,6 +2,7 @@ import type { TradeAsset, TradeTeamInput } from "../../../core/models/trade.mode
 import { consolidatedValue, isFair } from "../trade-engine.util";
 import {
   CALC_MAX_ASSETS,
+  calcQueryFor,
   decodeCalcSelection,
   encodeCalcSelection,
   evaluateCalcTrade,
@@ -141,6 +142,12 @@ describe("trade-calculator.util", () => {
 
     it("handles empty sides", () => {
       expect(decodeCalcSelection("3~~")).toEqual({ partnerRosterId: 3, give: [], get: [] });
+    });
+
+    it("REQ-BS-13: puts a player on the side of his team, without a partner for my own", () => {
+      expect(calcQueryFor("42", 5, 1)).toEqual({ calc: "5~~42" });
+      expect(calcQueryFor("42", 1, 1)).toEqual({ calc: "~42~" });
+      expect(decodeCalcSelection("~42~")).toEqual({ partnerRosterId: null, give: ["42"], get: [] });
     });
 
     it("rejects malformed input", () => {

@@ -2,6 +2,8 @@
 
 import { Component, input, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { of } from "rxjs";
+import { TradeHintService } from "../../../core/services/trade-hint.service";
 import { buildMockRow } from "../../mock-draft/mock-draft.testing";
 import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
 import { DraftStore } from "../draft.store";
@@ -50,7 +52,12 @@ describe("PlayerDetailDrawerComponent", () => {
       wcsExplanationByPlayer: signal(new Map()),
       selectDetailPlayer: () => undefined,
     };
-    TestBed.configureTestingModule({ providers: [{ provide: DraftStore, useValue: store }] });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: DraftStore, useValue: store },
+        { provide: TradeHintService, useValue: { report$: of(null) } },
+      ],
+    });
     TestBed.overrideComponent(PlayerDetailDrawerComponent, {
       remove: { imports: [PlayerStatsPanelComponent] },
       add: { imports: [StatsPanelStub] },

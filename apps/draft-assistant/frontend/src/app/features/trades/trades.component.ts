@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NgIcon } from "@ng-icons/core";
 import { ZardNativeSelectDirective } from "@/shared/components/native-select";
@@ -13,6 +14,7 @@ import { ErrorStateComponent } from "../../shared/components/error-state";
 import { LoadingStateComponent } from "../../shared/components/loading-state";
 import { PageHeaderComponent } from "../../shared/components/page-header";
 import { TradeCalculatorComponent } from "./trade-calculator/trade-calculator.component";
+import { CALC_QUERY_PARAM } from "./trade-calculator/trade-calculator.util";
 import { TradeCardComponent } from "./trade-card/trade-card.component";
 import { TradeHintsComponent } from "./trade-hints/trade-hints.component";
 import { TradesStore } from "./trades.store";
@@ -43,9 +45,7 @@ export class TradesComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly tab = signal<TradesTab>(
-    this.route.snapshot.queryParamMap.has("calc") ? "calculator" : "suggestions",
-  );
+  protected readonly tab = signal<TradesTab>("suggestions");
 
   protected readonly tabOptions: ReadonlyArray<SegmentedOption<TradesTab>> = [
     { value: "suggestions", label: "Suggestions", icon: "lucideSparkles" },
@@ -67,12 +67,19 @@ export class TradesComponent {
     { value: "rebuild", label: "Rebuild" },
   ];
 
+  constructor() {
+    // Also for a link on this page, which does not create the component again.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (params.has(CALC_QUERY_PARAM)) this.tab.set("calculator");
+    });
+  }
+
   protected onTabChange(tab: TradesTab): void {
     this.tab.set(tab);
     if (tab !== "calculator") {
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { calc: null },
+        queryParams: { [CALC_QUERY_PARAM]: null },
         queryParamsHandling: "merge",
         replaceUrl: true,
       });
