@@ -36,18 +36,6 @@ const POSITIONS: MockPosition[] = ["QB", "RB", "WR", "TE"];
 const VALID_MODES: DraftMode[] = ["startup", "rookie", "redraft"];
 const VALID_SPEEDS: MockSpeed[] = ["instant", "fast", "normal"];
 
-/** mulberry32 */
-export function createRng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /** Simulating the same pick again after an undo must give the same result. */
 export function mixSeed(seed: number, n: number): number {
   let h = (seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0;

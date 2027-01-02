@@ -54,8 +54,8 @@ import {
   qbNameByTeam,
   StarterSlotNeed,
   computeStarterSlotNeeds,
-  positionStarterNeeds,
 } from "./utils/wcs-pipeline.util";
+import { positionStarterNeeds } from "./utils/starter-needs.util";
 import { TeamRoster } from "./utils/roster-strength.util";
 import {
   currentPickNumber,
@@ -65,6 +65,15 @@ import {
 } from "./utils/pick-order.util";
 import { BoardTierInfo, computeBoardTiers, headingTiers } from "./board-tier.util";
 import { prepareBoard, scoreBoard, sortByRanking } from "./utils/draft-score.util";
+import {
+  countByPosition,
+  likelyHints,
+  type LikelyPicks,
+  starterSlotsOf,
+  type UpcomingPick,
+  upcomingPicks,
+} from "./utils/likely-picks.util";
+import { managerHabits } from "./utils/pick-prediction.util";
 import { MyRankingsRepository } from "../my-rankings/my-rankings.repository";
 import { avoidLast, MyRankingContext } from "../my-rankings/my-rankings.util";
 
@@ -618,6 +627,100 @@ export const DraftStore = signalStore(
         // Each poll brings a new draft object with the same managers.
         { equal: (a, b) => a.join() === b.join() },
       ),
+    };
+  }),
+
+  withComputed((store, history = inject(DraftHistoryStore)) => {
+    // Each poll brings new objects with the same content, and a prediction takes a while.
+    const picksMade = computed(() => store.picks(), {
+      equal: (a, b) =>
+        a.length === b.length &&
+        a.every((p, i) => p.player_id === b[i].player_id && p.roster_id === b[i].roster_id),
+    });
+    const upcoming = computed(
+      (): UpcomingPick[] => {
+        const draft = store.selectedDraft();
+        return draft
+          ? upcomingPicks(draft, picksMade(), store.tradedPicks(), store.userDraftSlot())
+          : [];
+      },
+      { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    );
+    const starterSlots = computed(
+      (): Record<string, number> => {
+        const draft = store.selectedDraft();
+        return draft ? starterSlotsOf(draft, store.draftLeague()) : {};
+      },
+      { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    );
+    const managerIdBySlot = computed(
+      () =>
+        new Map(
+          Object.entries(store.selectedDraft()?.draft_order ?? {}).map(([id, slot]) => [slot, id]),
+        ),
+      { equal: (a, b) => JSON.stringify([...a]) === JSON.stringify([...b]) },
+    );
+    const managerIdOf = ({ slot, rosterId }: UpcomingPick): string | null =>
+      (rosterId === null ? undefined : store.managerIdByRoster().get(rosterId)) ??
+      managerIdBySlot().get(slot) ??
+      null;
+
+    const habitsByManager = computed(() => {
+      const current = {
+        mode: store.draftMode(),
+        superflex: isSuperflexDraft(store.selectedDraft(), store.draftLeague()),
+        ownLeagueIds: history.ownLeagueIds(),
+        now: Date.now(),
+      };
+      return new Map(
+        [...history.draftsByManager()].map(([id, drafts]) => [
+          id,
+          managerHabits(id, drafts, current),
+        ]),
+      );
+    });
+
+    return {
+      /** What each manager before the user's next turn will probably take (REQ-LP). */
+      likelyPicks: computed((): LikelyPicks[] => {
+        const picks = picksMade();
+        const made = pickedIds(picks);
+        const { expected, adpFromRanking } = store.preparedBoard();
+        const positionById = new Map(store.rows().map((r) => [r.playerId, r.position as string]));
+        const players = store.rows().flatMap(({ playerId, position }) => {
+          const pick = expected.get(playerId);
+          return pick && !made.has(playerId) ? [{ playerId, position, expected: pick }] : [];
+        });
+        const filledBy = ({ slot, rosterId }: UpcomingPick) => {
+          const own = picks.filter((p) =>
+            rosterId === null ? p.draft_slot === slot : p.roster_id === rosterId,
+          );
+          const before = store.leagueRosters().find((r) => r.rosterId === rosterId);
+          const ids = [...(before?.playerIds ?? []), ...own.map((p) => p.player_id)];
+          return countByPosition(ids, positionById);
+        };
+        const predicted = upcoming().map((pick) => ({
+          ...pick,
+          manager: pick.slot,
+          filled: filledBy(pick),
+          managerId: managerIdOf(pick),
+          habits: habitsByManager().get(managerIdOf(pick) ?? "") ?? null,
+        }));
+        const hints = likelyHints(
+          { players, starterSlots: starterSlots(), picks: predicted },
+          adpFromRanking,
+        );
+        return predicted.map(({ pickNo, round, slot, rosterId, managerId, habits }, i) => ({
+          pickNo,
+          round,
+          slot,
+          rosterId,
+          managerId,
+          isOnClock: pickNo === currentPickNumber(picks),
+          draftCount: habits?.draftCount ?? 0,
+          hints: hints[i],
+        }));
+      }),
     };
   }),
 

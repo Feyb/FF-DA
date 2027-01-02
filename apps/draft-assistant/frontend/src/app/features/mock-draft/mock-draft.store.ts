@@ -37,7 +37,6 @@ import {
   chooseCpuPick,
   countPositions,
   countSlots,
-  createRng,
   defaultSettingsFromLeague,
   isSnakeMode,
   mixSeed,
@@ -52,6 +51,7 @@ import {
   starterTemplate,
   undoLastUserPick,
 } from "./mock-draft-engine.util";
+import { createRng } from "../../core/utils/random.util";
 
 export const MOCK_SETTINGS_STORAGE_KEY = "draftAssistant.mockDraft.settings";
 const MAX_LIST_ROWS = 150;

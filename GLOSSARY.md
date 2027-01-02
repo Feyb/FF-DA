@@ -90,6 +90,10 @@ A manager's finished drafts from all his leagues, without auctions and kept play
 How much an earlier draft counts for a manager's habits: recent drafts, drafts of the same kind and
 drafts in the user's own league count more (`draftWeight()`).
 
+**Likely pick**
+A player with the chance that a manager takes him with a certain pick, after the picks before it.
+Code: `predictPicks()`.
+
 ## Draft ranking terms
 
 **Draft score**

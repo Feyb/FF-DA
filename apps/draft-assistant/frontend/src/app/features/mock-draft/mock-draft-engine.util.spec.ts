@@ -8,7 +8,6 @@ import {
   countPositions,
   countSlots,
   cpuNeedFactor,
-  createRng,
   defaultSettingsFromLeague,
   isSnakeMode,
   marketKey,
@@ -22,6 +21,7 @@ import {
   undoLastUserPick,
   unfilledStarterSlots,
 } from "./mock-draft-engine.util";
+import { createRng } from "../../core/utils/random.util";
 import { buildMockPool, buildMockRow } from "./mock-draft.testing";
 
 const ranked = (rows: DraftPlayerRow[]) => rows.map((r, i) => ({ ...r, marketRank: i + 1 }));
