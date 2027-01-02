@@ -68,9 +68,12 @@ A fully client-side practice draft on `/mock-draft` against CPU opponents.
 Owned by `MockDraftStore`; never writes to Sleeper.
 
 **CPU drafter**
-A simulated opponent in a mock draft. Picks via `chooseCpuPick()`: samples the
-top-N available players by market rank, weighted by ADP proximity × roster need,
-using a seeded RNG.
+A simulated opponent in a mock draft. Draws from the chances of the **Likely picks** for his team, after
+the **Safety rule**, with a seeded RNG.
+
+**Safety rule**
+Gives CPU drafters in startup and redraft mocks a full lineup and few spare quarterbacks and tight ends.
+Not part of the chances that are shown. Code: `applySafetyRule()`.
 
 **Mock league**
 The league whose settings a mock draft uses. Starts as the selected league and can differ from it.
@@ -93,9 +96,10 @@ A **Manager** of the **Mock league** other than the user. In a mock draft a CPU 
 one and take their **Draft habits** (REQ-LM).
 
 **Market key / market rank**
-The order CPU drafters go by: **Sleeper ADP**, then the mode-specific `marketKey()`: rookie → Flock rookie rank,
+The order of the players in a mock draft: **Sleeper ADP**, then the mode-specific `marketKey()`: rookie → Flock rookie rank,
 redraft → redraft ADP, then redraft value rank, startup → FantasyPros dynasty rank, each with
-fallbacks. The market rank is the player's 1-based place in that order.
+fallbacks. The market rank is the player's 1-based place in that order. CPU drafters go by the
+**Expected pick** instead.
 
 ## Draft history terms
 
@@ -130,7 +134,6 @@ Code: `predictPicks()`.
 
 **Habit factor**
 How much more or less likely a manager's habits make one player with one pick, from 0.67 to 1.5.
-Only mock opponents have no limit.
 Code: `oddsHabitFactors()`. Not used in the survival odds while the backtest shows no clear gain.
 
 ## Draft ranking terms

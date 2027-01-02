@@ -54,7 +54,7 @@ this is only a hint. A spread about 30 % smaller would fit them slightly better 
 - The same spread holds for every ADP list and for the ranking order. The standard deviation of the
   FFC list is shown in the player details but no longer used in the odds: it comes from mock drafts
   and is not tested here.
-- CPU drafters in mock drafts keep their old reach. It makes credible drafts and was not part of this
+- _Replaced by [ADR 0014](0014-mock-opponents-use-the-live-prediction.md)._ CPU drafters in mock drafts keep their old reach. It makes credible drafts and was not part of this
   measurement.
 - `survival-backtest.spec.ts` checks the odds on the recorded drafts of 2026.
 

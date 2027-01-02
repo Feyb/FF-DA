@@ -6,47 +6,55 @@ import { SLEEPER } from "./support/players";
 import type { Recordings } from "./support/recordings";
 import { expect, test } from "./support/test";
 
-/** The user picks last, so the 11 opponents pick at once. Manager 7 has the sixth pick. */
-const CHOICES: MockChoices = { mode: "Startup / Dynasty", slot: 12, rounds: 3 };
+/** The user picks last, so Manager 2 has the first pick, Manager 3 the second and so on. */
+const CHOICES: MockChoices = { mode: "Startup / Dynasty", slot: 12, rounds: 1 };
+/** Each manager takes the same player in every draft, Manager 1 the first. */
+const FAVOURITES = [
+  "Jahmyr Gibbs",
+  "Bijan Robinson",
+  "Ja'Marr Chase",
+  "Puka Nacua",
+  "Jaxon Smith-Njigba",
+  "Ashton Jeanty",
+  "Amon-Ra St. Brown",
+  "Justin Jefferson",
+  "Josh Allen",
+  "Malik Nabers",
+  "Jeremiyah Love",
+  "CeeDee Lamb",
+];
 const mateSwitch = (page: Page) => page.getByRole("switch", { name: "Draft like my league mates" });
 
-/** Manager 7 takes the quarterback in round 1 of every draft. Nobody else takes one. */
-function addHistory(data: Recordings): DraftFixture[] {
-  return ["2026", "2025", "2024", "2023", "2022"].map((season) => {
-    const picks = [
-      "Jahmyr Gibbs",
-      "Bijan Robinson",
-      "Ja'Marr Chase",
-      "Puka Nacua",
-      "Jaxon Smith-Njigba",
-      "Ashton Jeanty",
-      "Josh Allen",
-      "Amon-Ra St. Brown",
-    ];
-    return addDraft(data, { season, status: "complete", picks });
-  });
-}
+const addHistory = (data: Recordings): DraftFixture[] =>
+  ["2026", "2025", "2024", "2023", "2022"].map((season) =>
+    addDraft(data, { season, status: "complete", picks: FAVOURITES }),
+  );
 
-/** How often the sixth pick is a quarterback in 10 mock drafts, always with the same 10 seeds. */
-async function quarterbacksAtPick6(page: Page): Promise<number> {
+/** How many of 110 opponents take the player of their history, always with the same 10 seeds. */
+async function favouritesTaken(page: Page): Promise<number> {
+  const { teamPicker } = new MockDraft(page);
+  const board = page.locator("app-mock-board-grid");
   let count = 0;
   for (let n = 0; n < 10; n++) {
     // The seed of a mock draft is the time of its start.
     await page.clock.setFixedTime(`2027-01-01T13:${10 + n}:00Z`);
     await page.getByRole("button", { name: "Start mock draft" }).click();
     await expect(page.getByText(/you're on the clock/)).toBeVisible();
-    const { teamPicker } = new MockDraft(page);
-    if (await teamPicker.isVisible()) {
-      await teamPicker.selectOption({ index: 5 });
-      await expect(page.locator("app-mock-board-grid li").first()).toContainText("· 6");
+    await expect(board.locator("[data-pos], li").first()).toBeVisible();
+    for (const [i, name] of FAVOURITES.slice(1).entries()) {
+      if (await teamPicker.isVisible()) await teamPicker.selectOption({ index: i });
+      const pick = board.locator("[data-pos]").filter({ hasText: new RegExp(`· ${i + 1}\\s*$`) });
+      await expect(pick).toHaveCount(1);
+      // The board shows first and last name on two lines, or the full name of one team.
+      const text = (await pick.innerText()).replace(/\s+/g, " ");
+      if (text.includes(name)) count++;
     }
-    count += await page.getByText("QB · 6", { exact: true }).count();
     await page.getByRole("button", { name: "Restart" }).click();
   }
   return count;
 }
 
-test("REQ-LM-02, REQ-LM-04: an opponent takes his quarterback early only when the switch is on", async ({
+test("REQ-LM-02, REQ-LM-04: habits make a league mate take his players more often, but only up to the limit", async ({
   app,
   data,
   page,
@@ -58,13 +66,13 @@ test("REQ-LM-02, REQ-LM-04: an opponent takes his quarterback early only when th
   await expect(page.getByText("Draft history: 5 finished drafts")).toBeVisible();
 
   await expect(mateSwitch(page)).toBeChecked();
-  const withHabits = await quarterbacksAtPick6(page);
+  const withHabits = await favouritesTaken(page);
   await mateSwitch(page).click();
   await expect(mateSwitch(page)).not.toBeChecked();
-  const withoutHabits = await quarterbacksAtPick6(page);
+  const withoutHabits = await favouritesTaken(page);
 
-  expect(withHabits).toBeGreaterThanOrEqual(6);
-  expect(withoutHabits).toBeLessThanOrEqual(3);
+  expect(withHabits).toBeGreaterThan(withoutHabits + 3);
+  expect(withHabits).toBeLessThan(2 * withoutHabits);
 });
 
 test("REQ-LM-01, REQ-LM-02: the switch fits the screen, and the teams have the names of the league mates", async ({

@@ -108,7 +108,13 @@ function compare(before: PredictionWeights, after: PredictionWeights): DraftGain
             habits,
           };
           const chance = (weights: PredictionWeights) =>
-            predictPicks({ players: open, starterSlots, picks: [pick], weights })[0].get(playerId)!;
+            predictPicks({
+              mode: current.mode,
+              players: open,
+              starterSlots,
+              picks: [pick],
+              weights,
+            })[0].get(playerId)!;
           gain += Math.log(chance(after) / chance(before));
           picks++;
         }

@@ -2,9 +2,7 @@ import type { DraftPlayerRow, League } from "../../core/models";
 import { draftRounds } from "../../core/utils/pick-ownership.util";
 import { nflSeason, rookieClass } from "../../core/utils/season.util";
 import type { DraftMode } from "../draft/config/mode-weights";
-import type { ManagerHabits } from "../draft/utils/draft-habits.util";
 import { modeForLeague } from "../draft/utils/draft-format.util";
-import { predictPicks, type PredictionWeights } from "../draft/utils/pick-prediction.util";
 
 export type MockFormat = "1qb" | "sf";
 export type MockSpeed = "instant" | "fast" | "normal";
@@ -47,10 +45,8 @@ export const MOCK_MIN_ROUNDS = 1;
 export const MOCK_MAX_ROUNDS = 40;
 export const MOCK_DEFAULT_TEAMS = 12;
 export const MOCK_DEFAULT_ROUNDS = 15;
-export const CPU_CANDIDATE_POOL = 10;
 export const SPEED_DELAY_MS: Record<MockSpeed, number> = { instant: 0, fast: 120, normal: 600 };
 
-const POSITIONS: MockPosition[] = ["QB", "RB", "WR", "TE"];
 const VALID_MODES: DraftMode[] = ["startup", "rookie", "redraft"];
 const VALID_SPEEDS: MockSpeed[] = ["instant", "fast", "normal"];
 
@@ -186,148 +182,6 @@ export function starterTemplate(format: MockFormat, leagueRosterPositions?: stri
   if (league.length > 0 && leagueIsSf === (format === "sf")) return league;
   const base = ["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "FLEX"];
   return format === "sf" ? [...base, "SUPER_FLEX"] : base;
-}
-
-export function countPositions(positions: readonly string[]): Record<MockPosition, number> {
-  const out: Record<MockPosition, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
-  for (const p of positions) if (p in out) out[p as MockPosition]++;
-  return out;
-}
-
-export function unfilledStarterSlots(
-  counts: Record<MockPosition, number>,
-  slots: Record<string, number>,
-): number {
-  return POSITIONS.reduce((sum, p) => sum + Math.max(0, (slots[p] ?? 0) - counts[p]), 0);
-}
-
-export function cpuNeedFactor(
-  pos: MockPosition,
-  counts: Record<MockPosition, number>,
-  slots: Record<string, number>,
-  format: MockFormat,
-  picksLeftIncludingThis: number,
-): number {
-  const have = counts[pos];
-  const starters = slots[pos] ?? 0;
-  let f: number;
-  if (have < starters) {
-    f = 1.35;
-  } else {
-    const surplus = (p: MockPosition): number => Math.max(0, counts[p] - (slots[p] ?? 0));
-    const flexOpen = (slots["FLEX"] ?? 0) - (surplus("RB") + surplus("WR") + surplus("TE"));
-    const sfOpen = (slots["SUPER_FLEX"] ?? 0) - Math.max(0, surplus("QB") + Math.max(0, -flexOpen));
-    if (pos === "QB") {
-      f =
-        format === "sf" && sfOpen > 0
-          ? 1.25
-          : format === "1qb"
-            ? 0.15 ** (have - starters + 1)
-            : 0.6;
-    } else if (pos === "TE") {
-      f = have - starters >= 1 ? 0.2 : 0.5;
-    } else {
-      f = flexOpen > 0 ? 1.1 : 1;
-    }
-    if (have >= starters + 3) f *= 0.4;
-  }
-  const fillsStarter = have < starters;
-  if (!fillsStarter && unfilledStarterSlots(counts, slots) >= picksLeftIncludingThis) {
-    f *= 0.02;
-  }
-  return f;
-}
-
-/** How many picks around his turn a CPU drafter looks. Set for credible drafts, not for the odds. */
-function cpuReach(pickNo: number): number {
-  if (pickNo <= 24) return Math.max(1.5, pickNo / 8);
-  if (pickNo <= 100) return Math.max(3, pickNo / 6);
-  return pickNo / 4;
-}
-
-export function adpProximityWeight(marketRank: number, pickNo: number, sigma: number): number {
-  const delta = marketRank - pickNo;
-  if (delta <= 0) return 1;
-  const s = sigma > 0 ? sigma : 1;
-  return Math.exp(-0.5 * (delta / s) ** 2);
-}
-
-export interface CpuPickContext {
-  pickNo: number;
-  counts: Record<MockPosition, number>;
-  slots: Record<string, number>;
-  format: MockFormat;
-  picksLeftIncludingThis: number;
-  /** The league mate this CPU drafter stands for, if he has a draft history. */
-  leagueMate?: { habits: ManagerHabits; round: number } | null;
-}
-
-interface CpuCandidate {
-  playerId: string;
-  position: string;
-  marketRank: number;
-}
-
-/**
- * Not the learned weights, so that a habit can beat the ADP: docs/adr/0012-habits-must-prove-themselves.md
- * `cpuNeedFactor()` covers the needs, and nothing is wrong with a player who falls in a mock draft.
- */
-const LEAGUE_MATE_WEIGHTS: PredictionWeights = {
-  late: 2.9,
-  order: 0.8,
-  positionHabit: 1,
-  playerHabit: 1,
-  need: 0,
-  fallen: 0,
-};
-
-function leagueMateChances(
-  available: readonly CpuCandidate[],
-  { pickNo, counts, slots }: CpuPickContext,
-  { habits, round }: NonNullable<CpuPickContext["leagueMate"]>,
-): Map<string, number> {
-  const [chances] = predictPicks({
-    players: available.map(({ playerId, position, marketRank }) => ({
-      playerId,
-      position,
-      expected: { mean: marketRank },
-    })),
-    starterSlots: slots,
-    picks: [{ pickNo, round, manager: 0, filled: { ...counts }, habits }],
-    weights: LEAGUE_MATE_WEIGHTS,
-    limitHabits: false,
-  });
-  return chances;
-}
-
-export function chooseCpuPick(
-  available: readonly CpuCandidate[],
-  ctx: CpuPickContext,
-  rng: () => number,
-): string | null {
-  const chances = ctx.leagueMate ? leagueMateChances(available, ctx, ctx.leagueMate) : null;
-  const candidates = chances ? available : available.slice(0, CPU_CANDIDATE_POOL);
-  if (candidates.length === 0) return null;
-  const sigma = cpuReach(ctx.pickNo);
-  const weights = candidates.map((c) => {
-    const need = cpuNeedFactor(
-      c.position as MockPosition,
-      ctx.counts,
-      ctx.slots,
-      ctx.format,
-      ctx.picksLeftIncludingThis,
-    );
-    const interest =
-      chances?.get(c.playerId) ?? adpProximityWeight(c.marketRank, ctx.pickNo, sigma);
-    return Math.max(1e-9, interest * need);
-  });
-  const total = weights.reduce((a, b) => a + b, 0);
-  let r = rng() * total;
-  for (let i = 0; i < candidates.length; i++) {
-    r -= weights[i];
-    if (r <= 0) return candidates[i].playerId;
-  }
-  return candidates[candidates.length - 1].playerId;
 }
 
 export function undoLastUserPick(picks: readonly MockPick[]): MockPick[] {

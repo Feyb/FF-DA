@@ -1,4 +1,5 @@
 import type {
+  DraftPlayerRow,
   League,
   SleeperDraft,
   SleeperDraftPick,
@@ -12,9 +13,11 @@ import {
   pickOwners,
   roundForPick,
 } from "./pick-order.util";
+import type { ExpectedPick } from "./draft-score.util";
 import {
   type PredictedPick,
   type PredictionInput,
+  type PredictionPlayer,
   pickReason,
   predictPicks,
 } from "./pick-prediction.util";
@@ -83,6 +86,18 @@ export function starterSlotsOf(
     );
   }
   return countSlots(league.roster_positions);
+}
+
+/** Players without an expected pick are not part of this draft. */
+export function predictionPlayers(
+  rows: readonly Pick<DraftPlayerRow, "playerId" | "position">[],
+  expected: ReadonlyMap<string, ExpectedPick>,
+  pickedIds: ReadonlySet<string>,
+): PredictionPlayer[] {
+  return rows.flatMap(({ playerId, position }) => {
+    const pick = expected.get(playerId);
+    return pick && !pickedIds.has(playerId) ? [{ playerId, position, expected: pick }] : [];
+  });
 }
 
 export function likelyPlayers(input: PredictionInput, adpFromRanking: boolean): LikelyPlayer[][] {

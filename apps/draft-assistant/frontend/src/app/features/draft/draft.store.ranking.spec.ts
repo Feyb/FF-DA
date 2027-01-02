@@ -20,13 +20,16 @@ const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
 const SLOT = 2;
 const POSITIONS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "BN"];
 
+/** A rookie mock has no rosters, so it ranks like a live draft without teams to compare with. */
+const hasTeams = (mode: DraftMode): boolean => mode !== "rookie";
+
 const league = (mode: DraftMode): League =>
   ({
     league_id: "L",
     season: "2026",
     settings: { type: mode === "redraft" ? 0 : 2 },
     scoring_settings: { rec: 0.5 },
-    roster_positions: POSITIONS,
+    roster_positions: hasTeams(mode) ? POSITIONS : [],
   }) as unknown as League;
 
 const roundsOf = (mode: DraftMode): number => (mode === "rookie" ? 3 : 7);
@@ -87,7 +90,11 @@ describe("draft ranking over a whole draft", () => {
             getTrendingPlayers: () => of([]),
             getAllPlayers: () => of({}),
             getLeagueRosters: () =>
-              of(SLOTS.map((n) => ({ roster_id: n, owner_id: n === SLOT ? "me" : `u${n}` }))),
+              of(
+                hasTeams(mode)
+                  ? SLOTS.map((n) => ({ roster_id: n, owner_id: n === SLOT ? "me" : `u${n}` }))
+                  : [],
+              ),
             getLeagueUsers: () => of([]),
             getLeagueDrafts: () => of([draft]),
             getDraft: () => of(draft),
@@ -167,6 +174,34 @@ describe("draft ranking over a whole draft", () => {
         turns++;
       }
       expect(turns).toBe(rounds);
+    });
+  }
+
+  for (const mode of ["startup", "redraft"] as const) {
+    it(`REQ-MD-11: opponents have the chances of the live likely picks (${mode})`, async () => {
+      const s = setup(mode);
+      s.mock.updateSettings({
+        teams: TEAMS,
+        rounds: roundsOf(mode),
+        userSlot: SLOT,
+        speed: "instant",
+        mode,
+      });
+      await s.real.selectDraft("D");
+      await s.mock.start(11);
+      while (s.mock.phase() === "drafting") s.mock.draftPlayer(s.mock.availableRows()[0].playerId);
+      const all = s.mock.picks();
+
+      for (const made of [0, 2, 9, 20, 37, 50]) {
+        patchState(unprotected(s.mock), { picks: all.slice(0, made), phase: "drafting" });
+        await mirror(s);
+        const [live] = s.real.likelyPicks();
+        expect(live.slot).toBe(s.mock.onClockSlot()!);
+        const chances = s.mock.chancesOnClock();
+        for (const { playerId, chance } of live.players) {
+          expect(chances.get(playerId)).withContext(`after ${made} picks`).toBeCloseTo(chance, 9);
+        }
+      }
     });
   }
 
