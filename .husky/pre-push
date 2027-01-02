@@ -10,7 +10,7 @@ fi
 node_major="$(node -p "process.versions.node.split('.')[0]" 2>/dev/null)"
 if [ -z "$node_major" ] || [ "$node_major" -lt 20 ]; then
 	echo "[husky] Node.js 20+ is required for pre-push checks (current: $(node -v 2>/dev/null || echo 'not found'))."
-	echo "[husky] Run: nvm use 20 (or upgrade Node), then run pnpm install and push again."
+	echo "[husky] Run: nvm use (or upgrade Node), then run pnpm install and push again."
 	exit 1
 fi
 

@@ -41,16 +41,21 @@ function runScript(name, script) {
       stdio: ["ignore", "pipe", "pipe"],
     });
     let tail = "";
+    const outdated = [];
     const keep = (chunk) => {
       const text = chunk.toString();
-      for (const line of text.split("\n")) if (line.trim()) console.log(`[${name}] ${line}`);
+      for (const line of text.split("\n")) {
+        if (line.trim()) console.log(`[${name}] ${line}`);
+        if (line.includes("ignored as outdated")) outdated.push(line.trim());
+      }
       tail = (tail + text).slice(-600);
     };
     child.stdout.on("data", keep);
     child.stderr.on("data", keep);
     child.on("close", (code) => {
       const lastLine = tail.trim().split("\n").pop() ?? "";
-      resolveRun({ name, ok: code === 0, code, seconds: (Date.now() - started) / 1000, lastLine });
+      const seconds = (Date.now() - started) / 1000;
+      resolveRun({ name, ok: code === 0, code, seconds, lastLine, outdated });
     });
   });
 }
@@ -94,6 +99,7 @@ async function writeSummary(results) {
     ),
     "",
     "⚠️ = failed this run; the previous data for that source is used.",
+    ...results.flatMap((r) => r.outdated.map((line) => `- ${line}`)),
   ];
   if (process.env.GITHUB_STEP_SUMMARY)
     await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
@@ -109,5 +115,9 @@ for (const f of failed) {
   console.log(`[sync-all] FAILED ${f.name} (exit ${f.code}): ${f.lastLine}`);
   if (process.env.GITHUB_ACTIONS)
     console.log(`::warning title=Data sync: ${f.name}::${f.lastLine}`);
+}
+if (process.env.GITHUB_ACTIONS) {
+  for (const r of results)
+    for (const line of r.outdated) console.log(`::notice title=Outdated data: ${r.name}::${line}`);
 }
 if (failed.length === results.length || (STRICT && failed.length)) process.exitCode = 1;

@@ -174,10 +174,19 @@ test("REQ-SRC-03: a failed or empty FFC download keeps the last list", async (t)
     "/adp/": ffcAnswer(),
   });
 
-  await syncFfcAdp(dir);
+  await assert.rejects(syncFfcAdp(dir), /2 format\(s\) failed: half-ppr.*standard/);
 
   assert.deepEqual(await read(dir, failed), ["last good"]);
   assert.deepEqual(await read(dir, empty), ["last good"]);
+  assert.equal((await read(dir, "adp-ppr-12team.json"))[0].playerName, "Bijan Robinson");
+});
+
+test("REQ-SRC-03: without an FFC list for the new year, last year's list is used", async (t) => {
+  const dir = await emptyDir();
+  answerWith(t, { [`year=${new Date().getFullYear() - 1}`]: ffcAnswer() });
+
+  await syncFfcAdp(dir);
+
   assert.equal((await read(dir, "adp-ppr-12team.json"))[0].playerName, "Bijan Robinson");
 });
 

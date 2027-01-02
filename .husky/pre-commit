@@ -14,7 +14,7 @@ fi
 
 if ! node -e "const [major, minor] = process.versions.node.split('.').map(Number); process.exit(Number.isNaN(major) || Number.isNaN(minor) || !((major === 20 && minor >= 19) || (major === 22 && minor >= 12) || major > 22) ? 1 : 0)" 2>/dev/null; then
 	echo "[husky] Node.js 20.19+ or 22.12+ is required for pre-commit checks (current: $(node -v 2>/dev/null || echo 'not found'))."
-	echo "[husky] Run: nvm use 20 (or upgrade Node), then run pnpm install and retry commit."
+	echo "[husky] Run: nvm use (or upgrade Node), then run pnpm install and retry commit."
 	exit 1
 fi
 

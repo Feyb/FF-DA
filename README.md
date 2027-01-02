@@ -8,7 +8,7 @@ A monorepo containing the Fantasy Football Draft Assistant web app built with An
 
 ### Prerequisites
 
-- Node.js ≥ 20
+- Node.js 24, as in `.nvmrc` and the deploy (22 also works)
 - pnpm ≥ 9 (`npm install -g pnpm`)
 
 ### Install dependencies
