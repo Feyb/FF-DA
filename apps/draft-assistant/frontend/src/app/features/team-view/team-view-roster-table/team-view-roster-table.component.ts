@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from "@an
 
 import { SleeperImageDirective } from "../../../shared/directives/sleeper-image.directive";
 import { PlayerMatchup, TeamViewPlayer } from "../../../core/models";
+import { dayLabel } from "../../../core/utils/format.util";
 import { PlayerStatsDrawerService } from "../../../shared/components/player-stats-drawer/player-stats-drawer.service";
 
 export interface RosterTableRow {
@@ -141,6 +142,7 @@ export class TeamViewRosterTableComponent {
   protected details(player: TeamViewPlayer): DetailPair[] {
     const n = (v: number | null, prefix = ""): string => (v === null ? "—" : `${prefix}${v}`);
     const delta = (v: number | null): string => (v === null ? "—" : v > 0 ? `+${v}` : String(v));
+    const fp = player.fpDetails;
     return [
       { label: "KTC", value: n(player.ktcRank, "#") },
       { label: "Flock tier", value: n(player.flockAverageTier) },
@@ -149,7 +151,11 @@ export class TeamViewRosterTableComponent {
       { label: "Consensus", value: n(player.averageRank, "#") },
       { label: "Comb. tier", value: n(player.combinedTier) },
       { label: "Flock pos", value: n(player.flockAveragePositionalRank, "#") },
-      { label: "FP ADP", value: n(player.fpAdpRank, "#") },
+      { label: "FP Rank", value: n(player.fpAdpRank, "#") },
+      { label: "FP best", value: n(fp?.best ?? null, "#") },
+      { label: "FP worst", value: n(fp?.worst ?? null, "#") },
+      { label: "FP spread", value: fp?.spread?.toFixed(1) ?? "—" },
+      { label: "FP date", value: dayLabel(fp?.date) },
       { label: "ADP Δ", value: delta(player.adpDelta) },
       { label: "Value gap", value: n(player.valueGap) },
       {

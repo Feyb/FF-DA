@@ -163,6 +163,10 @@ What the managers of the opened draft did in their earlier drafts. Stored on the
 | REQ-SRC-09 | Sleeper has no ADP for rookie drafts. They keep the ranking order, and the board says so.                                                                                                                                                                                                                                                            |
 | REQ-SRC-10 | In redraft, FantasyCalc, ADP and FantasyPros count one third each. When one is missing, the others share its weight. FantasyPros has one redraft list, which also serves superflex.                                                                                                                                                                  |
 | REQ-SRC-11 | Redraft values on Waivers, also for the suggested drop, follow the same rule as the redraft board. Trades and the Start/Sit fallback use FantasyCalc redraft values alone.                                                                                                                                                                           |
+| REQ-SRC-12 | The place in the FantasyPros list is called FP Rank on every page.                                                                                                                                                                                                                                                                                   |
+| REQ-SRC-13 | The player list of the draft can be sorted by FP Rank. A sort saved as "FP ADP" opens as FP Rank.                                                                                                                                                                                                                                                    |
+| REQ-SRC-14 | The player details of the Draft and Team pages show FP Rank, the experts' best and worst rank, the spread and the date of the list. Without an entry they show dashes.                                                                                                                                                                               |
+| REQ-SRC-15 | The link "Rankings by FantasyPros" stands in the draft's player list, in the player details and in a comparison that shows FP Rank.                                                                                                                                                                                                                  |
 
 ## NFL data (NFL)
 
@@ -208,7 +212,7 @@ Tier headers on the Draft page player list.
 
 | ID        | Requirement                                                                                                                                                                                                      |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| REQ-BT-01 | In the "Draft ranking" sort the headings are the ranking tiers (REQ-TF-05). In rank sorts (Sleeper, KTC, Flock, FP ADP) they are computed from the consensus BaseValue. One scale for every position.            |
+| REQ-BT-01 | In the "Draft ranking" sort the headings are the ranking tiers (REQ-TF-05). In rank sorts (Sleeper, KTC, Flock, FP Rank) they are computed from the consensus BaseValue. One scale for every position.           |
 | REQ-BT-02 | The pool is the active board: selected positions, rookies only in rookie drafts, undrafted. Search and "Needs only" are view filters and do not renumber tiers.                                                  |
 | REQ-BT-03 | Computed tiers are Jenks breaks over the top 150 scored players (~1 tier per 8 players, 3–15 tiers). In every sort a tier never goes back up in display order, and the first undrafted row is always Tier 1.     |
 | REQ-BT-04 | Positional tiers show in the Pos column as e.g. "WR T1". In the ranking they are the ranking tiers renumbered per position; for computed tiers they are Jenks breaks per position (~1 per 5 players, 2–8 tiers). |
@@ -359,8 +363,8 @@ opponents; nothing is written to Sleeper.
 - **REQ-PC-05** The Compare view is lazy-loaded and opens as a bottom sheet on mobile
   (≤ 767px) and as a dialog on desktop. Players can be removed individually from the view.
 - **REQ-PC-06** Rows: position, team, age, bye week, injury (always shown), plus every
-  available source value/rank (KTC, FantasyCalc, Flock, Sleeper, consensus), tiers,
-  ADP (FantasyPros, FFC), WCS, efficiency, rookie/college metrics, Sleeper 24h trending
+  available source value/rank (KTC, FantasyCalc, Flock, FP Rank, Sleeper, consensus), tiers,
+  ADP (FFC), WCS, efficiency, rookie/college metrics, Sleeper 24h trending
   adds and FantasyCalc 30-day trend. Rows without data for any selected player are hidden.
 - **REQ-PC-07** The best value per row is highlighted (ties all highlighted; no highlight
   when fewer than two values exist, all values are equal, or the row has no direction such

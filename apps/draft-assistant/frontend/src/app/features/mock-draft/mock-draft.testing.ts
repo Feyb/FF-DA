@@ -27,6 +27,7 @@ export function buildMockRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlay
     adpDelta: 1,
     valueGap: 1,
     fpAdpRank: 18,
+    fpDetails: null,
     fantasyCalcValue: null,
     fantasyCalcTrend30Day: null,
     adpMean: null,

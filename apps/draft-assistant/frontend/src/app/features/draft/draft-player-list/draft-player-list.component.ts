@@ -15,6 +15,7 @@ import { openPicksBefore } from "../utils/pick-order.util";
 import { resolveDraftTier } from "../draft-ranking.util";
 import { resolveTier } from "../../../core/utils/tier-resolution.util";
 import { SleeperStatsService } from "../../../core/adapters/sleeper/sleeper-stats.service";
+import { FantasyProsCreditComponent } from "../../../shared/components/fantasypros-credit/fantasypros-credit.component";
 import { PlayerCardComponent } from "../../../shared/components/player-card";
 import { CompareStore } from "../../compare/compare.store";
 import { toCompareSnapshot } from "../../compare/compare.util";
@@ -23,7 +24,14 @@ import { toCompareSnapshot } from "../../compare/compare.util";
   selector: "app-draft-player-list",
   templateUrl: "./draft-player-list.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ZardInputComponent, ZardInputGroupImports, NgIcon, PlayerCardComponent],
+  imports: [
+    FormsModule,
+    ZardInputComponent,
+    ZardInputGroupImports,
+    NgIcon,
+    PlayerCardComponent,
+    FantasyProsCreditComponent,
+  ],
 })
 export class DraftPlayerListComponent {
   protected readonly store = inject(DraftStore);

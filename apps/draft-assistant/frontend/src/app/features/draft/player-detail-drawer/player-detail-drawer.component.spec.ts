@@ -25,8 +25,19 @@ describe("PlayerDetailDrawerComponent", () => {
     const store = {
       selectedDetailPlayerId: signal(playerId),
       enrichedRows: signal([
-        buildMockRow({ playerId: "7564", fullName: "Ja'Marr Chase", position: "WR" }),
-        buildMockRow({ playerId: "1", fullName: "Undrafted Rookie", position: "WR" }),
+        buildMockRow({
+          playerId: "7564",
+          fullName: "Ja'Marr Chase",
+          position: "WR",
+          fpAdpRank: 2,
+          fpDetails: { best: 1, worst: 6, spread: 1.67, date: "2026-12-25" },
+        }),
+        buildMockRow({
+          playerId: "1",
+          fullName: "Undrafted Rookie",
+          position: "WR",
+          fpAdpRank: null,
+        }),
       ]),
       playerStatsMap: signal(new Map([["7564", { season: 2025, games: 16, wopr: 0.69 }]])),
       draftPicksMap: signal(new Map([["7564", { season: 2021, round: 1, pick: 5 }]])),
@@ -59,6 +70,22 @@ describe("PlayerDetailDrawerComponent", () => {
     const fixture = render("7564");
     expect(stat(fixture, "NFL Draft")).toBe("2021 R1 #5");
     expect(stat(fixture, "Games")).toBe("16");
+  });
+
+  it("REQ-SRC-14: shows FP Rank with best, worst, spread and date", () => {
+    const fixture = render("7564");
+    expect(stat(fixture, "FP Rank")).toBe("#2");
+    expect(stat(fixture, "Best")).toBe("#1");
+    expect(stat(fixture, "Worst")).toBe("#6");
+    expect(stat(fixture, "Spread")).toBe("1.7");
+    expect(stat(fixture, "Date")).toBe("Dec 25, 2026");
+  });
+
+  it("REQ-SRC-14: shows dashes for a player whom FantasyPros does not rank", () => {
+    const fixture = render("1");
+    for (const label of ["FP Rank", "Best", "Worst", "Spread", "Date"]) {
+      expect(stat(fixture, label)).withContext(label).toBe("—");
+    }
   });
 
   it("shows a dash for a player without NFL data", () => {

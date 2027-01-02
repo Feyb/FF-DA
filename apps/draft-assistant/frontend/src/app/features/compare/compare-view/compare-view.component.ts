@@ -5,6 +5,7 @@ import { NgIcon } from "@ng-icons/core";
 import { injectOverlayClose } from "@/shared/overlay-close";
 import { catchError, map, of } from "rxjs";
 import { SleeperService } from "../../../core/adapters/sleeper/sleeper.service";
+import { FantasyProsCreditComponent } from "../../../shared/components/fantasypros-credit/fantasypros-credit.component";
 import { SleeperImageDirective } from "../../../shared/directives/sleeper-image.directive";
 import { CompareStore } from "../compare.store";
 import { buildCompareRows, COMPARE_MIN_PLAYERS, CompareRow } from "../compare.util";
@@ -18,7 +19,7 @@ interface CompareRowView extends CompareRow {
   host: { class: "block" },
   templateUrl: "./compare-view.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZardButtonComponent, NgIcon, SleeperImageDirective],
+  imports: [ZardButtonComponent, NgIcon, SleeperImageDirective, FantasyProsCreditComponent],
 })
 export class CompareViewComponent {
   protected readonly store = inject(CompareStore);
@@ -45,6 +46,8 @@ export class CompareViewComponent {
       },
     );
   });
+
+  protected readonly showsFpRank = computed(() => this.rows().some((row) => row.key === "fpRank"));
 
   protected clear(): void {
     this.store.clear();

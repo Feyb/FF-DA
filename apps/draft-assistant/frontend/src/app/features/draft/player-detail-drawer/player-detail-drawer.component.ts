@@ -2,11 +2,12 @@ import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from "@angular/core";
 import { ZardSidebarImports } from "@/shared/components/sidebar";
 import { ZardTooltipImports } from "@/shared/components/tooltip";
-import { signed } from "../../../core/utils/format.util";
+import { dayLabel, signed } from "../../../core/utils/format.util";
 import {
   PlayerSidebarContentDirective,
   PlayerSidebarHeaderComponent,
 } from "../../../shared/components/player-sidebar";
+import { FantasyProsCreditComponent } from "../../../shared/components/fantasypros-credit/fantasypros-credit.component";
 import { PlayerStatsPanelComponent } from "../../../shared/components/player-stats-panel/player-stats-panel.component";
 import { effGradeFromScore } from "../draft-display.util";
 import { DraftStore } from "../draft.store";
@@ -58,6 +59,7 @@ const EFF_TONES: Record<string, string> = {
     PlayerSidebarContentDirective,
     PlayerSidebarHeaderComponent,
     PlayerStatsPanelComponent,
+    FantasyProsCreditComponent,
   ],
 })
 export class PlayerDetailDrawerComponent {
@@ -150,20 +152,39 @@ export class PlayerDetailDrawerComponent {
             ),
           ],
           [
-            metric(
-              "FantasyPros ADP",
-              "FantasyPros average draft position rank",
-              prefixed("#", row.fpAdpRank),
-            ),
             isNumber(row.adpStd) ? { ...ffcAdp, note: `±${num(row.adpStd, 1)}` } : ffcAdp,
-          ],
-          [
             metric(
               "Sleeper ADP",
               "Average pick in Sleeper drafts of this kind. Decides the chance that he is still there",
               num(row.sleeperAdp, 1),
             ),
           ],
+        ],
+      },
+      {
+        title: "FantasyPros",
+        rows: [
+          [
+            metric(
+              "FP Rank",
+              "Place in the FantasyPros expert ranking for this draft type",
+              prefixed("#", row.fpAdpRank),
+            ),
+            metric(
+              "Spread",
+              "How far the experts' ranks lie apart (high = experts disagree)",
+              num(row.fpDetails?.spread, 1),
+            ),
+          ],
+          [
+            metric("Best", "Best rank that an expert gave him", prefixed("#", row.fpDetails?.best)),
+            metric(
+              "Worst",
+              "Worst rank that an expert gave him",
+              prefixed("#", row.fpDetails?.worst),
+            ),
+          ],
+          [metric("Date", "Day of the FantasyPros ranking", dayLabel(row.fpDetails?.date))],
         ],
       },
       {

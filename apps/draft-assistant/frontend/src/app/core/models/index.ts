@@ -88,6 +88,7 @@ export interface DraftPlayerRow {
   adpDelta: number | null;
   valueGap: number | null;
   fpAdpRank: number | null;
+  fpDetails: FantasyProsDetails | null;
   fantasyCalcValue: number | null;
   fantasyCalcTrend30Day: number | null;
   adpMean: number | null;
@@ -174,6 +175,7 @@ export interface TeamViewPlayer {
   adpDelta: number | null;
   valueGap: number | null;
   fpAdpRank: number | null;
+  fpDetails: FantasyProsDetails | null;
 }
 
 export interface TeamViewRating {
@@ -249,6 +251,9 @@ export interface FantasyProsPlayer {
   /** The day of the list, such as 2026-12-25. */
   date: string;
 }
+
+/** What the player details show next to FP Rank. */
+export type FantasyProsDetails = Pick<FantasyProsPlayer, "best" | "worst" | "spread" | "date">;
 
 export interface FantasyCalcPlayer {
   playerName: string;

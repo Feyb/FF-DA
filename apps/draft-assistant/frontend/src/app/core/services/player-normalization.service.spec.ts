@@ -139,6 +139,29 @@ describe("PlayerNormalizationService", () => {
     expect(rankOf("13276")).toBe(2);
   });
 
+  it("REQ-SRC-14: a row has best, worst, spread and date of its FantasyPros entry", async () => {
+    getRankings.and.returnValue(
+      of([
+        {
+          playerName: "S. Else",
+          sleeperId: "13277",
+          position: "WR",
+          team: null,
+          rank: 9,
+          averageRank: 11.2,
+          best: 4,
+          worst: 20,
+          spread: 3.35,
+          date: "2026-12-25",
+        },
+      ]),
+    );
+    const rows = await load({ isSuperflex: false, mode: "rookie" });
+    const detailsOf = (id: string) => rows.find((r) => r.playerId === id)?.fpDetails;
+    expect(detailsOf("13277")).toEqual({ best: 4, worst: 20, spread: 3.35, date: "2026-12-25" });
+    expect(detailsOf("8151")).toBeNull();
+  });
+
   it("does not use a 1QB dynasty ADP list for superflex", async () => {
     await load({ isSuperflex: true, mode: "startup" });
     await load({ isSuperflex: true, mode: "rookie" });

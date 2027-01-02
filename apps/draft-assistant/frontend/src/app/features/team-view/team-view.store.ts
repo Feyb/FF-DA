@@ -166,6 +166,7 @@ export const TeamViewStore = signalStore(
           adpDelta: normalizedPlayer?.adpDelta ?? null,
           valueGap: normalizedPlayer?.valueGap ?? null,
           fpAdpRank: normalizedPlayer?.fpAdpRank ?? null,
+          fpDetails: normalizedPlayer?.fpDetails ?? null,
         };
       };
 

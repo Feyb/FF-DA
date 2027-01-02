@@ -105,6 +105,16 @@ describe("compare.util", () => {
   });
 
   describe("buildCompareRows", () => {
+    it("REQ-SRC-12: shows the FantasyPros place as FP Rank among the ranks", () => {
+      const rows = buildCompareRows([snap("a", { fpAdpRank: 3 }), snap("b", { fpAdpRank: 12 })]);
+      const row = rows.find((r) => r.label === "FP Rank");
+      expect(row?.group).toBe("Values & ranks");
+      expect(row?.cells).toEqual([
+        { display: "#3", best: true },
+        { display: "#12", best: false },
+      ]);
+    });
+
     const players = [
       snap("a", { team: "KC", age: 24, ktcValue: 7000, ktcRank: 5, injuryStatus: "Questionable" }),
       snap("b", { team: null, age: 27, ktcValue: 8000, ktcRank: 3 }),
