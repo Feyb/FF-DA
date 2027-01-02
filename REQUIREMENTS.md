@@ -663,4 +663,5 @@ hook in `draft.store.ts` + `my-rankings-draft-toggle.component.ts`.
   made while the page is open shows at the app's next request.
 - **REQ-E2E-04** — The tests run with a fixed date (1 January 2027, week 17 of the 2026 season) and
   without the service worker.
-- **REQ-E2E-05** — A failing test stops the deploy, and its report can be downloaded from the run.
+- **REQ-E2E-05** — A failing test stops the merge of a pull request and the deploy, and its report can
+  be downloaded from the run.

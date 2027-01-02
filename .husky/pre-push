@@ -14,5 +14,4 @@ if [ -z "$node_major" ] || [ "$node_major" -lt 20 ]; then
 	exit 1
 fi
 
-corepack pnpm --filter @ff/draft-assistant-frontend run fmt:check
-corepack pnpm --filter @ff/draft-assistant-frontend run lint
+corepack pnpm run check

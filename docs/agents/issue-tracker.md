@@ -20,7 +20,20 @@ File issues only into the user's own repo. Never file into `mattpocock/skills` (
 
 ## How work lands
 
-This repo does not use pull requests. Finished work is pushed directly to `main`, which deploys the site. Commit messages name the issue, and the issue is closed with a comment once its work is on `main`.
+Every change lands through a pull request that merges itself. Never push to `main`, and never merge by hand. The reasons are in `docs/adr/0013-pull-requests-merge-themselves.md`.
+
+1. **Build.** Run at most six implementer subagents at once. Each runs `pnpm check` before it reports done.
+2. **Review, all at once.** When the branch is complete, push it, open a draft PR, and start these together on the same commit:
+   - the `code-review` skill;
+   - the **breaker**: read pstack's `interrogate` skill file and follow it on the branch diff;
+   - `pnpm check:full`.
+3. **Fix once.** Collect the findings of all three and fix them in one fresh implementer subagent. Then run the breaker once more, on the fix only. If a proven finding is left, keep the PR a draft and ask the user.
+4. **Land.** Write the body with the `pr` skill, put the breaker's result under Evidence, and add `Closes #<n>` for the spec and for each ticket. Mark the PR ready and run `gh pr merge <n> --auto --squash`.
+5. **Follow up.** Watch the checks in the background and go on with other work. Fix a failed check or a conflict with `main` on the branch. The issues close with the merge.
+
+Skip the breaker when the diff changes no code that runs, such as docs only.
+
+The breaker file is `~/.claude/plugins/cache/cursor-plugins/pstack/<version>/skills/interrogate/SKILL.md`; the Skill tool refuses it, so read it. If it is missing, run `claude plugin install pstack@cursor-plugins --scope project`. If that fails, or if GitHub refuses auto-merge, keep the PR a draft and tell the user.
 
 ## Cutting tickets
 

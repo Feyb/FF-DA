@@ -5,6 +5,8 @@
   "scripts": {
     "prepare": "husky",
     "format:staged": "lint-staged --concurrent false",
+    "check": "pnpm --filter @ff/draft-assistant-frontend run check",
+    "check:full": "pnpm --filter @ff/draft-assistant-frontend run check:full",
     "draft-assistant:sync": "pnpm --filter @ff/draft-assistant-frontend run rankings:sync",
     "draft-assistant:start": "pnpm --filter @ff/draft-assistant-frontend run start",
     "draft-assistant:start-sync": "pnpm --filter @ff/draft-assistant-frontend run start-sync",
