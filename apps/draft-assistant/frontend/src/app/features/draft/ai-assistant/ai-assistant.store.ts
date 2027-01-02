@@ -122,6 +122,7 @@ export const AiAssistantStore = signalStore(
           positionRanks: draftStore.smartNeeds().active ? draftStore.smartNeeds().needs : undefined,
           recommendedIds: draftStore.recommendations().map((r) => r.playerId),
           rowsById: new Map(rows.map((r) => [r.playerId, r] as const)),
+          adpByPlayer: draftStore.preparedBoard().adp,
           signalsByPlayer: draftStore.wcsSignalsByPlayer(),
           explanationsByPlayer: draftStore.wcsExplanationByPlayer(),
           likelyPicks: draftStore.likelyPicks(),

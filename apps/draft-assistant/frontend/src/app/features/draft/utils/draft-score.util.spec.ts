@@ -76,6 +76,7 @@ describe("expectedPicks", () => {
     const rows = [row("a"), row("b")];
     const out = expectedPicks(rows, values({ a: 40, b: 80 }), "startup");
     expect(out.fromRanking).toBeTrue();
+    expect(out.adp.size).toBe(0);
     expect(out.byPlayer.get("b")!.mean).toBe(1);
     expect(out.byPlayer.get("a")!.mean).toBe(2);
   });
@@ -118,6 +119,8 @@ describe("Sleeper ADP (REQ-SRC-07)", () => {
     expect(out.byPlayer.get("p1")!.mean).toBe(40);
     expect(out.byPlayer.get("p30")!.mean).toBe(11);
     expect(out.byPlayer.get("missing")!.mean).toBe(41);
+    expect(out.adp.get("p1")).toBe(40);
+    expect(out.adp.has("missing")).withContext("his number is from the other list").toBeFalse();
   });
 
   it("does not change the consensus value", () => {
@@ -151,6 +154,7 @@ describe("tier first ranking", () => {
   const board = {
     base: values({ wr: 60, rb: 59, rb2: 58 }),
     expected: new Map(),
+    adp: new Map<string, number>(),
     adpFromRanking: false,
     tiers: new Map([
       ["wr", 1],
@@ -225,6 +229,7 @@ describe("scoreBoard", () => {
           ["top", { mean: 1, std: 0.2 }],
           ["next", { mean: 200, std: 5 }],
         ]),
+        adp: new Map(),
         adpFromRanking: false,
         tiers: new Map(),
       },

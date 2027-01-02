@@ -18,8 +18,6 @@ function row(id: string, overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRo
     rankingTier: 2,
     weightedCompositeScore: 71.23456,
     pAvailAtNext: 0.456789,
-    adpMean: 30,
-    sleeperAdp: 12.3456,
     injuryStatus: null,
     ...overrides,
   } as DraftPlayerRow;
@@ -69,6 +67,7 @@ function makeInput(
     ],
     recommendedIds: rows.map((r) => r.playerId),
     rowsById: new Map(rows.map((r) => [r.playerId, r] as const)),
+    adpByPlayer: new Map(rows.map((r) => [r.playerId, 12.3456] as const)),
     signalsByPlayer: new Map(rows.map((r) => [r.playerId, signals()] as const)),
     explanationsByPlayer: new Map([["1", "🌱 Young (24): rising side of the WR curve"]]),
     ...overrides,

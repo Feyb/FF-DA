@@ -27,6 +27,8 @@ type ValueMap = ReadonlyMap<string, ConsensusValue>;
 export interface PreparedBoard {
   base: Map<string, ConsensusValue>;
   expected: Map<string, ExpectedPick>;
+  /** Only players on the ADP list behind `expected`; empty while the ranking stands in for it. */
+  adp: Map<string, number>;
   adpFromRanking: boolean;
   tiers: Map<string, number>;
 }
@@ -52,7 +54,7 @@ export function expectedPicks(
   rows: readonly DraftPlayerRow[],
   base: ValueMap,
   mode: DraftMode,
-): { byPlayer: Map<string, ExpectedPick>; fromRanking: boolean } {
+): { byPlayer: Map<string, ExpectedPick>; adp: Map<string, number>; fromRanking: boolean } {
   const pool = rows
     .filter((r) => mode !== "rookie" || r.rookie)
     .filter((r) => valueOf(base, r.playerId) !== null)
@@ -65,17 +67,19 @@ export function expectedPicks(
   const lastListed = fromRanking ? 0 : Math.max(...listed);
 
   const byPlayer = new Map<string, ExpectedPick>();
+  const adpByPlayer = new Map<string, number>();
   pool.forEach((row, i) => {
     const adp = adpOf(row);
     if (!fromRanking && adp !== null) {
       const std = !useSleeper && row.adpStd ? row.adpStd : estimateSigma(adp);
       byPlayer.set(row.playerId, { mean: adp, std });
+      adpByPlayer.set(row.playerId, adp);
       return;
     }
     const mean = fromRanking ? i + 1 : Math.max(i + 1, Math.ceil(lastListed) + 1);
     byPlayer.set(row.playerId, { mean, std: estimateSigma(mean) });
   });
-  return { byPlayer, fromRanking };
+  return { byPlayer, adp: adpByPlayer, fromRanking };
 }
 
 /** Flock tiers are dynasty tiers, so a redraft always calculates its own. */
@@ -131,11 +135,12 @@ export function prepareBoard(
     consensus.set(id, { baseValue: c.baseValue, divergence: c.divergence });
   }
   // The market's expectation comes from the consensus; the user's own ranks do not move it.
-  const { byPlayer, fromRanking } = expectedPicks(rows, consensus, mode);
+  const { byPlayer, adp, fromRanking } = expectedPicks(rows, consensus, mode);
   const base = deps.myRanking ? blendMyRankBaseValues(consensus, deps.myRanking) : consensus;
   return {
     base,
     expected: byPlayer,
+    adp,
     adpFromRanking: fromRanking,
     tiers: rankingTiers(rows, base, mode, deps.myRanking),
   };

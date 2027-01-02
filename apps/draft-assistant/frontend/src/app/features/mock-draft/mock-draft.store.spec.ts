@@ -121,6 +121,21 @@ describe("MockDraftStore", () => {
     expect(buildPlayerRows).toHaveBeenCalledTimes(1);
   });
 
+  it("REQ-SRC-07: shows ADP from the list the odds use, never from another one", async () => {
+    const pool = buildMockPool(120).map((row, i) => ({
+      ...row,
+      adpMean: 500 + i,
+      sleeperAdp: row.playerId === "p60" ? null : i + 1,
+    }));
+    buildPlayerRows.and.callFake(async () => pool);
+    await store.start(1);
+    const adpOf = (id: string) => store.playerList().find((r) => r.row.playerId === id)!.adp;
+    expect(adpOf("p50")).toBe(50);
+    expect(adpOf("p60")).toBeNull();
+    const [first] = store.recommendations();
+    expect(first.adp).toBe(first.row.sleeperAdp);
+  });
+
   it("undo removes the user's pick and later CPU picks", async () => {
     await store.start(5);
     const before = store.picks().length;

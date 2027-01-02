@@ -68,12 +68,14 @@ export type MockPositionFilter = MockPosition | "ALL";
 
 export interface MockRecommendation {
   row: DraftPlayerRow;
+  adp: number | null;
   wcs: number;
   explanation: string;
 }
 
 export interface MockListRow {
   row: DraftPlayerRow;
+  adp: number | null;
   wcs: number | null;
 }
 
@@ -323,7 +325,7 @@ export const MockDraftStore = signalStore(
         return out;
       });
 
-      return { baseValueByPlayer, wcsBoard };
+      return { baseValueByPlayer, adpByPlayer: computed(() => preparedBoard().adp), wcsBoard };
     },
   ),
 
@@ -333,7 +335,12 @@ export const MockDraftStore = signalStore(
       const rowById = store.rowById();
       return [...board.entries()]
         .slice(0, RECOMMENDATION_COUNT)
-        .map(([pid, v]) => ({ row: rowById.get(pid)!, wcs: v.wcs, explanation: v.explanation }))
+        .map(([pid, v]) => ({
+          row: rowById.get(pid)!,
+          adp: store.adpByPlayer().get(pid) ?? null,
+          wcs: v.wcs,
+          explanation: v.explanation,
+        }))
         .filter((r) => !!r.row);
     }),
 
@@ -345,7 +352,11 @@ export const MockDraftStore = signalStore(
         .availableRows()
         .filter((r) => pos === "ALL" || r.position === pos)
         .filter((r) => !q || r.fullName.toLowerCase().includes(q))
-        .map((row) => ({ row, wcs: board.get(row.playerId)?.wcs ?? null }));
+        .map((row) => ({
+          row,
+          adp: store.adpByPlayer().get(row.playerId) ?? null,
+          wcs: board.get(row.playerId)?.wcs ?? null,
+        }));
       if (board.size > 0) {
         const place = new Map([...board.keys()].map((id, i) => [id, i]));
         const placeOf = (r: MockListRow): number => place.get(r.row.playerId) ?? place.size;

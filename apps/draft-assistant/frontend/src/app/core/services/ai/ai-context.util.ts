@@ -28,6 +28,8 @@ export interface AiDraftContextInput {
   }[];
   recommendedIds: readonly string[];
   rowsById: ReadonlyMap<string, DraftPlayerRow>;
+  /** From the ADP list that the survival odds use. */
+  adpByPlayer: ReadonlyMap<string, number>;
   signalsByPlayer: ReadonlyMap<string, ExplanationSignals>;
   explanationsByPlayer: ReadonlyMap<string, string>;
   likelyPicks?: readonly LikelyPicks[];
@@ -72,7 +74,7 @@ function toAiPlayer(row: DraftPlayerRow, rank: number, input: AiDraftContextInpu
     wcs: row.weightedCompositeScore,
     rank,
     pAvailAtNext: row.pAvailAtNext,
-    adp: row.sleeperAdp ?? row.adpMean,
+    adp: input.adpByPlayer.get(row.playerId) ?? null,
     injury: row.injuryStatus,
     ruleExplanation: input.explanationsByPlayer.get(row.playerId) || null,
     signals: signals ? { ...signals } : {},

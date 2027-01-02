@@ -80,7 +80,6 @@ function row(id: string): DraftPlayerRow {
     combinedTier: 1,
     weightedCompositeScore: 90,
     pAvailAtNext: 0.2,
-    adpMean: 5,
     injuryStatus: null,
   } as DraftPlayerRow;
 }
@@ -108,6 +107,7 @@ describe("AiAssistantStore", () => {
       recommendations: signal(rows.map((r) => ({ playerId: r.playerId }))),
       pickedPlayerIds: signal(new Set<string>()),
       rookiesOnly: signal(false),
+      preparedBoard: signal({ adp: new Map([["1", 5]]) }),
       wcsSignalsByPlayer: signal(new Map()),
       wcsExplanationByPlayer: signal(new Map()),
       draftMode: signal("startup"),
