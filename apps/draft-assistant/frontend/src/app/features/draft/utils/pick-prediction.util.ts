@@ -1,6 +1,7 @@
 import { FANTASY_POSITIONS } from "../../../core/utils/fantasy-stats.util";
 import { createRng } from "../../../core/utils/random.util";
 import type { ExpectedPick } from "../../../core/utils/survival.util";
+import type { DraftMode } from "../config/mode-weights";
 import { type ManagerHabits, partOf, roundsOfPart } from "./draft-habits.util";
 import { positionStarterNeeds } from "./starter-needs.util";
 
@@ -37,15 +38,14 @@ export interface PredictionWeights extends HabitWeights {
 }
 
 export interface PredictionInput {
+  mode: DraftMode;
   /** Everybody who can still be drafted. */
   players: readonly PredictionPlayer[];
-  /** Starting spots per slot name, such as `{ QB: 1, FLEX: 2 }`. */
+  /** Starting spots per slot name, such as `{ QB: 1, FLEX: 2 }`. Empty: nobody has a need. */
   starterSlots: Readonly<Record<string, number>>;
   /** The picks to predict, in order. */
   picks: readonly PredictedPick[];
   weights?: PredictionWeights;
-  /** False lets habits count in full, even those from a single draft. */
-  limitHabits?: boolean;
 }
 
 /** For the likely picks. Learned from drafts up to 2024: docs/adr/0012-habits-must-prove-themselves.md */
@@ -60,6 +60,9 @@ export const PREDICTION_WEIGHTS: PredictionWeights = {
 
 /** For the survival odds. 0 until the backtest proves a gain: pick-backtest.spec.ts */
 export const ODDS_HABIT_WEIGHTS: HabitWeights = { positionHabit: 0, playerHabit: 0 };
+
+/** Rookies are taken by value. An estimate: docs/adr/0014-mock-opponents-use-the-live-prediction.md */
+const MAX_ROOKIE_NEED_FACTOR = 1.5;
 
 const MAX_HABIT_FACTOR = 1.5;
 const MIN_HABIT_FACTOR = 0.67;
@@ -86,14 +89,13 @@ function habitFactor(
   { playerId, position }: Pick<PredictionPlayer, "playerId" | "position">,
   { round, habits }: Pick<PredictedPick, "round" | "habits">,
   weights: HabitWeights,
-  limited: boolean,
 ): number {
-  if (!habits || (limited && habits.draftCount < MIN_DRAFTS_FOR_FACTOR)) return 1;
+  if (!habits || habits.draftCount < MIN_DRAFTS_FOR_FACTOR) return 1;
   const factor = Math.exp(
     weights.positionHabit * (habits.positions[partOf(round)].get(position)?.lean ?? 0) +
       weights.playerHabit * (habits.players.get(playerId) ?? 0),
   );
-  return limited ? Math.min(MAX_HABIT_FACTOR, Math.max(MIN_HABIT_FACTOR, factor)) : factor;
+  return Math.min(MAX_HABIT_FACTOR, Math.max(MIN_HABIT_FACTOR, factor));
 }
 
 /** One factor per pick for each player, for the survival odds. Empty while habits do not count. */
@@ -106,7 +108,7 @@ export function oddsHabitFactors(
   return new Map(
     players.map((player) => [
       player.playerId,
-      picks.map((pick) => habitFactor(player, pick, weights, true)),
+      picks.map((pick) => habitFactor(player, pick, weights)),
     ]),
   );
 }
@@ -116,14 +118,13 @@ function fixedWeight(
   player: PredictionPlayer,
   pick: PredictedPick,
   weights: PredictionWeights,
-  limitHabits: boolean,
 ): number {
   const { pickNo } = pick;
   const { expected } = player;
   const late = Math.log(expected.mean / pickNo);
   const fallen = Math.log((pickNo + FALL_OFFSET) / (expected.mean + FALL_OFFSET));
   return (
-    habitFactor(player, pick, weights, limitHabits) *
+    habitFactor(player, pick, weights) *
     Math.exp(-weights.late * Math.max(0, late) - weights.fallen * Math.max(0, fallen - NORMAL_FALL))
   );
 }
@@ -133,18 +134,19 @@ function fixedWeight(
  * The later ones are the average over simulated drafts, always with the same random numbers.
  */
 export function predictPicks({
+  mode,
   players,
   starterSlots,
   picks,
   weights = PREDICTION_WEIGHTS,
-  limitHabits = true,
 }: PredictionInput): Map<string, number>[] {
+  // The open share is 1 at most, so the weight is the log of the largest factor.
+  const needWeight =
+    mode === "rookie" ? Math.min(weights.need, Math.log(MAX_ROOKIE_NEED_FACTOR)) : weights.need;
   const pool = [...players].sort((a, b) => a.expected.mean - b.expected.mean);
   const count = pool.length;
   const positions = pool.map((p) => p.position);
-  const fixed = picks.map((pick) =>
-    Float64Array.from(pool, (p) => fixedWeight(p, pick, weights, limitHabits)),
-  );
+  const fixed = picks.map((pick) => Float64Array.from(pool, (p) => fixedWeight(p, pick, weights)));
   const byOrder = Float64Array.from(pool, (_, i) => (i + 1) ** -weights.order);
   const totals = picks.map(() => new Float64Array(count));
   const chances = new Float64Array(count);
@@ -160,7 +162,7 @@ export function predictPicks({
       for (const position of taken) filled[position] = (filled[position] ?? 0) + 1;
       const open = openShares(starterSlots, filled);
       result = fixed[index].map(
-        (weight, i) => weight * Math.exp(weights.need * (open[positions[i]] ?? 0)),
+        (weight, i) => weight * Math.exp(needWeight * (open[positions[i]] ?? 0)),
       );
       cache.set(key, result);
     }

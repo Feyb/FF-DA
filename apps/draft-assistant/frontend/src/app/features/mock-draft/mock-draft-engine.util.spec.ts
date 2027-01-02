@@ -1,12 +1,7 @@
 /// <reference types="jasmine" />
 
-import type { DraftPlayerRow } from "../../core/models";
 import {
-  adpProximityWeight,
   buildMarketPool,
-  chooseCpuPick,
-  countPositions,
-  cpuNeedFactor,
   defaultRookieClass,
   defaultSettingsFromLeague,
   isSnakeMode,
@@ -18,15 +13,10 @@ import {
   slotForPick,
   starterTemplate,
   undoLastUserPick,
-  unfilledStarterSlots,
 } from "./mock-draft-engine.util";
 import { createRng } from "../../core/utils/random.util";
-import { buildMockPool, buildMockRow, earlyQbDraft } from "./mock-draft.testing";
-import { managerHabits, type ManagerHabits } from "../draft/utils/draft-habits.util";
+import { buildMockPool, buildMockRow } from "./mock-draft.testing";
 import { roundForPick } from "../draft/utils/pick-order.util";
-import { countSlots } from "../draft/utils/starter-needs.util";
-
-const ranked = (rows: DraftPlayerRow[]) => rows.map((r, i) => ({ ...r, marketRank: i + 1 }));
 
 describe("mock-draft-engine.util", () => {
   describe("createRng / mixSeed", () => {
@@ -184,172 +174,12 @@ describe("mock-draft-engine.util", () => {
     });
   });
 
-  describe("roster template and needs", () => {
+  describe("roster template", () => {
     it("uses default templates and the league's when format matches", () => {
       expect(starterTemplate("1qb")).not.toContain("SUPER_FLEX");
       expect(starterTemplate("sf")).toContain("SUPER_FLEX");
       expect(starterTemplate("1qb", ["QB", "RB", "BN"])).toEqual(["QB", "RB"]);
       expect(starterTemplate("sf", ["QB", "RB", "BN"])).toContain("SUPER_FLEX");
-    });
-
-    it("counts slots, positions and unfilled starters", () => {
-      const slots = countSlots(starterTemplate("1qb"));
-      expect(slots["WR"]).toBe(3);
-      const counts = countPositions(["QB", "WR", "X"]);
-      expect(counts).toEqual({ QB: 1, RB: 0, WR: 1, TE: 0 });
-      expect(unfilledStarterSlots(counts, slots)).toBe(5);
-    });
-
-    it("boosts empty starters and suppresses a second QB in 1QB", () => {
-      const slots = countSlots(starterTemplate("1qb"));
-      const empty = countPositions([]);
-      const oneQb = countPositions(["QB"]);
-      expect(cpuNeedFactor("RB", empty, slots, "1qb", 15)).toBeGreaterThan(1);
-      expect(cpuNeedFactor("QB", oneQb, slots, "1qb", 15)).toBeLessThan(0.2);
-      expect(cpuNeedFactor("QB", oneQb, countSlots(starterTemplate("sf")), "sf", 15)).toBe(1.25);
-    });
-
-    it("forces starters when remaining picks equal unfilled slots", () => {
-      const slots = countSlots(["QB", "RB"]);
-      const counts = countPositions(["RB"]);
-      expect(cpuNeedFactor("RB", counts, slots, "1qb", 1)).toBeLessThan(0.05);
-      expect(cpuNeedFactor("QB", counts, slots, "1qb", 1)).toBeGreaterThan(1);
-    });
-  });
-
-  describe("chooseCpuPick", () => {
-    it("weights by ADP proximity", () => {
-      expect(adpProximityWeight(3, 5, 2)).toBe(1);
-      expect(adpProximityWeight(5, 5, 2)).toBe(1);
-      expect(adpProximityWeight(9, 5, 2)).toBeLessThan(adpProximityWeight(7, 5, 2));
-    });
-
-    it("is deterministic with a seeded rng and picks near ADP", () => {
-      const pool = ranked(buildMarketPool(buildMockPool(40), "startup"));
-      const ctx = {
-        pickNo: 1,
-        counts: countPositions([]),
-        slots: countSlots(starterTemplate("1qb")),
-        format: "1qb" as const,
-        picksLeftIncludingThis: 15,
-      };
-      const a = chooseCpuPick(pool, ctx, createRng(mixSeed(9, 1)));
-      const b = chooseCpuPick(pool, ctx, createRng(mixSeed(9, 1)));
-      expect(a).toBe(b);
-      const picked = pool.findIndex((r) => r.playerId === a);
-      expect(picked).toBeLessThan(5);
-    });
-
-    it("avoids a second QB in 1QB", () => {
-      const qbs = [1, 2, 3].map((i) =>
-        buildMockRow({ playerId: `qb${i}`, position: "QB", adpMean: i }),
-      );
-      const wr = buildMockRow({ playerId: "wr", position: "WR", adpMean: 4 });
-      const ctx = {
-        pickNo: 4,
-        counts: countPositions(["QB"]),
-        slots: countSlots(starterTemplate("1qb")),
-        format: "1qb" as const,
-        picksLeftIncludingThis: 12,
-      };
-      let wrCount = 0;
-      for (let s = 0; s < 50; s++) {
-        if (chooseCpuPick(ranked([...qbs, wr]), ctx, createRng(s)) === "wr") wrCount++;
-      }
-      expect(wrCount).toBeGreaterThan(30);
-    });
-
-    describe("with the habits of a league mate", () => {
-      const pool = ranked(buildMarketPool(buildMockPool(60), "startup"));
-      const qb = pool.find((r) => r.position === "QB")!;
-      /** In each of 5 drafts he takes the same quarterback in round 1, and nobody else does. */
-      const takesQbEarly = managerHabits(
-        "mate",
-        Array.from({ length: 5 }, (_, n) => earlyQbDraft(`d${n}`, "mate", qb.playerId)),
-        { mode: "startup", superflex: false, ownLeagueIds: [], now: Date.UTC(2027, 0, 1) },
-      );
-      const quarterbacks = (habits: ManagerHabits | null, have: string[] = []): number => {
-        const ctx = {
-          pickNo: 3,
-          counts: countPositions(have),
-          slots: countSlots(starterTemplate("1qb")),
-          format: "1qb" as const,
-          picksLeftIncludingThis: 15,
-          leagueMate: habits && { habits, round: 1 },
-        };
-        const seeds = Array.from({ length: 200 }, (_, seed) => seed);
-        return seeds.filter((seed) => {
-          const id = chooseCpuPick(pool, ctx, createRng(mixSeed(seed, 3)));
-          return pool.find((r) => r.playerId === id)!.position === "QB";
-        }).length;
-      };
-
-      it("REQ-LM-02: takes a quarterback early more often than without them", () => {
-        expect(quarterbacks(takesQbEarly)).toBeGreaterThan(2 * quarterbacks(null));
-      });
-
-      it("REQ-LM-02: the limit for habits in the odds does not hold for him", () => {
-        const sameRank = pool.slice(0, 2).map((r) => ({ ...r, position: "WR", marketRank: 1 }));
-        const habits: ManagerHabits = {
-          draftCount: 1,
-          timesTaken: new Map(),
-          players: new Map([[sameRank[1].playerId, Math.log(20)]]),
-          positions: [new Map(), new Map(), new Map(), new Map()],
-        };
-        const ctx = {
-          pickNo: 1,
-          counts: countPositions([]),
-          slots: countSlots(starterTemplate("1qb")),
-          format: "1qb" as const,
-          picksLeftIncludingThis: 15,
-          leagueMate: { habits, round: 1 },
-        };
-        const taken = Array.from({ length: 200 }, (_, seed) =>
-          chooseCpuPick(sameRank, ctx, createRng(mixSeed(seed, 1))),
-        ).filter((id) => id === sameRank[1].playerId);
-        // A factor of 20 gives 184 of 200. The limit of 1.5 would give 93.
-        expect(taken.length).toBeGreaterThan(160);
-      });
-
-      it("REQ-LM-03: still avoids a second quarterback in 1QB", () => {
-        expect(quarterbacks(takesQbEarly, ["QB"])).toBeLessThan(quarterbacks(takesQbEarly) / 2);
-      });
-
-      it("REQ-LM-03: still takes a player who fell far past his market rank", () => {
-        const fallen = [{ ...qb, marketRank: 1 }];
-        const others = pool.filter((r) => r.position !== "QB" && r.marketRank > 20);
-        const ctx = {
-          pickNo: 20,
-          counts: countPositions([]),
-          slots: countSlots(starterTemplate("1qb")),
-          format: "1qb" as const,
-          picksLeftIncludingThis: 14,
-          leagueMate: { habits: takesQbEarly!, round: 2 },
-        };
-        const seeds = Array.from({ length: 100 }, (_, seed) => seed);
-        const taken = seeds.filter(
-          (seed) =>
-            chooseCpuPick([...fallen, ...others], ctx, createRng(mixSeed(seed, 20))) ===
-            fallen[0].playerId,
-        );
-        expect(taken.length).toBeGreaterThan(50);
-      });
-    });
-
-    it("returns null when no players remain", () => {
-      expect(
-        chooseCpuPick(
-          [],
-          {
-            pickNo: 1,
-            counts: countPositions([]),
-            slots: {},
-            format: "1qb",
-            picksLeftIncludingThis: 1,
-          },
-          createRng(1),
-        ),
-      ).toBeNull();
     });
   });
 

@@ -191,6 +191,8 @@ Who the managers before the user's next turn will probably take. One module pred
 - **REQ-LP-03** — Inputs without history are the distance between pick and ADP, the order of the
   players left and the manager's open starting spots. A player who fell far past his ADP is less
   likely. Players already on the manager's roster count.
+- **REQ-LP-11** — In a rookie draft an open starting spot makes a position at most 1.5 times as likely as
+  one without need ([ADR 0014](docs/adr/0014-mock-opponents-use-the-live-prediction.md)).
 - **REQ-LP-04** — Habits compare a manager with the others in the same drafts: how often he took a
   player, and how often a position in this part of the draft (rounds 1–3, 4–7, 8–11, later). Drafts
   count by their weight (REQ-HIST-03), and a few drafts change little.
@@ -219,8 +221,8 @@ the backtest: [`docs/adr/0012-habits-must-prove-themselves.md`](docs/adr/0012-ha
   alone, beyond what chance explains. Otherwise their weight is 0, as it is now, and they stay
   visible as reasons of the likely picks.
 - **REQ-HO-03** — A habit changes the odds of one pick by a factor between 0.67 and 1.5, and only for
-  a manager with at least 2 drafts. This holds for the likely picks, too, but not for the opponents
-  in a mock draft (REQ-LM-02).
+  a manager with at least 2 drafts. This holds for the likely picks and the opponents in a mock draft,
+  too.
 - **REQ-HO-04** — The formula and the simulation use the same habit factors.
 - **REQ-HO-05** — Habits reach the draft score only through the waiting bonus (at most 15 %). No
   player passes a player from a better tier.
@@ -315,13 +317,14 @@ opponents; nothing is written to Sleeper.
 - **REQ-MD-03** — Settings come from the **mock league**: teams, Superflex if the league has `SUPER_FLEX`, reception points, starter slots and season. Dynasty gives a rookie mock with the league's rookie rounds, keeper a startup mock, redraft a redraft mock, the last two with one round per roster spot. Without a league: 12 teams, 15 rounds, 1QB, startup. The slot is random. A change of the mode sets the rounds of that mode.
 - **REQ-MD-04** — Startup and redraft use snake order; rookie drafts use linear order.
 - **REQ-MD-05** — Every visit starts with the settings of the league. Changes by hand last for the visit. Only CPU speed and the league mate switch are saved (`draftAssistant.mockDraft.settings`).
-- **REQ-MD-06** — The player pool is built by `PlayerNormalizationService` for the chosen `LeagueFormat` with the same sources as a real draft (rookies only in rookie mode) and ordered by Sleeper ADP (REQ-SRC-07); players without one follow in the order of the mode's **market key**, which also orders rookie drafts. CPU drafters use the 1-based place in this order (**market rank**) as ADP. The rows themselves stay unchanged.
+- **REQ-MD-06** — The player pool is built by `PlayerNormalizationService` for the chosen `LeagueFormat` with the same sources as a real draft (rookies only in rookie mode) and ordered by Sleeper ADP (REQ-SRC-07); players without one follow in the order of the mode's **market key**, which also orders rookie drafts. The rows themselves stay unchanged.
 - **REQ-MD-07** — Player rows are cached per format/rookie combination for the page lifetime, so restarting does not refetch.
 - **REQ-MD-08** — On the user's turn, players are ranked by the same code as on the Draft page (`draft-score.util`, tiers, needs, position runs, My Rankings). The same board gives the same order (tested over whole startup, rookie and redraft drafts).
 - **REQ-MD-09** — Survival odds and the waiting bonus use the user's _following_ pick when they are on the clock.
 - **REQ-MD-10** — The user's roster needs use the league's starter slots when the league format matches the mock format, else a default template (QB, 2 RB, 3 WR, TE, 2 FLEX [+ SUPER_FLEX]).
-- **REQ-MD-11** — CPU picks sample from the top 10 available players by market rank, weighted by ADP proximity (players at/past their market rank weight 1, later ones decay as Normal with `estimateSigma`).
-- **REQ-MD-12** — CPU weights are multiplied by a roster-need factor: boost empty starter slots, mildly boost open FLEX/SUPER_FLEX, strongly avoid surplus QBs in 1QB and surplus TEs, and force remaining starters once picks left ≤ unfilled starter slots.
+- **REQ-MD-11** — CPU drafters draw from the chances of the live likely picks (REQ-LP), with the same expected picks, weights and limits ([ADR 0014](docs/adr/0014-mock-opponents-use-the-live-prediction.md)).
+- **REQ-MD-12** — Safety rule, only in startup and redraft mocks: a team with only as many picks left as open starting spots takes players who fill one, and quarterbacks and tight ends beyond the starters and one backup are very unlikely. Live predictions do not use it.
+- **REQ-MD-23** — A rookie mock without rosters has no needs, neither for opponents nor for the suggestions.
 - **REQ-MD-13** — CPU randomness is seedable: each pick uses `createRng(mixSeed(seed, pickNo))`, so a seed fully reproduces a draft (also after undo, with the same draft history).
 - **REQ-MD-14** — On the user's turn the page shows the top 5 players of the ranking with explanations (`PickExplanationComponent`) and a searchable, position-filterable list of available players; clicking Draft makes the pick.
 - **REQ-MD-15** — CPU picks animate with a selectable speed: Instant (synchronous), Fast (120 ms), Normal (600 ms). The speed can be changed during the draft.
@@ -340,11 +343,9 @@ opponents; nothing is written to Sleeper.
   settings. Without a league the switch is absent. While it is off, nothing is loaded for it.
 - **REQ-LM-02** — Each opponent stands for one manager of the league, in the order of their rosters,
   and has the manager's name. Opponents without a league mate left draft as in REQ-MD-11. An opponent
-  whose league mate has a draft history picks by chances for all open players, from the calculation
-  of the likely picks (REQ-LP-04) with weights of its own. The habits count in full there, from the
-  first draft on and without the limit of REQ-HO-03, so that the league mate is recognisable.
-- **REQ-LM-03** — The roster needs of REQ-MD-12 still apply. A player who fell far past his market
-  rank is not avoided, because in a mock draft nothing is wrong with him.
+  whose league mate has a draft history has the habits of this manager in his chances, as in the
+  likely picks (REQ-LP-04) and with the limit of REQ-HO-03.
+- **REQ-LM-03** — The safety rule of REQ-MD-12 holds for league mates, too.
 - **REQ-LM-04** — With the switch off, the same seed gives the same draft as without this feature.
 - **REQ-LM-05** — The mock draft never waits for the history. While it is loading, missing or failed,
   the opponents draft as in REQ-MD-11; the setup shows its state. Habits that arrive during a draft

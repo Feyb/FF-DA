@@ -70,6 +70,7 @@ import { prepareBoard, scoreBoard, sortByRanking } from "./utils/draft-score.uti
 import {
   likelyPlayers,
   type LikelyPicks,
+  predictionPlayers,
   starterSlotsOf,
   type UpcomingPick,
   upcomingPicks,
@@ -742,10 +743,7 @@ export const DraftStore = signalStore(
         const made = pickedIds(picks);
         const { expected, adpFromRanking } = store.preparedBoard();
         const positionById = new Map(store.rows().map((r) => [r.playerId, r.position as string]));
-        const players = store.rows().flatMap(({ playerId, position }) => {
-          const pick = expected.get(playerId);
-          return pick && !made.has(playerId) ? [{ playerId, position, expected: pick }] : [];
-        });
+        const players = predictionPlayers(store.rows(), expected, made);
         const filledBy = ({ slot, rosterId }: UpcomingPick) => {
           const own = picks.filter((p) =>
             rosterId === null ? p.draft_slot === slot : p.roster_id === rosterId,
@@ -760,7 +758,7 @@ export const DraftStore = signalStore(
           filled: filledBy(pick),
         }));
         const likely = likelyPlayers(
-          { players, starterSlots: starterSlots(), picks: predicted },
+          { mode: store.draftMode(), players, starterSlots: starterSlots(), picks: predicted },
           adpFromRanking,
         );
         return predicted.map(({ pickNo, round, slot, rosterId, managerId, habits }, i) => ({

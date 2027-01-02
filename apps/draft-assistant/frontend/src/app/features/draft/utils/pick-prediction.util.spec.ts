@@ -4,6 +4,7 @@ import type {
   HistoryDraft,
   HistoryPick,
 } from "../../../core/services/draft-history/draft-history.util";
+import type { DraftMode } from "../config/mode-weights";
 import {
   oddsHabitFactors,
   pickReason,
@@ -72,6 +73,7 @@ describe("pick prediction (REQ-LP)", () => {
   describe("chance of a pick", () => {
     it("REQ-LP-01: the chances of one pick add up to 100 % over all players", () => {
       const all = predictPicks({
+        mode: "startup",
         players: board(),
         starterSlots: SLOTS,
         picks: [openPick(1), openPick(2), openPick(3)],
@@ -91,6 +93,7 @@ describe("pick prediction (REQ-LP)", () => {
         playerHabit: 0,
       };
       const [first, second] = predictPicks({
+        mode: "startup",
         players: [player("a", "RB", 1), player("b", "RB", 2), player("c", "RB", 4)],
         starterSlots: {},
         picks: [openPick(1), openPick(2)],
@@ -105,20 +108,26 @@ describe("pick prediction (REQ-LP)", () => {
     });
 
     it("is the same each time it is asked", () => {
-      const input = { players: board(), starterSlots: SLOTS, picks: [openPick(1), openPick(2)] };
+      const input = {
+        mode: "startup" as const,
+        players: board(),
+        starterSlots: SLOTS,
+        picks: [openPick(1), openPick(2)],
+      };
       expect(predictPicks(input)).toEqual(predictPicks(input));
     });
 
     it("gives nothing to a board without players", () => {
-      expect(predictPicks({ players: [], starterSlots: SLOTS, picks: [openPick(1)] })).toEqual([
-        new Map(),
-      ]);
+      expect(
+        predictPicks({ mode: "startup", players: [], starterSlots: SLOTS, picks: [openPick(1)] }),
+      ).toEqual([new Map()]);
     });
   });
 
   describe("inputs", () => {
     it("REQ-LP-03: ADP alone gives the order of the ADP", () => {
       const [chances] = predictPicks({
+        mode: "startup",
         players: board(),
         starterSlots: {},
         picks: [openPick(5)],
@@ -129,6 +138,7 @@ describe("pick prediction (REQ-LP)", () => {
     it("REQ-LP-03: a filled position is less likely than an open one", () => {
       const chanceOfQb = (filled: Record<string, number>) =>
         predictPicks({
+          mode: "startup",
           players: board(),
           starterSlots: SLOTS,
           picks: [{ ...openPick(3), filled }],
@@ -136,10 +146,37 @@ describe("pick prediction (REQ-LP)", () => {
       expect(chanceOfQb({ QB: 1 })).toBeLessThan(chanceOfQb({ RB: 1 }) * 0.6);
     });
 
+    describe("open starting spots", () => {
+      /** How much more likely the open quarterback spot makes a quarterback than a filled one. */
+      const push = (mode: DraftMode, starterSlots: Record<string, number> = SLOTS) => {
+        const qbToWr = (filled: Record<string, number>) => {
+          const [chances] = predictPicks({
+            mode,
+            players: [player("qb", "QB", 3), player("wr", "WR", 3)],
+            starterSlots,
+            picks: [{ ...openPick(3), filled: { RB: 3, WR: 2, TE: 1, ...filled } }],
+          });
+          return chances.get("qb")! / chances.get("wr")!;
+        };
+        return qbToWr({ QB: 0 }) / qbToWr({ QB: 1 });
+      };
+
+      it("REQ-LP-11: push a position 1.5 times at most in a rookie draft, 3 times in the others", () => {
+        expect(push("rookie")).toBeCloseTo(1.5, 9);
+        expect(push("startup")).toBeCloseTo(3.004, 3);
+        expect(push("redraft")).toBeCloseTo(3.004, 3);
+      });
+
+      it("have no effect without a lineup to compare with", () => {
+        expect(push("rookie", {})).toBeCloseTo(1, 9);
+      });
+    });
+
     it("REQ-LP-03: a manager who picks twice has his first pick on his roster", () => {
       const players = [player("qb1", "QB", 1), player("qb2", "QB", 2), player("rb", "RB", 2)];
       const secondPick = (manager: number) =>
         predictPicks({
+          mode: "startup",
           players,
           starterSlots: { QB: 1, RB: 1 },
           picks: [openPick(1, null, 1), openPick(2, null, manager)],
@@ -156,7 +193,12 @@ describe("pick prediction (REQ-LP)", () => {
       );
       const habits = managerHabits("me", drafts, CURRENT);
       const chances = (h: ManagerHabits | null) =>
-        predictPicks({ players: board(), starterSlots: SLOTS, picks: [openPick(6, h)] })[0];
+        predictPicks({
+          mode: "startup",
+          players: board(),
+          starterSlots: SLOTS,
+          picks: [openPick(6, h)],
+        })[0];
       expect(chances(habits).get("p9")!).toBeGreaterThan(chances(null).get("p9")! * 1.3);
     });
 
@@ -182,6 +224,7 @@ describe("pick prediction (REQ-LP)", () => {
       const habits = managerHabits("me", drafts, CURRENT);
       const chanceOfQb = (round: number, h: ManagerHabits | null) =>
         predictPicks({
+          mode: "startup",
           players: board(),
           starterSlots: SLOTS,
           picks: [{ ...openPick(3, h), round }],
@@ -230,6 +273,7 @@ describe("pick prediction (REQ-LP)", () => {
       const odds = (habits: ManagerHabits | null) => {
         const weights = { late: 0, fallen: 0, order: 0, need: 0, ...WEIGHTS };
         const [chances] = predictPicks({
+          mode: "startup",
           players: board(),
           starterSlots: {},
           picks: [openPick(5, habits)],

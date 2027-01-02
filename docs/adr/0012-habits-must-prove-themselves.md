@@ -48,7 +48,7 @@ still do not pass.
 - The limits hold for the survival odds and the likely picks: a factor of 0.67 to 1.5 for one pick, from
   2 drafts on. The likely picks stay on this side because lifting their limit brings no proven gain: +0.002
   (-0.001 to 0.004) per pick on the recorded drafts of 2026.
-- The limits do not hold for mock opponents. They are meant to be recognisable, not to be right, so
+- _Replaced by [ADR 0014](0014-mock-opponents-use-the-live-prediction.md)._ The limits do not hold for mock opponents. They are meant to be recognisable, not to be right, so
   their habits count in full. They also keep the ADP weights from before this decision (`late` 2.9,
   `order` 0.8): the learned ones are so strict that a habit could hardly beat the ADP.
 - The weights for ADP and need were learned again without the unmarked keeper drafts, which had

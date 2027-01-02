@@ -17,7 +17,9 @@ import { DraftHistoryStore } from "../../core/services/draft-history/draft-histo
 import { toMapById } from "../../core/utils/array-mapping.util";
 import { managerHabits, type ManagerHabits } from "../draft/utils/draft-habits.util";
 import { roundForPick } from "../draft/utils/pick-order.util";
-import { countSlots } from "../draft/utils/starter-needs.util";
+import { predictionPlayers, type UpcomingPick } from "../draft/utils/likely-picks.util";
+import { type PredictionInput, predictPicks } from "../draft/utils/pick-prediction.util";
+import { countByPosition, countSlots } from "../draft/utils/starter-needs.util";
 import { gradeDraftReport } from "../draft/draft-report/grade-draft-report.util";
 import { AppStore, onLeagueChange } from "../../core/state/app.store";
 import { StorageService } from "../../core/services/storage.service";
@@ -44,8 +46,6 @@ import { MyRankingContext } from "../my-rankings/my-rankings.util";
 import {
   buildMarketPool,
   canIncludeProspects,
-  chooseCpuPick,
-  countPositions,
   defaultRookieClass,
   defaultSettingsFromLeague,
   isSnakeMode,
@@ -61,6 +61,7 @@ import {
   starterTemplate,
   undoLastUserPick,
 } from "./mock-draft-engine.util";
+import { applySafetyRule, drawPlayer } from "./mock-opponent.util";
 import { placeProspects } from "./prospect-place.util";
 import { sortLeaguesForSwitcher } from "../../shared/components/app-nav/league-switcher.util";
 import { createRng } from "../../core/utils/random.util";
@@ -176,7 +177,8 @@ export const MockDraftStore = signalStore(
       onClockSlot,
       isUserTurn,
       rosterTemplate,
-      rosterSlots: computed(() => countSlots(rosterTemplate())),
+      /** A rookie mock has no rosters that the starting spots could be compared with. */
+      hasNeeds: computed(() => store.settings().mode !== "rookie"),
       userNextPickNumber: computed((): number | null => {
         const { teams } = store.settings();
         const from = isUserTurn() ? currentPickNo() + 1 : currentPickNo();
@@ -292,15 +294,17 @@ export const MockDraftStore = signalStore(
           rows,
           base: board.base,
         });
-        const needMultipliers = computeNeedMultipliers(
-          available,
-          mode,
-          configuredByPos,
-          filledByPos,
-          qbByTeam,
-          countByeWeeks(mine),
-          smart.active ? new Map(smart.needs.map((n) => [n.position, n])) : null,
-        );
+        const needMultipliers = store.hasNeeds()
+          ? computeNeedMultipliers(
+              available,
+              mode,
+              configuredByPos,
+              filledByPos,
+              qbByTeam,
+              countByeWeeks(mine),
+              smart.active ? new Map(smart.needs.map((n) => [n.position, n])) : null,
+            )
+          : new Map<string, number>();
         const positionById = new Map(rows.map((r) => [r.playerId, r.position as string]));
         const scores = scoreBoard({
           rows,
@@ -338,7 +342,12 @@ export const MockDraftStore = signalStore(
         return out;
       });
 
-      return { baseValueByPlayer, adpByPlayer: computed(() => preparedBoard().adp), wcsBoard };
+      return {
+        preparedBoard,
+        baseValueByPlayer,
+        adpByPlayer: computed(() => preparedBoard().adp),
+        wcsBoard,
+      };
     },
   ),
 
@@ -459,6 +468,55 @@ export const MockDraftStore = signalStore(
     }),
   })),
 
+  withComputed((store) => {
+    const positionById = computed(
+      () => new Map(store.rows().map((r) => [r.playerId, r.position as string])),
+    );
+    const openPlayers = computed(() =>
+      predictionPlayers(store.rows(), store.preparedBoard().expected, store.pickedIds()),
+    );
+    return { positionById, openPlayers };
+  }),
+
+  withMethods((store) => ({
+    /** What the live prediction needs to know about these picks, the same as on the Draft page. */
+    predictionFor(
+      picks: readonly Pick<UpcomingPick, "pickNo" | "round" | "slot">[],
+    ): PredictionInput {
+      return {
+        mode: store.settings().mode,
+        players: store.openPlayers(),
+        starterSlots: store.hasNeeds() ? countSlots(store.rosterTemplate()) : {},
+        picks: picks.map(({ pickNo, round, slot }) => ({
+          pickNo,
+          round,
+          manager: slot,
+          filled: countByPosition(
+            store.picks().flatMap((p) => (p.slot === slot ? [p.playerId] : [])),
+            store.positionById(),
+          ),
+          habits: store.habitsBySlot().get(slot) ?? null,
+        })),
+      };
+    },
+  })),
+
+  withMethods((store) => ({
+    /** For the team on the clock, without the safety rule. */
+    chancesOnClock(): Map<string, number> {
+      const [chances] = predictPicks(
+        store.predictionFor([
+          {
+            pickNo: store.currentPickNo(),
+            round: store.currentRound(),
+            slot: store.onClockSlot(),
+          },
+        ]),
+      );
+      return chances;
+    },
+  })),
+
   withMethods(
     (
       store,
@@ -490,30 +548,25 @@ export const MockDraftStore = signalStore(
       };
 
       const makeCpuPick = (): boolean => {
-        const pickNo = store.currentPickNo();
-        const slot = store.onClockSlot();
-        const { format, rounds } = store.settings();
-        const rowById = store.rowById();
-        const teamPicks = store.picks().filter((p) => p.slot === slot);
-        const counts = countPositions(
-          teamPicks.map((p) => rowById.get(p.playerId)?.position ?? ""),
-        );
-        const habits = store.habitsBySlot().get(slot);
-        const playerId = chooseCpuPick(
-          store
-            .rows()
-            .map((r, i) => ({ playerId: r.playerId, position: r.position, marketRank: i + 1 }))
-            .filter((r) => !store.pickedIds().has(r.playerId)),
-          {
-            pickNo,
-            counts,
-            slots: store.rosterSlots(),
-            format,
-            picksLeftIncludingThis: Math.max(1, rounds - teamPicks.length),
-            leagueMate: habits ? { habits, round: store.currentRound() } : null,
-          },
-          createRng(mixSeed(store.seed(), pickNo)),
-        );
+        const { mode, rounds } = store.settings();
+        const chances = store.chancesOnClock();
+        const positions = store
+          .picks()
+          .filter((p) => p.slot === store.onClockSlot())
+          .flatMap((p) => store.positionById().get(p.playerId) ?? []);
+        const weights =
+          mode === "rookie"
+            ? chances
+            : applySafetyRule(chances, store.positionById(), {
+                lineup: store.rosterTemplate(),
+                positions,
+                picksLeft: rounds - positions.length,
+              });
+        const playerId =
+          drawPlayer(weights, createRng(mixSeed(store.seed(), store.currentPickNo()))) ??
+          // Players without any value have no chance, but still fill the last rounds.
+          store.availableRows()[0]?.playerId ??
+          null;
         if (playerId === null) return false;
         addPick(playerId, false);
         return true;

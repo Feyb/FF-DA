@@ -1,5 +1,6 @@
 import type { HistoryDraft } from "../../core/services/draft-history/draft-history.util";
 import { DraftPlayerRow } from "../../core/models";
+import recorded from "../draft/utils/pick-backtest.fixture.json";
 
 export function buildMockRow(overrides: Partial<DraftPlayerRow> = {}): DraftPlayerRow {
   return {
@@ -70,6 +71,29 @@ export function buildMockPool(n: number): DraftPlayerRow[] {
       flockRookieRank: i % 3 === 0 ? i / 3 + 1 : null,
     }),
   );
+}
+
+/** The players of a recorded ADP list with their real positions. */
+export function buildRecordedPool(list: keyof typeof recorded.adp): DraftPlayerRow[] {
+  const positionById = new Map(
+    Object.entries(recorded.positions).flatMap(([position, ids]) =>
+      ids.split(" ").map((id) => [id, position as DraftPlayerRow["position"]] as const),
+    ),
+  );
+  return recorded.adp[list].split(" ").map((entry, i) => {
+    const [playerId, adp] = entry.split(":");
+    return buildMockRow({
+      playerId,
+      position: positionById.get(playerId)!,
+      sleeperAdp: Number(adp),
+      adpMean: Number(adp),
+      fantasyCalcValue: 10000 - i * 20,
+      ktcRank: i + 1,
+      averageRank: i + 1,
+      fpAdpRank: i + 1,
+      sleeperRank: i + 1,
+    });
+  });
 }
 
 /** A finished startup draft of 12 teams, one round, in which only the manager takes a quarterback. */

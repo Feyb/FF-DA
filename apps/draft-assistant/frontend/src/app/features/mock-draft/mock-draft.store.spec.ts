@@ -11,10 +11,12 @@ import { StorageService } from "../../core/services/storage.service";
 import { SleeperService } from "../../core/adapters/sleeper/sleeper.service";
 import { DraftHistoryStore } from "../../core/services/draft-history/draft-history.store";
 import type { HistoryDraft } from "../../core/services/draft-history/draft-history.util";
-import type { League, LeagueRoster, LeagueUser } from "../../core/models";
+import type { DraftPlayerRow, League, LeagueRoster, LeagueUser } from "../../core/models";
+import { solveLineup } from "../../core/utils/lineup-solver.util";
 import { AppStore } from "../../core/state/app.store";
 import { MOCK_SETTINGS_STORAGE_KEY, MockDraftStore } from "./mock-draft.store";
-import { buildMockPool, earlyQbDraft } from "./mock-draft.testing";
+import type { MockDraftSettings } from "./mock-draft-engine.util";
+import { buildMockPool, buildMockRow, buildRecordedPool, earlyQbDraft } from "./mock-draft.testing";
 
 const SETTINGS = {
   teams: 8,
@@ -159,6 +161,16 @@ describe("MockDraftStore", () => {
     expect(store.isUserTurn()).toBeTrue();
   });
 
+  it("REQ-MD-13: the same choice after an undo gives the same draft", async () => {
+    await store.start(5);
+    const choice = store.recommendations()[0].row.playerId;
+    store.draftPlayer(choice);
+    const first = store.picks();
+    store.undo();
+    store.draftPlayer(choice);
+    expect(store.picks()).toEqual(first);
+  });
+
   it("ignores draft attempts when it's not the user's turn and restarts", async () => {
     await store.start(5);
     const id = store.recommendations()[0].row.playerId;
@@ -187,7 +199,112 @@ describe("MockDraftStore", () => {
     expect(store.error()).toContain("boom");
   });
 
+  describe("whole drafts", () => {
+    const STARTERS = ["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "FLEX"];
+    const FORMATS = [
+      { mode: "redraft", format: "1qb", list: "adp_ppr", lineup: STARTERS },
+      { mode: "redraft", format: "sf", list: "adp_2qb", lineup: [...STARTERS, "SUPER_FLEX"] },
+      {
+        mode: "startup",
+        format: "sf",
+        list: "adp_dynasty_2qb",
+        lineup: [...STARTERS, "SUPER_FLEX"],
+      },
+    ] as const;
+
+    /** The positions of each opponent, in the order of their picks. */
+    async function opponents(
+      pool: DraftPlayerRow[],
+      settings: Partial<MockDraftSettings>,
+      seeds: number,
+    ): Promise<string[][]> {
+      buildPlayerRows.and.callFake(async () => pool);
+      store.updateSettings({ teams: 12, userSlot: 6, ...settings });
+      const teams: string[][] = [];
+      for (let seed = 1; seed <= seeds; seed++) {
+        await store.start(seed);
+        while (store.phase() === "drafting") {
+          store.draftPlayer(store.availableRows()[0].playerId);
+        }
+        for (const { isUser, players } of store.teamRosters()) {
+          if (!isUser) teams.push(players.map((p) => p.row!.position));
+        }
+      }
+      return teams;
+    }
+    const isFull = (lineup: readonly string[], positions: string[]) =>
+      solveLineup(
+        lineup,
+        positions.map((position) => ({ position })),
+      ).every((player) => player !== null);
+    const count = (positions: string[], position: string) =>
+      positions.filter((p) => p === position).length;
+
+    for (const { mode, format, list, lineup } of FORMATS) {
+      it(`REQ-MD-12: every opponent has a full lineup and few spares (${mode}, ${format})`, async () => {
+        const pool = buildRecordedPool(list);
+        const long = await opponents(pool, { mode, format, rounds: 15 }, 8);
+        expect(long.length).toBe(88);
+        expect(long.filter((team) => !isFull(lineup, team))).toEqual([]);
+        const backups = format === "sf" ? 3 : 2;
+        // A spare is very unlikely, not impossible.
+        expect(long.filter((team) => count(team, "QB") > backups).length).toBeLessThan(5);
+        expect(long.filter((team) => count(team, "TE") > 2).length).toBeLessThan(5);
+
+        const short = await opponents(pool, { mode, format, rounds: lineup.length }, 8);
+        expect(short.filter((team) => !isFull(lineup, team))).toEqual([]);
+      });
+    }
+
+    describe("of rookies", () => {
+      const POSITIONS = ["RB", "WR", "RB", "QB", "WR", "RB", "TE", "WR"] as const;
+      const rookies = Array.from({ length: 60 }, (_, i) =>
+        buildMockRow({
+          playerId: `r${i + 1}`,
+          position: POSITIONS[i % POSITIONS.length],
+          rookie: true,
+          ktcRank: i + 1,
+          averageRank: i + 1,
+          flockRookieRank: i + 1,
+          fpAdpRank: i + 1,
+        }),
+      );
+
+      it("REQ-MD-12: a team with two running backs takes a third as often as any other team", async () => {
+        const teams = await opponents(rookies, { mode: "rookie", rounds: 4 }, 30);
+        const thirdPickIsRb = (had: (runningBacks: number) => boolean) => {
+          const some = teams.filter((team) => had(count(team.slice(0, 2), "RB")));
+          return some.filter((team) => team[2] === "RB").length / some.length;
+        };
+        expect(thirdPickIsRb((rbs) => rbs === 2)).toBeGreaterThan(0.25);
+        expect(
+          Math.abs(thirdPickIsRb((rbs) => rbs === 2) - thirdPickIsRb((rbs) => rbs < 2)),
+        ).toBeLessThan(0.12);
+      });
+
+      it("REQ-MD-12: a superflex team can take a second quarterback", async () => {
+        const teams = await opponents(rookies, { mode: "rookie", format: "sf", rounds: 4 }, 30);
+        expect(teams.filter((team) => count(team, "QB") > 1).length).toBeGreaterThan(20);
+      });
+
+      it("REQ-MD-23: the suggestions know no needs without rosters", async () => {
+        buildPlayerRows.and.callFake(async () => rookies);
+        store.updateSettings({ mode: "rookie", userSlot: 1, rounds: 4 });
+        await store.start(1);
+        const scores = () =>
+          new Map(store.playerList().map(({ row, wcs }) => [row.playerId, wcs] as const));
+        const ratio = () => scores().get("r59")! / scores().get("r58")!;
+        const before = ratio();
+        store.draftPlayer(store.availableRows().find((r) => r.position === "RB")!.playerId);
+        expect(store.isUserTurn()).toBeTrue();
+        expect(ratio()).toBeCloseTo(before, 1);
+      });
+    });
+  });
+
   describe("like my league mates", () => {
+    // All seven opponents pick before the user.
+    beforeEach(() => store.updateSettings({ userSlot: 8 }));
     const league = { league_id: "league1", previous_league_id: null } as League;
     const selectLeague = () => {
       // A running draft would keep its league.
@@ -196,22 +313,22 @@ describe("MockDraftStore", () => {
       app.setUser({ user_id: "m1", username: "me", display_name: "Me", avatar: null });
       app.setSelectedLeague(league);
       TestBed.tick();
-      store.updateSettings(SETTINGS);
+      store.updateSettings({ ...SETTINGS, userSlot: 8 });
     };
     const picksFor = async (seed: number): Promise<string[]> => {
       await store.start(seed);
       return store.picks().map((p) => p.playerId);
     };
-    const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
+    const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
     const draftAll = async (): Promise<string[][]> => {
       const drafts: string[][] = [];
       for (const seed of SEEDS) drafts.push(await picksFor(seed));
       return drafts;
     };
-    /** "p4" is the best quarterback of the pool. Mate 2 picks first. */
+    /** "p4" is the best quarterback of the pool. Mate 5 picks fourth. */
     const mateTakesQb = () =>
       history.draftsByManager.set(
-        new Map([["m2", [1, 2, 3, 4, 5].map((n) => earlyQbDraft(`d${n}`, "m2", "p4"))]]),
+        new Map([["m5", [1, 2, 3, 4, 5].map((n) => earlyQbDraft(`d${n}`, "m5", "p4"))]]),
       );
 
     it("REQ-LM-01: needs a selected league", () => {
@@ -232,22 +349,29 @@ describe("MockDraftStore", () => {
       expect(store.teamRosters().map((t) => t.name)).toEqual([
         "Mate 2",
         "Mate 3",
-        "You",
         "Mate 4",
         "Mate 5",
         "Mate 6",
         "Mate 7",
         "Mate 8",
+        "You",
       ]);
     });
 
-    it("REQ-LM-02: only the league mate with the habit acts on it", async () => {
+    it("REQ-LM-02: a league mate follows his habit more often than without it, but not always", async () => {
       const before = await draftAll();
       selectLeague();
       mateTakesQb();
       const after = await draftAll();
-      const firstPicks = (drafts: string[][]) => drafts.filter((d) => d[0] === "p4").length;
-      expect(firstPicks(after)).toBeGreaterThan(firstPicks(before) + 5);
+      const follows = (drafts: string[][]) => drafts.map((picks) => picks[3] === "p4");
+      const times = (drafts: string[][]) => follows(drafts).filter(Boolean).length;
+      // With the same seed the habit can only add to the cases in which he takes the player.
+      follows(before).forEach((took, i) => took && expect(after[i][3]).toBe("p4"));
+      expect(times(after)).toBeGreaterThan(times(before));
+      expect(times(after)).toBeLessThan(SEEDS.length * 0.8);
+      expect(after.map((picks) => picks.slice(0, 3))).toEqual(
+        before.map((picks) => picks.slice(0, 3)),
+      );
     });
 
     it("REQ-LM-04: with the switch off the same seed gives the same draft as before", async () => {
