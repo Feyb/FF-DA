@@ -82,6 +82,8 @@ The site is deployed to **GitHub Pages** via **GitHub Actions** using the offici
 
 ### How it works
 
+Changes reach `main` through pull requests that merge themselves once the **Check pull request** workflow (`.github/workflows/pull-request.yml`) passes. Run the same checks locally with `pnpm check` (about 20 seconds) or `pnpm check:full` (adds the browser tests, about 2 minutes).
+
 1. On every push to `main`, **daily at 03:17 UTC**, or via manual `workflow_dispatch`, the **Deploy** workflow (`.github/workflows/deploy-pages.yml`) runs:
    - Installs dependencies with `pnpm`.
    - Restores the last good data from the Actions cache, fetches all sources fresh (`sync-all.mjs`) and saves the result back to the cache. Failed sources fall back to their cached data and show up as warnings in the run summary.
@@ -97,6 +99,10 @@ The site is deployed to **GitHub Pages** via **GitHub Actions** using the offici
 In **Settings → Pages**:
 
 - **Source**: `GitHub Actions` (not a branch).
+
+In **Settings → General → Pull Requests**: turn on **Allow auto-merge**.
+
+In **Settings → Rules → Rulesets**: a rule for `main` that requires a pull request (0 approvals) and the status check `ready-to-merge`.
 
 The workflow requires the following repository permissions (already configured in the workflow file):
 

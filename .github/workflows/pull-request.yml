@@ -1,0 +1,81 @@
+name: Check pull request
+
+# Decides whether a pull request may merge itself. See docs/adr/0013.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run check
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The tests replace all synced data with recordings, so no data sync is needed.
+      - name: Build the app
+        run: pnpm --dir apps/draft-assistant/frontend exec ng build --configuration production,offline
+
+      - name: Install the test browser
+        working-directory: apps/draft-assistant/frontend
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Test the build in the browser
+        id: e2e
+        run: pnpm --dir apps/draft-assistant/frontend run e2e:ci --shard=${{ matrix.shard }}/4
+
+      - name: Keep the test report
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: apps/draft-assistant/frontend/playwright-report
+          retention-days: 14
+
+  # The one check that the branch rule requires, so that jobs can change without touching the rule.
+  ready-to-merge:
+    if: always()
+    needs: [check, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.check.result }}" = success && test "${{ needs.browser.result }}" = success

@@ -4,6 +4,10 @@
 
 Issues live in GitHub Issues for `Feyb/FF-DA`. See `docs/agents/issue-tracker.md`.
 
+### Landing work
+
+Run `pnpm check` before you report work as done. Work lands through a pull request that merges itself, never by a push to `main`. See "How work lands" in `docs/agents/issue-tracker.md`.
+
 ### Triage labels
 
 Using default label vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.

@@ -31,6 +31,8 @@
     "build:ci": "ng build",
     "deploy": "ng deploy",
     "watch": "ng build --watch --configuration development",
+    "check": "node scripts/check.mjs",
+    "check:full": "node scripts/check.mjs --full",
     "test": "ng test",
     "test:ci": "ng test --watch=false --browsers=ChromeHeadless",
     "e2e": "ng build --configuration production,offline && pnpm run e2e:ci",
