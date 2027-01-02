@@ -10,9 +10,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const OUTPUT_DIR = resolve(__dirname, "../src/assets/ffc");
-const YEAR = process.env.FFC_YEAR ?? String(new Date().getFullYear());
+const THIS_YEAR = new Date().getFullYear();
+/** FFC rejects the new year until its first drafts, so last year's list is the next choice. */
+const YEARS = process.env.FFC_YEAR ? [process.env.FFC_YEAR] : [THIS_YEAR, THIS_YEAR - 1];
 const TEAMS = process.env.FFC_TEAMS ?? "12";
-const STRICT = (process.env.FFC_SYNC_STRICT ?? "false").toLowerCase() === "true";
 
 const BASE_URL = "https://fantasyfootballcalculator.com/api/v1/adp";
 
@@ -45,11 +46,21 @@ function mapPlayers(rawPlayers) {
 }
 
 async function fetchFormat(formatConfig) {
-  const url = `${BASE_URL}/${formatConfig.path}?teams=${encodeURIComponent(TEAMS)}&year=${encodeURIComponent(YEAR)}`;
-  const json = await fetchJson(url, {
-    headers: { "user-agent": "ff-draft-assistant-ffc-sync/1.0" },
-  });
-  return { players: mapPlayers(json?.players), meta: json?.meta ?? null, url };
+  const errors = [];
+  for (const year of YEARS) {
+    const url = `${BASE_URL}/${formatConfig.path}?teams=${encodeURIComponent(TEAMS)}&year=${encodeURIComponent(year)}`;
+    try {
+      const json = await fetchJson(url, {
+        headers: { "user-agent": "ff-draft-assistant-ffc-sync/1.0" },
+      });
+      const players = mapPlayers(json?.players);
+      if (!players.length) throw new Error(`empty list for ${year}`);
+      return { players, meta: json?.meta ?? null, url };
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
+  throw new Error(errors.join("; "));
 }
 
 async function writeJsonFile(path, data) {
@@ -62,7 +73,6 @@ export async function syncFfcAdp(dir = OUTPUT_DIR) {
   const metadata = {
     source: "fantasyfootballcalculator.com",
     generatedAt: new Date().toISOString(),
-    year: YEAR,
     teams: TEAMS,
     formats: {},
   };
@@ -74,7 +84,6 @@ export async function syncFfcAdp(dir = OUTPUT_DIR) {
       const { players: fetched, meta, url } = await fetchFormat(formatConfig);
       // An outdated list is written as empty, and the app uses the ranking order instead.
       const outdated = !isCurrentAdp(meta);
-      if (!outdated && !fetched.length) throw new Error("empty list");
       const players = outdated ? [] : fetched;
       if (outdated) {
         console.warn(
@@ -97,7 +106,6 @@ export async function syncFfcAdp(dir = OUTPUT_DIR) {
       const message = error instanceof Error ? error.message : String(error);
       console.error(`[ffc-sync] failed format "${formatConfig.key}": ${message}`);
       errors.push({ key: formatConfig.key, error: message });
-      if (STRICT) throw error;
 
       // Keep the last good list; write an empty one only when there is none.
       const outputPath = resolve(dir, formatConfig.output);
@@ -108,12 +116,9 @@ export async function syncFfcAdp(dir = OUTPUT_DIR) {
   await writeJsonFile(resolve(dir, "metadata.json"), metadata);
 
   if (errors.length > 0) {
-    console.error(
+    throw new Error(
       `[ffc-sync] ${errors.length} format(s) failed: ${errors.map((e) => `${e.key}: ${e.error}`).join(", ")}`,
     );
-    if (STRICT) {
-      process.exitCode = 1;
-    }
   }
 }
 
