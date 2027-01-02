@@ -253,7 +253,6 @@ describe("trade-engine.util", () => {
   });
 
   it("selectTopOverall and runTradeEngine report progress", () => {
-    const progress: number[] = [];
     const user = team(1, [
       player("u", "RB", 5000),
       player("u2", "RB", 4900),
@@ -265,16 +264,20 @@ describe("trade-engine.util", () => {
       player("pr", "RB", 100),
     ]);
     const p2 = team(3, [player("x", "QB", 10)]);
-    const result = runTradeEngine(
-      {
+    const messages = [
+      ...runTradeEngine({
         user,
         partners: [p1, p2],
         rosterPositions: ["RB", "WR", "BN", "BN"],
         fairnessKey: "dynastyValue",
-      },
-      (done) => progress.push(done),
-    );
-    expect(progress).toEqual([1, 2]);
+      }),
+    ];
+    expect(messages.slice(0, 2)).toEqual([
+      { type: "progress", done: 1, total: 2 },
+      { type: "progress", done: 2, total: 2 },
+    ]);
+    const result = messages.flatMap((m) => (m.type === "result" ? m.trades : []));
+    expect(messages.length).toBe(3);
     expect(selectTopOverall(result, 1).length).toBeLessThanOrEqual(1);
   });
 });
